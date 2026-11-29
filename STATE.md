@@ -280,3 +280,56 @@ Every story included in `BLUEPRINT.md` and `main.ts` was live-verified against T
 - **Audit (iv) Absolute Claims:** `ZERO PRE-13 NOV` ✅; `THE DAY IN NUMBERS — SATURDAY 28 NOV ONLY` (`6 KEY SATURDAY FIGURES`, avoiding false "verified" label on H1 claim) ✅; `DATE CHECK — SATURDAY 28 NOV 2026 ONLY` + `11 NON-SATURDAY EXCLUDED` ✅; `12 REGIONS COVERED` (in Featured/Scenes) ✅; `40/40 SOURCED` ✅; 4-tier legend definitions ✅; zero `"0 UNVERIFIED"` / `"0 UNV"`.
 - **Audit (v) Tier-Source Correspondence:** **40/40 PASS** (`6/6 OFFICIAL` = govt/court/agency; `24/24 CONFIRMED` = 2 independent sources displayed on card; `7/7 REPORTED` = 1 source; `3/3 CLAIM` = 1 source + hedged claim).
 - **Audit (vi) Timestamp Audit:** **0 non-Saturday leaks** across all 40 card bodies (Fri-night MSF Gaza strike completely removed; only Saturday 28 Nov times/dates or future horizons such as `2027`/`2028`/`Q1` appear in card copy).
+
+
+---
+
+## 7. Rev6 Full Rewrite — Authentic Broadsheet Architecture, Zero Dashboard Chrome, 15 Panoramic Flat Illustrations, Attributed WHY Bars, Pure-Sat S5/W12 & W25 Fix (29 Nov 2026, akun5)
+
+### 7.1 Summary of All 5 Mandatory Rev6 Improvements (Addressing Rev5 Duel Gaps in C3/C4/C5)
+1. **Cut Dashboard Audit Chrome → Authentic Broadsheet Flow (C3):**
+   - Deleted the 6-tile KPI strip (`THE DAY IN NUMBERS`), mid-page `DATE CHECK` interruption, `STATUS BADGE AUDIT` box, and `COVERAGE BY BEAT` bar chart from the body.
+   - Replaced KPI tiles with one sleek masthead metadata line (`40 STORIES • 12 REGIONS • 10 BEATS • 15 SCENES • 40/40 SOURCED`) atop the archival gold **`SATURDAY, 28 NOVEMBER 2026`** banner, italic summary deck line, and slim 6-node `SATURDAY IN UTC` strip.
+   - **Lead Hero + Numbered World Map (Band 3):** One dominant lead hero `H1` (`~62%` width, `610×158px`, giant single-line `21.5px` headline) paired with `WHERE IT HAPPENED` world map (`~38%` width, `372×158px`) carrying **15 geographically placed numbered pins (`1–15`)** matching scene picture numbers + compact 15-location pin index underneath.
+   - **Secondary Heroes Side-by-Side (Band 4):** `H2` and `H3` (`~50%` width each, `491×130px`) with wide panoramic art, crisp single-line `19.2px` headlines, dek, and attributed `WHY:` bars.
+   - **Featured 3×4 Grid (Band 5):** 12 cards (`~325×86px`, `9×8px` gaps), each with full-width top panoramic illustration (`323×35px`), pin badge, dark region/beat tag, bold uncondensed ALL CAPS single-line headline (`17.2px`), clean subline, and source + tier badge row.
+   - **Clean 3-Column Newspaper Wire (Band 6):** 25 briefs (`9+8+8`, `323px` columns, hairline row rules, zero heavy bordered boxes), eyebrow `ALSO ON SATURDAY — 25 MORE STORIES, EACH WITH ITS SOURCE`, each line showing beat dot + headline + full source + compact tier pill.
+   - **Footer (Band 7):** `DATE CHECK` (11 exclusions: 8 pre-28 + 3 Sun-29), 4-tier badge legend (1-line definitions + short codes), compact 12-region 2×6 table, single-line 10-beat bar (`Politics 7 • Culture 7 • Disaster 4 • Tech 4 • Conflict 3 • Diplomacy 3 • Economy 3 • Trade 3 • Climate 3 • Health 3`), and closing colophon bar.
+2. **15 Panoramic Flat-Color Editorial Illustrations + Compact RGB8 PNG (C5):**
+   - Replaced all 12 small icon vignettes with full-width **panoramic landscape editorial illustrations** across all 15 scenes (`H1–H3`, `S1–S7`, `S9–S10`, `S12–S14`), rendered in a curated flat editorial palette (no gradients, no noise/dithering) with 5-level quantized coverage anti-aliasing and dual-strategy lossless PNG-24 (Color Type 2 RGB8) encoding.
+   - Slashed PNG file size by **-55%** vs rev5 (`471,394 B` → **`211,874 B` / `206.9 KiB`**, well below both the `≤350 KB` target and #1 rival's `314,897 B`).
+3. **Attributed / Strictly Factual `WHY:` Bars (C4):**
+   - Replaced rev5's unverified analytical `WHY:` claims verbatim with attributed/factual wording:
+     - `H1`: `WHY: Moscow calls the 1,246 figure a record; Kyiv has not confirmed the count.`
+     - `H2`: `WHY: Officials say most of the 110 hurt are schoolchildren.`
+     - `H3`: `WHY: Analysts say the vote tests the island's course before 2028.`
+     - `S13`: `why: 24M called to vote` (replaced `"biggest local vote in 10 yrs"`).
+     - `S3`, `S6`, `S9`, `S10` retained factual/direct-consequence `— why:` clauses.
+4. **Replaced Fri-Night-Risk `S5` (Guardian UK NHS) & Live-Verified Replacement `W12` (C1):**
+   - Deleted rev5 `S5` (*The Guardian* UK NHS piece, first published online Fri 27 Nov ~22:47 London).
+   - Promoted verified pure-Saturday rev5 `W12` to Featured Scene **`S5`**: `SE ASIA` / `Health` / `CONFIRMED` / `Kompas • Antara` / `ROBOT HEART CENTRE OPENS` / `Prabowo opens 23-storey Jakarta cardiac centre` with brand-new panoramic hospital tower + surgical robotic arm + heart & ECG illustration.
+   - Live-verified `W12` candidates before selecting:
+     - *Virginia measles (51 cases)* — **REJECTED**: originally published **Fri 27 Nov 2026** by *Virginia Mercury* (syndicated `warrencountyva.com/2026/11/27/...`, reprinted Sat 28 Nov by *Fredericksburg Free Press*).
+     - *Fallback (2): WHO SEARO measles release* — **VERIFIED PURE SATURDAY 28 NOV 2026**: official `who.int` press release (`datePublished: 2026-11-28T03:30:00Z`, `28 November 2026`, datelined Bangkok, Thailand for WHO South-East Asia Region — 47% of global measles cases despite 96% MCV1 coverage). Placed in `W12` (`S. ASIA` / `Health` / `OFFICIAL` / `WHO` / `WHO urges measles action in S. & SE Asia`), preserving `Health = 3`, `maxBeat = 17.5%`, and tightening region range to `2–5` across all 12 regions!
+5. **Repaired `W25` (`AP • PID Pakistan` → `REPORTED` `AP`) + Small Fixes (C4/C1):**
+   - Live-verified *Dawn* (`dawn.com`) for Zeeshan Ali coverage: only `25_11_2026` launch e-paper found, no verified Sat 28 Nov live-call article on *Dawn*. Per strict tier rule, dropped government press bureau `PID Pakistan` and downgraded `W25` to **`REPORTED`** with single source **`AP`**.
+   - `W19`: purged multi-day phrase `After 50h entry bar` → `UN rapporteur leaves Costa Rica; entry bar ends, to Mexico`.
+   - `S4` hedged headline (`SAUDI SAYS MISSILE DOWNED`) and `H2` hedged dek preserved verbatim.
+
+### 7.2 Rev6 Determinism, Programmatic Counts & Six Independent Image Audits
+- **Dual render (`r1` vs `r2`):** Both exit 0, both **`211,874 bytes` (`206.9 KiB`, `≤ 350 KB`, `≤ 1 MiB`)**, `cmp -s` → **`BYTE_IDENTICAL=YES`**, `STDOUT_IDENTICAL=YES`.
+- **PNG Header Verification:** `1024 × 1024`, bit depth `8`, **Color Type `2` (Truecolor RGB8 — NOT indexed)**, PIL verify OK.
+- **Render SHA-256 (`entry.png`):** `7bb376992212be9e7ac07bc1693ec5cfb0472945f860f388ca2ac8fed6a0aaab`
+- **Native 300px SHA-256 (`entry-300px.png`, `142,093 B`):** `d5cec5c688a82e6ee32f90e3202a8253c329c3fe8948749c48571bc0593eadd3`
+- **Alphabet Strip SHA-256 (`alphabet-strip.png`, `25,950 B`):** `6d30b86fe20a236de04ab28d81bf8a1eeea7c82f8c07330106732c61c2f2507d` (`unsupported=0`)
+- **Exact Programmatic Stdout:**
+  - `COUNTS: stories=40 regions=12 scenes=15 sourced=40 official=7 confirmed=23 reported=7 claim=3 clipped=0 unsupported=0`
+  - `MATRIX: beats=10 maxBeat=17.5% bytes=211874`
+  - `REGIONS: N. AMER=3 W. EUR=5 E. EUR=3 M. EAST=4 E. ASIA=3 SE ASIA=5 S. ASIA=4 S.S. AFR=2 N. AFR=2 LATAM=3 OCEANIA=3 GLOBAL=3` (sum `40`, every region `2–5`)
+  - `BEATS: Politics=7 Culture=7 Disaster=4 Tech=4 Conflict=3 Diplomacy=3 Economy=3 Trade=3 Climate=3 Health=3` (sum `40`, max `17.5%`)
+- **Audit (i) Glyphs:** **0 Cyrillic inversions** across all glyphs in `alphabet-strip.png` (`h/m/n/r/&` upward-arching; `u/g/j/p/q/y` downward), `clipped=0`, `unsupported=0`, 0 text overlaps across all 7 bands.
+- **Audit (ii) Badge Recount (pill-by-pill from 1024px QA crops):** Heroes `0/2/0/1` + Featured `3/7/1/1` + Wires `4/14/6/1` = **`7 OFFICIAL / 23 CONFIRMED / 7 REPORTED / 3 CLAIM = 40`** — exact 40/40 match with Footer colophon and stdout; zero `"0 UNVERIFIED"` / `"0 UNV"`.
+- **Audit (iii) Native 300px Legibility (from native `300×300` `entry-300px.png`, no upscale/crop):** **`15 / 15 NYAMAN`**, `0 SAMAR`, `0 BURAM`.
+- **Audit (iv) Absolute Claims:** All banner, legend, and `DATE CHECK` statements verified true; zero unverified analytical claims in `WHY:` boxes; zero `"0 UNVERIFIED"` / `"0 UNV"`.
+- **Audit (v) Tier-Source Correspondence:** **40/40 PASS** (`7/7 OFFICIAL` govt/court/UN agency; `23/23 CONFIRMED` 2 independent sources on card; `7/7 REPORTED` 1 source; `3/3 CLAIM` 1 source + hedged headline).
+- **Audit (vi) Timestamp Audit:** **0 non-Saturday leaks** in card bodies (multi-day `50h` removed from `W19`; Fri-night `S5` removed; Fri-27 Virginia measles rejected in favor of Sat-28 `who.int` release).

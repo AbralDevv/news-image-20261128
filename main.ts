@@ -1,8 +1,18 @@
 /**
- * news-image-20261128 (rev2) — "THE WORLD IN ONE DAY" (Saturday, 28 November 2026)
+ * news-image-20261128 (rev3) — "THE WORLD IN ONE DAY" (Saturday, 28 November 2026)
  * Clean-room standalone Node 22+ TypeScript broadsheet renderer (stdlib-only).
- * Architecture: Rect-algebra layout + Quadratic-Bezier micro-DSL typography +
+ * Architecture: Rect-algebra layout + Quadratic-Bezier micro-DSL Latin typography +
  * active-span 2D RGB rasterizer + deterministic adaptive lossless PNG-24 writer.
+ *
+ * Rev3 focus (C1/C3/C4/C5 upgrades):
+ * - Dominant full-width gold date banner ("SATURDAY, 28 NOVEMBER 2026")
+ * - Per-card source attribution on all 40 stories (3 heroes + 14 featured + 23 wires)
+ * - Honest programmatic 4-tier badge counts everywhere (16 OFF / 16 CONF / 5 RPT / 3 CLM / 0 UNV)
+ * - Explicit 4-tier badge legend + Sun 29 Nov exclusions inside DATE CHECK
+ * - Removed absolute claims ("ALL 40 VERIFIED", "ZERO MULTI-DAY TOTALS")
+ * - De-cluttered calm broadsheet spacing (no wire beat icons, no redundant digest boxes)
+ * - Saudi S4 normalized to ALL CAPS 2-line bold headline; Kamchatka moved to E. ASIA;
+ *   W1 replaced with Canada 4-0 Panama (Concacaf W); W21 pure rugby subline.
  */
 
 import * as fs from 'node:fs';
@@ -40,9 +50,9 @@ function splitColumns(r: Rect, count: number, gap: number): Rect[] {
   return out;
 }
 
-function gridRect(origin: Rect, col: number, row: number, cols: number, rows: number, gx: number, gy: number): Rect {
-  const cellW = Math.floor((origin.w - gx * (cols - 1)) / cols);
-  const cellH = Math.floor((origin.h - gy * (rows - 1)) / rows);
+function gridCell(origin: Rect, col: number, row: number, cols: number, rows: number, gx: number, gy: number): Rect {
+  const cellW = (origin.w - gx * (cols - 1)) / cols;
+  const cellH = (origin.h - gy * (rows - 1)) / rows;
   return {
     x: origin.x + col * (cellW + gx),
     y: origin.y + row * (cellH + gy),
@@ -232,7 +242,10 @@ class PixelBoard {
   fillPolygon(pts: ReadonlyArray<Vec2>, rgb: RgbTuple, alpha = 1): void {
     const n = pts.length;
     if (n < 3 || alpha <= 0) return;
-    let loX = Infinity, hiX = -Infinity, loY = Infinity, hiY = -Infinity;
+    let loX = Infinity;
+    let hiX = -Infinity;
+    let loY = Infinity;
+    let hiY = -Infinity;
     for (const [vx, vy] of pts) {
       if (vx < loX) loX = vx;
       if (vx > hiX) hiX = vx;
@@ -284,7 +297,10 @@ class PixelBoard {
   strokeChain(pts: ReadonlyArray<Vec2>, rgb: RgbTuple, width = 1.2, alpha = 1, closed = false): void {
     const count = pts.length;
     if (count < 2 || alpha <= 0) return;
-    let loX = Infinity, hiX = -Infinity, loY = Infinity, hiY = -Infinity;
+    let loX = Infinity;
+    let hiX = -Infinity;
+    let loY = Infinity;
+    let hiY = -Infinity;
     for (const [vx, vy] of pts) {
       if (vx < loX) loX = vx;
       if (vx > hiX) hiX = vx;
@@ -296,7 +312,6 @@ class PixelBoard {
     const [x0, y0, x1, y1] = this.clipBounds(loX - pad, loY - pad, hiX + pad, hiY + pad);
     const segs = closed ? count : count - 1;
 
-    // Precompute segment vectors for tight inner loop
     const axArr = new Float64Array(segs);
     const ayArr = new Float64Array(segs);
     const dxArr = new Float64Array(segs);
@@ -340,7 +355,7 @@ class PixelBoard {
 }
 
 // ============================================================================
-// 3. QUADRATIC BEZIER MICRO-DSL LATIN VECTOR FONT & BOX-FIT ENGINE
+// 3. QUADRATIC BEZIER MICRO-DSL LATIN VECTOR FONT & BOX-FIT ENGINE (PRESERVED)
 // ============================================================================
 
 interface CompiledGlyph {
@@ -626,9 +641,9 @@ function drawTextBox(board: PixelBoard, str: string, box: Rect, st: TextBoxStyle
   let pickedRows: string[] = [str];
   let fits = false;
 
-  for (let s = st.maxSize; s >= st.minSize - 0.01; s -= 0.3) {
+  for (let s = st.maxSize; s >= st.minSize - 0.01; s -= 0.25) {
     const sz = Math.max(st.minSize, s);
-    for (let sx = sx0; sx >= minSx - 0.005; sx -= 0.03) {
+    for (let sx = sx0; sx >= minSx - 0.005; sx -= 0.025) {
       const curSx = Math.max(minSx, sx);
       const rows = maxLines === 1 ? [str] : breakWords(str, sz, box.w, curSx, track);
       if (rows.length > maxLines) continue;
@@ -690,7 +705,7 @@ function drawLineFit(
     color: opts.color,
     weight: opts.weight,
     sx: opts.sx,
-    minSx: opts.minSx ?? 0.84,
+    minSx: opts.minSx ?? 0.85,
     track: opts.track,
     align: opts.align,
     alpha: opts.alpha,
@@ -699,7 +714,7 @@ function drawLineFit(
 }
 
 // ============================================================================
-// 4. VERIFIED EDITION DATASET — SATURDAY, 28 NOVEMBER 2026 (40 STORIES)
+// 4. VERIFIED EDITION DATASET — SATURDAY, 28 NOVEMBER 2026 (40 SOURCED STORIES)
 // ============================================================================
 
 type TierKey = 'OFFICIAL' | 'CONFIRMED' | 'REPORTED' | 'CLAIM';
@@ -719,19 +734,20 @@ type SmallArtId =
   | 'algeria_sm' | 'bitcoin_sm';
 
 const COLORS = {
-  ground: [246, 243, 236] as RgbTuple,
-  panel: [238, 234, 224] as RgbTuple,
+  ground: [247, 244, 238] as RgbTuple,
+  panel: [239, 235, 226] as RgbTuple,
   card: [255, 255, 255] as RgbTuple,
-  rule: [208, 204, 194] as RgbTuple,
-  ruleStrong: [148, 154, 166] as RgbTuple,
+  rule: [215, 211, 202] as RgbTuple,
+  ruleStrong: [152, 158, 170] as RgbTuple,
   ink: [11, 17, 32] as RgbTuple,
-  body: [45, 58, 76] as RgbTuple,
-  muted: [90, 102, 118] as RgbTuple,
+  body: [44, 56, 74] as RgbTuple,
+  muted: [92, 104, 120] as RgbTuple,
   navy: [15, 41, 66] as RgbTuple,
-  gold: [245, 208, 107] as RgbTuple,
-  dateBg: [234, 242, 246] as RgbTuple,
-  ocean: [228, 239, 247] as RgbTuple,
-  land: [211, 206, 193] as RgbTuple,
+  gold: [245, 210, 106] as RgbTuple,
+  goldDeep: [178, 134, 34] as RgbTuple,
+  dateBg: [236, 243, 247] as RgbTuple,
+  ocean: [229, 240, 248] as RgbTuple,
+  land: [212, 207, 194] as RgbTuple,
   coast: [164, 160, 148] as RgbTuple,
   white: [255, 255, 255] as RgbTuple,
   crimson: [185, 28, 28] as RgbTuple,
@@ -787,72 +803,77 @@ const NUMBER_CARDS: ReadonlyArray<{ figure: string; title: string; note: string;
 
 const HERO_DECK: ReadonlyArray<{
   region: RegionId; beat: BeatId; tier: TierKey; art: HeroArtId;
-  hed: string; dek: string; credit: string;
+  hed: string; dek: string; src: string; also: string;
 }> = [
   {
     region: 'E. EUR', beat: 'Conflict', tier: 'CLAIM', art: 'drones_hero',
     hed: 'RUSSIA CLAIMS 1,246 DRONES DOWNED',
-    dek: '123 near Moscow; Moscow calls it a record. Overnight barrage; strikes also hit Ukraine.',
-    credit: 'CBS News • CNA • RFE/RL (28 Nov)',
+    dek: '123 near Moscow; Moscow calls it a record. Strikes also hit Ukraine',
+    src: 'CBS News',
+    also: 'Also cited: CNA • RFE/RL (Sat 28 Nov)',
   },
   {
     region: 'S. ASIA', beat: 'Disaster', tier: 'OFFICIAL', art: 'kunar_hero',
     hed: 'AFGHAN SCHOOL BLAST KILLS 10',
-    dek: 'Mining explosives depot erupts in Asadabad; 110 hurt, mostly kids.',
-    credit: 'AP • SCMP • Anadolu • UNICEF (28 Nov)',
+    dek: 'Mining explosives depot erupts beside school in Asadabad; 110 hurt, mostly kids',
+    src: 'AP',
+    also: 'Also cited: SCMP • Anadolu • UNICEF (Sat 28 Nov)',
   },
   {
     region: 'E. ASIA', beat: 'Politics', tier: 'OFFICIAL', art: 'taiwan_hero',
     hed: 'TAIWAN VOTES IN 22 RACES',
-    dek: 'DPP wins 9, KMT keeps Taipei; Prop. 22 backs nuclear; 33 aircraft fly.',
-    credit: 'PBS • DW • Focus Taiwan • MND (28 Nov)',
+    dek: 'DPP wins 9, KMT keeps Taipei; Prop. 22 nuclear yes; 33 PLA aircraft',
+    src: 'PBS',
+    also: 'Also cited: DW • Focus Taiwan • MND (Sat 28 Nov)',
   },
 ];
 
 const FEATURE_DECK: ReadonlyArray<{
   region: RegionId; beat: BeatId; tier: TierKey; art: SmallArtId;
-  hed: string; sub: string; lines?: number;
+  hed: string; sub: string; src: string;
 }> = [
-  { region: 'N. AMER', beat: 'Culture', tier: 'OFFICIAL', art: 'macys_sm', hed: "MACY'S 100TH PARADE ROLLS", sub: 'First storm delay; NYC 2.5-mile route Sat' },
-  { region: 'SE ASIA', beat: 'Conflict', tier: 'REPORTED', art: 'myanmar_sm', hed: 'MYANMAR STRIKE HITS WEDDING', sub: 'Witnesses: ~20 dead at Moe Bye; 40+ hurt' },
-  { region: 'OCEANIA', beat: 'Politics', tier: 'OFFICIAL', art: 'victoria_sm', hed: 'LIBERALS WIN VICTORIA POLL', sub: 'End 12-yr Labor rule; Jess Wilson premier' },
-  { region: 'M. EAST', beat: 'Conflict', tier: 'CLAIM', art: 'riyadh_sm', hed: 'Saudi says it downed Houthi Riyadh missile', sub: 'Strikes hit Sanaa (13+ hurt) & Mokha plant', lines: 3 },
-  { region: 'M. EAST', beat: 'Health', tier: 'REPORTED', art: 'gaza_sm', hed: 'MSF CONDEMNS GAZA STRIKE', sub: 'Sat outrage; 17 MSF staff dead in total as of Sat' },
-  { region: 'LATAM', beat: 'Diplomacy', tier: 'OFFICIAL', art: 'itlos_sm', hed: 'UN COURT REJECTS OIL HALT', sub: 'ITLOS 18-3 dismisses Argentina Sea Lion bid' },
-  { region: 'N. AMER', beat: 'Disaster', tier: 'OFFICIAL', art: 'laquake_sm', hed: 'M5.0 QUAKE HITS LOS ANGELES', sub: 'Manhattan Beach 17:30 UTC; brief LAX check' },
-  { region: 'W. EUR', beat: 'Tech', tier: 'OFFICIAL', art: 'dwp_sm', hed: 'UK DWP CONFIRMS CYBERATTACK', sub: 'Welfare web portals shut; benefit pay intact' },
-  { region: 'E. EUR', beat: 'Trade', tier: 'OFFICIAL', art: 'blacksea_sm', hed: 'KYIV PROPOSES BLACK SEA TRUCE', sub: 'FM Sybiha submits grain-shipping ceasefire' },
-  { region: 'SE ASIA', beat: 'Climate', tier: 'OFFICIAL', art: 'thaimine_sm', hed: 'THAI MINING CHEMICAL BAN', sub: 'Curbs Myanmar river arsenic pollution Sat' },
-  { region: 'S. ASIA', beat: 'Tech', tier: 'OFFICIAL', art: 'tiangong_sm', hed: 'PAKISTAN PM CALLS ASTRONAUT', sub: 'Live link to Zeeshan Ali aboard Tiangong' },
-  { region: 'S.S. AFR', beat: 'Health', tier: 'OFFICIAL', art: 'somalia_sm', hed: 'SOMALIA 1.4M POLIO DRIVE', sub: 'MoH targets kids under 5 in 30 districts' },
-  { region: 'N. AFR', beat: 'Politics', tier: 'OFFICIAL', art: 'algeria_sm', hed: '24M ALGERIANS LOCAL POLLS', sub: '1,541 communes; voting extended to 8pm' },
-  { region: 'GLOBAL', beat: 'Economy', tier: 'CONFIRMED', art: 'bitcoin_sm', hed: 'BITCOIN SLIPS UNDER $60K', sub: 'Trades ~$59.5K on Sat amid liquidations' },
+  { region: 'N. AMER', beat: 'Culture', tier: 'CONFIRMED', art: 'macys_sm', hed: "MACY'S 100TH PARADE ROLLS", sub: 'First storm delay; NYC 2.5-mi route', src: 'AP' },
+  { region: 'SE ASIA', beat: 'Conflict', tier: 'REPORTED', art: 'myanmar_sm', hed: 'MYANMAR STRIKE HITS WEDDING', sub: '~20 dead at Moe Bye; 40+ hurt', src: 'The Guardian' },
+  { region: 'OCEANIA', beat: 'Politics', tier: 'OFFICIAL', art: 'victoria_sm', hed: 'LIBERALS WIN VICTORIA POLL', sub: 'End 12-yr Labor rule; Wilson wins', src: 'The Guardian' },
+  { region: 'M. EAST', beat: 'Conflict', tier: 'CLAIM', art: 'riyadh_sm', hed: 'SAUDI DOWNS HOUTHI RIYADH MISSILE', sub: 'Strikes hit Sanaa (13+ hurt) & Mokha plant', src: 'Xinhua' },
+  { region: 'M. EAST', beat: 'Health', tier: 'REPORTED', art: 'gaza_sm', hed: 'MSF CONDEMNS GAZA STRIKE', sub: 'Sat outrage; 17 MSF dead total as of Sat', src: 'MSF' },
+  { region: 'LATAM', beat: 'Diplomacy', tier: 'OFFICIAL', art: 'itlos_sm', hed: 'UN COURT REJECTS OIL HALT', sub: '18-3 dismisses Argentina Sea Lion bid', src: 'ITLOS' },
+  { region: 'N. AMER', beat: 'Disaster', tier: 'OFFICIAL', art: 'laquake_sm', hed: 'M5.0 QUAKE HITS LOS ANGELES', sub: 'Manhattan Beach 17:30 UTC; LAX check', src: 'USGS' },
+  { region: 'W. EUR', beat: 'Tech', tier: 'OFFICIAL', art: 'dwp_sm', hed: 'UK DWP CONFIRMS CYBERATTACK', sub: 'Welfare portals shut; pay intact', src: 'LA Times' },
+  { region: 'E. EUR', beat: 'Trade', tier: 'OFFICIAL', art: 'blacksea_sm', hed: 'KYIV PROPOSES BLACK SEA TRUCE', sub: 'FM Sybiha submits grain-ship truce', src: 'Al Jazeera' },
+  { region: 'SE ASIA', beat: 'Climate', tier: 'OFFICIAL', art: 'thaimine_sm', hed: 'THAI MINING CHEMICAL BAN', sub: 'Curbs Myanmar river arsenic Sat', src: 'Bangkok Post' },
+  { region: 'S. ASIA', beat: 'Tech', tier: 'OFFICIAL', art: 'tiangong_sm', hed: 'PAKISTAN PM CALLS ASTRONAUT', sub: 'Live link to Zeeshan Ali on Tiangong', src: 'AP' },
+  { region: 'S.S. AFR', beat: 'Health', tier: 'OFFICIAL', art: 'somalia_sm', hed: 'SOMALIA 1.4M POLIO DRIVE', sub: 'Targets kids under 5 in 30 districts', src: 'Somalia MoH' },
+  { region: 'N. AFR', beat: 'Politics', tier: 'OFFICIAL', art: 'algeria_sm', hed: '24M ALGERIANS LOCAL POLLS', sub: '1,541 communes; polls extended 8pm', src: 'Africanews' },
+  { region: 'GLOBAL', beat: 'Economy', tier: 'CONFIRMED', art: 'bitcoin_sm', hed: 'BITCOIN SLIPS UNDER $60K', sub: 'Trades ~$59.5K Sat', src: 'Eurasia Business News' },
 ];
 
-const WIRE_DECK: ReadonlyArray<{ region: RegionId; beat: BeatId; tier: TierKey; hed: string; sub: string }> = [
-  { region: 'E. ASIA', beat: 'Conflict', tier: 'OFFICIAL', hed: 'China flies 33 aircraft near Taiwan', sub: 'Warships patrol during Sat 22-race vote' },
-  { region: 'W. EUR', beat: 'Economy', tier: 'OFFICIAL', hed: 'Saab wins €450M Ukraine radar contract', sub: 'Giraffe 1X 3D air-defense radars due 2027' },
-  { region: 'E. ASIA', beat: 'Tech', tier: 'OFFICIAL', hed: 'S. Korea breaks ground on 2.4GW AI hub', sub: 'Pres. Lee launches GS Donghae campus Sat' },
-  { region: 'W. EUR', beat: 'Culture', tier: 'CONFIRMED', hed: 'Brentford routs Man Utd 4-0 at Old Trafford', sub: 'Pochettino loses 1st home match; fans jeer' },
-  { region: 'W. EUR', beat: 'Politics', tier: 'CONFIRMED', hed: 'Thousands march in Paris against femicide', sub: 'Twin Sat routes demand gender-violence law' },
-  { region: 'W. EUR', beat: 'Disaster', tier: 'CONFIRMED', hed: '1,200+ migrants reach Crete & Gavdos; 2 dead', sub: 'Surge from Libya; Frontex rescues boats' },
-  { region: 'E. EUR', beat: 'Politics', tier: 'CONFIRMED', hed: 'Tirana protests turn violent; ~30 injured', sub: 'Tear gas & water cannon on Independence Day' },
-  { region: 'E. EUR', beat: 'Disaster', tier: 'OFFICIAL', hed: "Deep M6.7 quake strikes Russia's Kamchatka", sub: '13:15 UTC, 188 km deep; no tsunami threat' },
-  { region: 'M. EAST', beat: 'Politics', tier: 'OFFICIAL', hed: 'Netanyahu offers Eisenkot rotating PM deal', sub: 'Proposes rival serve 1st in unity coalition' },
-  { region: 'M. EAST', beat: 'Economy', tier: 'CONFIRMED', hed: 'Iranian rial plunges to record ~2.99M/$1', sub: 'Open market nears 3M under sanctions & war' },
-  { region: 'M. EAST', beat: 'Culture', tier: 'CONFIRMED', hed: 'F1 Qatar GP: Russell edges Antonelli for pole', sub: 'Mercedes locks front row at Lusail Sat' },
-  { region: 'SE ASIA', beat: 'Health', tier: 'OFFICIAL', hed: 'Indonesia opens 23-story robotic heart center', sub: 'Prabowo opens Jakarta-Japan cardiac tower' },
-  { region: 'SE ASIA', beat: 'Climate', tier: 'CONFIRMED', hed: 'KL flash floods; Thai alert for 14 provinces', sub: 'Torrential rain hits Klang; 3m Gulf waves' },
-  { region: 'SE ASIA', beat: 'Trade', tier: 'OFFICIAL', hed: 'Vietnam hosts 12th CLMV & 11th ACMECS', sub: 'Hanoi Mekong summits push Smart Dry Port' },
-  { region: 'S. ASIA', beat: 'Politics', tier: 'CONFIRMED', hed: 'Rahul Gandhi slams 850-seat delimitation bill', sub: "Calls BJP plan 'murder of democracy' Sat" },
-  { region: 'S.S. AFR', beat: 'Culture', tier: 'OFFICIAL', hed: 'South Africa holds Mlambo-Ngcuka funeral', sub: 'Ramaphosa eulogizes ex-deputy pres. in E. Cape' },
-  { region: 'N. AFR', beat: 'Diplomacy', tier: 'CLAIM', hed: 'Sudan army chief accuses 4 neighbors on RSF', sub: 'Al-Burhan warns Ethiopia, Chad, Libya, S. Sudan' },
-  { region: 'LATAM', beat: 'Culture', tier: 'CONFIRMED', hed: 'Palmeiras beats Estudiantes 1-0 for Copa', sub: "Sosa 52' winner in Montevideo; 4th title" },
-  { region: 'LATAM', beat: 'Diplomacy', tier: 'CONFIRMED', hed: 'UN envoy Albanese leaves Costa Rica after 50h', sub: 'Flies to Mexico City; UN rights chief concerned' },
-  { region: 'OCEANIA', beat: 'Climate', tier: 'CONFIRMED', hed: 'Flinders Island bushfire burns 15,000+ ha', sub: '10% of Tasmania isle hit; 60 km/h winds Sat' },
-  { region: 'OCEANIA', beat: 'Culture', tier: 'CONFIRMED', hed: 'All Blacks beat England 26-8 at Twickenham', sub: 'NZ takes 3rd; Matildas beat Colombia 3-1' },
-  { region: 'GLOBAL', beat: 'Trade', tier: 'REPORTED', hed: 'Iraq, Kazakhstan dispute OPEC+ oil audits', sub: 'Reuters Sat: both reject baselines; Q1 freeze seen' },
-  { region: 'GLOBAL', beat: 'Tech', tier: 'REPORTED', hed: 'Experts warn AI labs hold crypto breakthroughs', sub: 'Guardian Sat: Aaronson warns on encryption' },
+const WIRE_DECK: ReadonlyArray<{
+  region: RegionId; beat: BeatId; tier: TierKey; hed: string; sub: string; src: string;
+}> = [
+  { region: 'N. AMER', beat: 'Culture', tier: 'CONFIRMED', hed: 'Canada beats Panama 4-0; books World Cup', sub: 'Viens scores 2; clinches LA28', src: 'Concacaf' },
+  { region: 'W. EUR', beat: 'Economy', tier: 'CONFIRMED', hed: 'Saab wins €450M Ukraine radar contract', sub: 'Giraffe 1X 3D radars due 2027', src: 'Saab' },
+  { region: 'E. ASIA', beat: 'Tech', tier: 'OFFICIAL', hed: 'S. Korea breaks ground on 2.4GW AI hub', sub: 'Pres. Lee launches Donghae site', src: 'Korea Herald' },
+  { region: 'W. EUR', beat: 'Culture', tier: 'CONFIRMED', hed: 'Brentford routs Man Utd 4-0 at Old Trafford', sub: 'Pochettino loses 1st home match', src: 'NBC Sports' },
+  { region: 'W. EUR', beat: 'Politics', tier: 'CONFIRMED', hed: 'Thousands march in Paris against femicide', sub: 'Twin routes demand violence law', src: 'AFP' },
+  { region: 'W. EUR', beat: 'Disaster', tier: 'CONFIRMED', hed: '1,200+ migrants reach Crete & Gavdos; 2 dead', sub: 'Surge from Libya; Frontex rescues', src: 'AP' },
+  { region: 'E. EUR', beat: 'Politics', tier: 'CONFIRMED', hed: 'Tirana protests turn violent; ~30 injured', sub: 'Tear gas on Independence Day', src: 'Washington Post' },
+  { region: 'E. ASIA', beat: 'Disaster', tier: 'OFFICIAL', hed: "Deep M6.7 quake strikes Russia's Kamchatka", sub: '13:15 UTC, 188 km deep; no tsunami', src: 'USGS' },
+  { region: 'M. EAST', beat: 'Politics', tier: 'REPORTED', hed: 'Netanyahu offers Eisenkot rotating PM deal', sub: 'Offers rival 1st term in unity bid', src: 'The Guardian' },
+  { region: 'M. EAST', beat: 'Economy', tier: 'CONFIRMED', hed: 'Iranian rial plunges to record ~2.99M/$1', sub: 'Nears 3M under sanctions & war', src: 'Reuters' },
+  { region: 'M. EAST', beat: 'Culture', tier: 'CONFIRMED', hed: 'F1 Qatar GP: Russell edges Antonelli for pole', sub: 'Mercedes locks front row Sat', src: 'Formula1.com' },
+  { region: 'SE ASIA', beat: 'Health', tier: 'OFFICIAL', hed: 'Indonesia opens 23-story robotic heart center', sub: 'Prabowo opens Jakarta cardiac tower', src: 'Kompas' },
+  { region: 'SE ASIA', beat: 'Climate', tier: 'CONFIRMED', hed: 'KL flash floods; Thai alert for 14 provinces', sub: 'Klang deluge; 3m Gulf waves', src: 'Malay Mail' },
+  { region: 'SE ASIA', beat: 'Trade', tier: 'OFFICIAL', hed: 'Vietnam hosts 12th CLMV & 11th ACMECS', sub: 'Hanoi summits back Smart Dry Port', src: 'VNA' },
+  { region: 'S. ASIA', beat: 'Politics', tier: 'CONFIRMED', hed: 'Rahul Gandhi slams 850-seat delimitation bill', sub: "Calls BJP plan 'murder of democracy'", src: 'The Hindu' },
+  { region: 'S.S. AFR', beat: 'Culture', tier: 'OFFICIAL', hed: 'South Africa holds Mlambo-Ngcuka funeral', sub: 'Ramaphosa eulogy in E. Cape', src: 'The Presidency SA' },
+  { region: 'N. AFR', beat: 'Diplomacy', tier: 'CLAIM', hed: 'Sudan army chief accuses 4 neighbors on RSF', sub: 'Ethiopia, Chad, Libya, S. Sudan', src: 'Sudan Tribune' },
+  { region: 'LATAM', beat: 'Culture', tier: 'CONFIRMED', hed: 'Palmeiras beats Estudiantes 1-0 for Copa', sub: "Sosa 52' winner in Montevideo; 4th", src: 'CONMEBOL' },
+  { region: 'LATAM', beat: 'Diplomacy', tier: 'CONFIRMED', hed: 'UN envoy Albanese leaves Costa Rica after 50h', sub: 'Flies to Mexico; rights chief warns', src: 'AP' },
+  { region: 'OCEANIA', beat: 'Climate', tier: 'CONFIRMED', hed: 'Flinders Island bushfire burns 15,000+ ha', sub: '10% of isle hit; 60 km/h winds', src: 'The Guardian' },
+  { region: 'OCEANIA', beat: 'Culture', tier: 'CONFIRMED', hed: 'All Blacks beat England 26-8 at Twickenham', sub: 'NZ takes 3rd in Nations Rugby', src: 'The Guardian' },
+  { region: 'GLOBAL', beat: 'Trade', tier: 'REPORTED', hed: 'Iraq, Kazakhstan dispute OPEC+ oil audits', sub: 'Both reject baselines; Q1 freeze', src: 'Reuters' },
+  { region: 'GLOBAL', beat: 'Tech', tier: 'REPORTED', hed: 'Experts warn AI labs hold crypto breakthroughs', sub: 'Aaronson warns on encryption', src: 'The Guardian' },
 ];
 
 const CLOCK_NODES: ReadonlyArray<readonly [string, string]> = [
@@ -864,29 +885,17 @@ const CLOCK_NODES: ReadonlyArray<readonly [string, string]> = [
   ['20:00', 'Palmeiras wins 1-0'],
 ];
 
-const DIGEST_CARDS: ReadonlyArray<{ heading: string; rowA: string; rowB: string }> = [
-  {
-    heading: 'MARKETS & INDUSTRY (SAT 28 NOV)',
-    rowA: 'Bitcoin ~$59.5K (<$60K) • Iran rial ~2.99M/$1',
-    rowB: 'Saab €450M Ukraine radars • Korea 2.4GW AI hub',
-  },
-  {
-    heading: 'SEISMIC & WEATHER (SAT 28 NOV)',
-    rowA: 'Quakes: Kamchatka M6.7 (13:15) • LA M5.0 (17:30 UTC)',
-    rowB: 'Flinders Isl. fire 15K+ ha • KL floods • Thai 14-prov alert',
-  },
-  {
-    heading: 'GLOBAL SNAPSHOT (SAT 28 NOV)',
-    rowA: '1,246 drones [CLAIM] • Kunar 10 dead, 110 hurt • Taiwan 22',
-    rowB: 'Myanmar wedding ~20 dead • ITLOS 18-3 • Palmeiras 1-0',
-  },
+const EXCLUDED_PRE28: ReadonlyArray<string> = [
+  'PRE-28 NOV OUT: Kuwait 2 Italians (26) • Gaza 10 dead (26) • EU budget (26)',
+  "US storm & Macy's delay (25-26) • Argentina bank ban (26) • Germany €556B (27)",
+  'Pacific Archer (26-27) • Kenya Mackenzie cult verdict (27 Nov)',
 ];
 
-const EXCLUDED_PRE28: ReadonlyArray<string> = [
-  'EXCLUDED (25-27 NOV): Kuwait 2 Italians (26) • Gaza 10 dead (26)',
-  "US storm peak & Macy's delay call (25-26) • EU budget summit (26)",
-  'Argentina bank ban (26) • Germany €556B 2027 budget vote (27)',
-  'Pacific Archer (26-27) • Kenya Mackenzie cult verdict (27 Nov)',
+const EXCLUDED_SUN29 = 'SUN 29 NOV — NOT IN: SpaceX USSF-380 (04:39 UTC) • Spain general election • Davis Cup final';
+
+const BADGE_LEGEND_LINES: ReadonlyArray<string> = [
+  'OFFICIAL: govt/court/agency  •  CONFIRMED: 2+ indep. sources',
+  'REPORTED: single source/witness  •  CLAIM: 1-side unconfirmed',
 ];
 
 // Simplified equirectangular continent outlines parsed from compact lon/lat coordinate strings
@@ -916,6 +925,7 @@ const LAND_OUTLINES: ReadonlyArray<ReadonlyArray<Vec2>> = CONTINENT_STRINGS.map(
 interface EditionTally {
   stories: number;
   scenes: number;
+  sourced: number;
   maxBeatPct: number;
   byRegion: Map<RegionId, number>;
   byBeat: Map<BeatId, number>;
@@ -927,16 +937,19 @@ function tallyEdition(): EditionTally {
   const byBeat = new Map<BeatId, number>(BEATS.map((b) => [b.id, 0]));
   const byTier: Record<TierKey, number> = { OFFICIAL: 0, CONFIRMED: 0, REPORTED: 0, CLAIM: 0 };
   const rows = [...HERO_DECK, ...FEATURE_DECK, ...WIRE_DECK];
+  let sourced = 0;
   for (const row of rows) {
     byRegion.set(row.region, (byRegion.get(row.region) ?? 0) + 1);
     byBeat.set(row.beat, (byBeat.get(row.beat) ?? 0) + 1);
     byTier[row.tier]++;
+    if (row.src.trim().length > 0) sourced++;
   }
   let peak = 0;
   for (const v of byBeat.values()) if (v > peak) peak = v;
   return {
     stories: rows.length,
     scenes: HERO_DECK.length + FEATURE_DECK.length,
+    sourced,
     maxBeatPct: (peak / rows.length) * 100,
     byRegion,
     byBeat,
@@ -979,68 +992,13 @@ class ArtFrame {
   }
 }
 
-function drawStatusTag(board: PixelBoard, tier: TierKey, rightX: number, y: number, h = 9.6, sz = 6.3): number {
+function drawStatusTag(board: PixelBoard, tier: TierKey, rightX: number, y: number, h = 9.4, sz = 6.1): number {
   const st = TIERS[tier];
-  const pw = Math.ceil(measureRun(st.tag, sz, 0.94, 0.04) + 7.5);
+  const pw = Math.ceil(measureRun(st.tag, sz, 0.94, 0.04) + 7.2);
   const pill = makeRect(rightX - pw, y, pw, h);
   board.fillPill(pill, 2.2, st.bg);
   paintRun(board, st.tag, pill.x + pw * 0.5, y + (h - sz) * 0.5 - 0.1, sz, st.fg, 1.35, 0.94, 0.04, 'center');
   return pw;
-}
-
-function drawBeatEmblem(board: PixelBoard, beat: BeatId, box: Rect, col: RgbTuple): void {
-  const f = new ArtFrame(board, box);
-  const cx = f.ux(0.5);
-  const cy = f.vy(0.5);
-  switch (beat) {
-    case 'Politics':
-      board.fillBox(f.box(0.1, 0.80, 0.8, 0.15), col);
-      for (const u of [0.20, 0.44, 0.68]) board.fillBox(f.box(u, 0.46, 0.13, 0.34), col);
-      f.poly([[0.10, 0.46], [0.50, 0.10], [0.90, 0.46]], col);
-      break;
-    case 'Conflict':
-      board.strokeRing(cx, cy, box.w * 0.34, col, 1.1);
-      f.chain([[0.50, 0.06], [0.50, 0.94]], col, 1.0);
-      f.chain([[0.06, 0.50], [0.94, 0.50]], col, 1.0);
-      break;
-    case 'Diplomacy':
-      board.strokeRing(cx, cy, box.w * 0.40, col, 1.0);
-      f.chain([[0.12, 0.50], [0.88, 0.50]], col, 0.9);
-      f.chain([[0.50, 0.12], [0.50, 0.88]], col, 0.9);
-      break;
-    case 'Economy':
-      board.fillBox(f.box(0.12, 0.60, 0.18, 0.32), col);
-      board.fillBox(f.box(0.42, 0.36, 0.18, 0.56), col);
-      board.fillBox(f.box(0.72, 0.16, 0.18, 0.76), col);
-      break;
-    case 'Trade':
-      f.chain([[0.12, 0.34], [0.86, 0.34], [0.68, 0.16]], col, 1.05);
-      f.chain([[0.88, 0.66], [0.14, 0.66], [0.32, 0.84]], col, 1.05);
-      break;
-    case 'Tech':
-      board.frameBox(f.box(0.24, 0.24, 0.52, 0.52), col, 1.0);
-      board.fillBox(f.box(0.38, 0.38, 0.24, 0.24), col);
-      f.chain([[0.5, 0.05], [0.5, 0.24]], col, 1.0);
-      f.chain([[0.5, 0.76], [0.5, 0.95]], col, 1.0);
-      f.chain([[0.05, 0.5], [0.24, 0.5]], col, 1.0);
-      f.chain([[0.76, 0.5], [0.95, 0.5]], col, 1.0);
-      break;
-    case 'Disaster':
-      f.poly([[0.50, 0.10], [0.92, 0.88], [0.08, 0.88]], col);
-      board.fillBox(f.box(0.44, 0.36, 0.12, 0.28), COLORS.white);
-      board.fillBox(f.box(0.44, 0.72, 0.12, 0.11), COLORS.white);
-      break;
-    case 'Climate':
-      f.poly([[0.50, 0.10], [0.85, 0.58], [0.50, 0.92], [0.15, 0.58]], col);
-      break;
-    case 'Health':
-      board.fillBox(f.box(0.38, 0.12, 0.24, 0.76), col);
-      board.fillBox(f.box(0.12, 0.38, 0.76, 0.24), col);
-      break;
-    case 'Culture':
-      f.star(0.5, 0.5, 4, box.w * 0.44, box.w * 0.18, col, -Math.PI / 2);
-      break;
-  }
 }
 
 function drawHeroArt(board: PixelBoard, art: HeroArtId, rect: Rect): void {
@@ -1050,7 +1008,7 @@ function drawHeroArt(board: PixelBoard, art: HeroArtId, rect: Rect): void {
       board.fillGradBox(rect, [9, 17, 36], [24, 42, 74]);
       const rcx = f.ux(0.31);
       const rcy = f.vy(0.62);
-      for (const [rad, al] of [[50, 0.25], [33, 0.35], [17, 0.45]] as const) {
+      for (const [rad, al] of [[48, 0.25], [32, 0.35], [16, 0.45]] as const) {
         board.strokeRing(rcx, rcy, rad, [56, 189, 248], 0.95, al);
       }
       f.chain([[0.13, 0.62], [0.49, 0.62]], [56, 189, 248], 0.7, 0.22);
@@ -1065,7 +1023,7 @@ function drawHeroArt(board: PixelBoard, art: HeroArtId, rect: Rect): void {
       ];
       for (const [u, topV, uw] of blds) {
         board.fillBox(f.box(u, topV, uw, 0.86 - topV), darkSky);
-        board.fillBox(makeRect(f.ux(u) + 3, f.vy(topV) + 4, 2.5, 2.5), [254, 240, 138], 0.5);
+        board.fillBox(makeRect(f.ux(u) + 3, f.vy(topV) + 4, 2.4, 2.4), [254, 240, 138], 0.5);
       }
 
       // Ground-to-air tracer beams
@@ -1081,18 +1039,18 @@ function drawHeroArt(board: PixelBoard, art: HeroArtId, rect: Rect): void {
       }
 
       // Mid-air intercept bursts
-      for (const [u, v, r] of [[0.39, 0.29, 13.5], [0.24, 0.38, 9.5]] as const) {
-        board.fillDisc(f.ux(u), f.vy(v), r + 3.5, [239, 68, 68], 0.35);
+      for (const [u, v, r] of [[0.39, 0.29, 13.0], [0.24, 0.38, 9.0]] as const) {
+        board.fillDisc(f.ux(u), f.vy(v), r + 3.2, [239, 68, 68], 0.35);
         f.star(u, v, 6, r, r * 0.45, [249, 115, 22], 0);
         board.fillDisc(f.ux(u), f.vy(v), r * 0.4, [254, 249, 195]);
       }
 
-      const plaque = makeRect(rect.x + 198, rect.y + 8, 110, 72);
+      const plaque = makeRect(rect.x + rect.w - 116, rect.y + 7, 108, rect.h - 14);
       board.fillPill(plaque, 5, [127, 29, 29], 0.95);
-      board.strokePill(plaque, 5, [252, 165, 165], 1.4);
-      drawLineFit(board, '1,246', plaque.x + 4, plaque.y + 9, plaque.w - 8, { size: 22, minSize: 18, color: COLORS.white, weight: 2.0, align: 'center', tag: 'h1-p1' });
-      drawLineFit(board, 'DRONES CLAIM', plaque.x + 4, plaque.y + 38, plaque.w - 8, { size: 9.8, minSize: 8.4, color: [254, 240, 138], weight: 1.6, align: 'center', tag: 'h1-p2' });
-      drawLineFit(board, 'MOSCOW [CLAIM]', plaque.x + 4, plaque.y + 54, plaque.w - 8, { size: 8.2, minSize: 7.2, color: [254, 226, 226], weight: 1.25, align: 'center', tag: 'h1-p3' });
+      board.strokePill(plaque, 5, [252, 165, 165], 1.3);
+      drawLineFit(board, '1,246', plaque.x + 4, plaque.y + 8, plaque.w - 8, { size: 21.5, minSize: 17.5, color: COLORS.white, weight: 2.0, align: 'center', tag: 'h1-p1' });
+      drawLineFit(board, 'DRONES CLAIM', plaque.x + 4, plaque.y + 36, plaque.w - 8, { size: 9.6, minSize: 8.2, color: [254, 240, 138], weight: 1.6, align: 'center', tag: 'h1-p2' });
+      drawLineFit(board, 'MOSCOW [CLAIM]', plaque.x + 4, plaque.y + 52, plaque.w - 8, { size: 8.1, minSize: 7.1, color: [254, 226, 226], weight: 1.25, align: 'center', tag: 'h1-p3' });
     } else if (art === 'kunar_hero') {
       board.fillGradBox(rect, [58, 34, 34], [148, 86, 62]);
       f.poly([[0, 0.70], [0.10, 0.38], [0.22, 0.55], [0.34, 0.27], [0.47, 0.50], [0.62, 0.32], [0.73, 0.57], [1, 0.43], [1, 1], [0, 1]], [72, 46, 38]);
@@ -1106,34 +1064,34 @@ function drawHeroArt(board: PixelBoard, art: HeroArtId, rect: Rect): void {
       // Adjacent depot blast
       const ex = f.ux(0.33);
       const ey = f.vy(0.57);
-      board.strokeRing(ex, ey, 27, [254, 215, 170], 1.4, 0.55);
-      board.strokeRing(ex, ey, 18, [251, 146, 60], 1.8, 0.75);
-      board.fillDisc(ex + 4, ey - 22, 14.5, [55, 50, 52], 0.82);
-      board.fillDisc(ex - 9, ey - 14, 11.5, [75, 68, 70], 0.78);
-      board.fillDisc(ex + 14, ey - 12, 10.5, [65, 60, 62], 0.78);
-      f.star(0.33, 0.57, 8, 17.5, 8.2, [234, 88, 12], 0);
-      board.fillDisc(ex, ey, 7.2, [254, 240, 138]);
+      board.strokeRing(ex, ey, 26, [254, 215, 170], 1.4, 0.55);
+      board.strokeRing(ex, ey, 17, [251, 146, 60], 1.8, 0.75);
+      board.fillDisc(ex + 4, ey - 21, 14.0, [55, 50, 52], 0.82);
+      board.fillDisc(ex - 9, ey - 13, 11.0, [75, 68, 70], 0.78);
+      board.fillDisc(ex + 14, ey - 11, 10.0, [65, 60, 62], 0.78);
+      f.star(0.33, 0.57, 8, 17.0, 8.0, [234, 88, 12], 0);
+      board.fillDisc(ex, ey, 7.0, [254, 240, 138]);
 
       // Emergency ambulance
       board.fillPill(f.box(0.44, 0.66, 0.14, 0.19), 2, COLORS.white);
       board.fillBox(f.box(0.545, 0.69, 0.032, 0.075), [147, 197, 253]);
       board.fillBox(makeRect(f.ux(0.475), f.vy(0.715), 10, 3), COLORS.crimson);
       board.fillBox(makeRect(f.ux(0.475) + 3.5, f.vy(0.715) - 3.5, 3, 10), COLORS.crimson);
-      board.fillDisc(f.ux(0.47), f.vy(0.86), 3.7, COLORS.ink);
-      board.fillDisc(f.ux(0.555), f.vy(0.86), 3.7, COLORS.ink);
+      board.fillDisc(f.ux(0.47), f.vy(0.86), 3.6, COLORS.ink);
+      board.fillDisc(f.ux(0.555), f.vy(0.86), 3.6, COLORS.ink);
 
-      const plaque = makeRect(rect.x + 202, rect.y + 8, 106, 72);
+      const plaque = makeRect(rect.x + rect.w - 112, rect.y + 7, 104, rect.h - 14);
       board.fillPill(plaque, 5, [127, 29, 29], 0.95);
-      board.strokePill(plaque, 5, [252, 165, 165], 1.4);
-      drawLineFit(board, '10 DEAD', plaque.x + 4, plaque.y + 10, plaque.w - 8, { size: 19, minSize: 15, color: COLORS.white, weight: 2.0, align: 'center', tag: 'h2-p1' });
-      drawLineFit(board, '110 INJURED', plaque.x + 4, plaque.y + 37, plaque.w - 8, { size: 11.2, minSize: 9.2, color: [254, 240, 138], weight: 1.6, align: 'center', tag: 'h2-p2' });
-      drawLineFit(board, 'KUNAR • SCHOOL', plaque.x + 4, plaque.y + 54, plaque.w - 8, { size: 8.3, minSize: 7.3, color: [254, 226, 226], weight: 1.25, align: 'center', tag: 'h2-p3' });
+      board.strokePill(plaque, 5, [252, 165, 165], 1.3);
+      drawLineFit(board, '10 DEAD', plaque.x + 4, plaque.y + 9, plaque.w - 8, { size: 18.5, minSize: 15, color: COLORS.white, weight: 2.0, align: 'center', tag: 'h2-p1' });
+      drawLineFit(board, '110 INJURED', plaque.x + 4, plaque.y + 35, plaque.w - 8, { size: 11.0, minSize: 9.0, color: [254, 240, 138], weight: 1.6, align: 'center', tag: 'h2-p2' });
+      drawLineFit(board, 'KUNAR • SCHOOL', plaque.x + 4, plaque.y + 52, plaque.w - 8, { size: 8.1, minSize: 7.1, color: [254, 226, 226], weight: 1.25, align: 'center', tag: 'h2-p3' });
     } else {
       board.fillGradBox(rect, [14, 36, 66], [24, 68, 104]);
       const rcx = f.ux(0.32);
       const rcy = f.vy(0.52);
-      board.strokeRing(rcx, rcy, 36, [56, 189, 248], 1.0, 0.35);
-      board.strokeRing(rcx, rcy, 23, [56, 189, 248], 1.0, 0.45);
+      board.strokeRing(rcx, rcy, 35, [56, 189, 248], 1.0, 0.35);
+      board.strokeRing(rcx, rcy, 22, [56, 189, 248], 1.0, 0.45);
       f.chain([[0.19, 0.52], [0.45, 0.52]], [56, 189, 248], 0.8, 0.25);
       f.chain([[0.32, 0.08], [0.32, 0.94]], [56, 189, 248], 0.8, 0.25);
 
@@ -1151,8 +1109,8 @@ function drawHeroArt(board: PixelBoard, art: HeroArtId, rect: Rect): void {
 
       // Nuclear cooling tower
       f.poly([[0.46, 0.85], [0.475, 0.57], [0.513, 0.57], [0.525, 0.85]], [203, 213, 225]);
-      board.fillDisc(f.ux(0.494), f.vy(0.48), 4.6, [241, 245, 249], 0.72);
-      board.fillDisc(f.ux(0.513), f.vy(0.42), 3.6, [241, 245, 249], 0.55);
+      board.fillDisc(f.ux(0.494), f.vy(0.48), 4.4, [241, 245, 249], 0.72);
+      board.fillDisc(f.ux(0.513), f.vy(0.42), 3.4, [241, 245, 249], 0.55);
 
       // 3 PLA aircraft wedges
       for (const [u, v] of [[0.24, 0.26], [0.425, 0.24], [0.418, 0.61]] as const) {
@@ -1161,12 +1119,12 @@ function drawHeroArt(board: PixelBoard, art: HeroArtId, rect: Rect): void {
         board.fillPolygon([[jx + 8, jy], [jx - 6, jy - 5], [jx - 3, jy], [jx - 6, jy + 5]], [248, 113, 113]);
       }
 
-      const plaque = makeRect(rect.x + 200, rect.y + 8, 108, 72);
+      const plaque = makeRect(rect.x + rect.w - 114, rect.y + 7, 106, rect.h - 14);
       board.fillPill(plaque, 5, [15, 23, 42], 0.94);
-      board.strokePill(plaque, 5, COLORS.gold, 1.4);
-      drawLineFit(board, '22 RACES', plaque.x + 4, plaque.y + 10, plaque.w - 8, { size: 17.5, minSize: 14, color: COLORS.white, weight: 2.0, align: 'center', tag: 'h3-p1' });
-      drawLineFit(board, 'NUCLEAR YES', plaque.x + 4, plaque.y + 37, plaque.w - 8, { size: 10.6, minSize: 8.8, color: [134, 239, 172], weight: 1.55, align: 'center', tag: 'h3-p2' });
-      drawLineFit(board, '33 PLA AIRCRAFT', plaque.x + 4, plaque.y + 54, plaque.w - 8, { size: 8.7, minSize: 7.5, color: [252, 165, 165], weight: 1.35, align: 'center', tag: 'h3-p3' });
+      board.strokePill(plaque, 5, COLORS.gold, 1.3);
+      drawLineFit(board, '22 RACES', plaque.x + 4, plaque.y + 9, plaque.w - 8, { size: 17.2, minSize: 14, color: COLORS.white, weight: 2.0, align: 'center', tag: 'h3-p1' });
+      drawLineFit(board, 'NUCLEAR YES', plaque.x + 4, plaque.y + 35, plaque.w - 8, { size: 10.4, minSize: 8.6, color: [134, 239, 172], weight: 1.55, align: 'center', tag: 'h3-p2' });
+      drawLineFit(board, '33 PLA AIRCRAFT', plaque.x + 4, plaque.y + 52, plaque.w - 8, { size: 8.5, minSize: 7.4, color: [252, 165, 165], weight: 1.35, align: 'center', tag: 'h3-p3' });
     }
   });
   board.frameBox(rect, COLORS.ruleStrong, 1);
@@ -1183,9 +1141,9 @@ function drawSmallArt(board: PixelBoard, art: SmallArtId, rect: Rect): void {
         }
         f.chain([[0.35, 0.55], [0.30, 0.95]], COLORS.white, 0.9, 0.85);
         f.chain([[0.65, 0.55], [0.70, 0.95]], COLORS.white, 0.9, 0.85);
-        board.fillOval(f.ux(0.50), f.vy(0.35), 14.5, 9.5, [196, 26, 36]);
-        board.fillOval(f.ux(0.40), f.vy(0.28), 6.5, 3.2, [248, 113, 113], 0.55);
-        f.star(0.50, 0.35, 5, 6.0, 2.5, [250, 204, 21]);
+        board.fillOval(f.ux(0.50), f.vy(0.35), 14.0, 9.2, [196, 26, 36]);
+        board.fillOval(f.ux(0.40), f.vy(0.28), 6.2, 3.0, [248, 113, 113], 0.55);
+        f.star(0.50, 0.35, 5, 5.8, 2.4, [250, 204, 21]);
         board.fillBox(f.box(0, 0.88, 1, 0.12), [30, 41, 59]);
         break;
       case 'myanmar_sm':
@@ -1197,9 +1155,9 @@ function drawSmallArt(board: PixelBoard, art: SmallArtId, rect: Rect): void {
         f.poly([[0.30, 0.62], [0.38, 0.72], [0.45, 0.62]], [250, 204, 21]);
         f.poly([[0.45, 0.62], [0.52, 0.72], [0.58, 0.62]], COLORS.crimson);
         f.poly([[0.90, 0.20], [0.55, 0.12], [0.63, 0.20], [0.55, 0.28]], [15, 23, 42]);
-        board.strokeRing(f.ux(0.70), f.vy(0.65), 8.8, [254, 215, 170], 1.2, 0.7);
-        board.fillDisc(f.ux(0.70), f.vy(0.65), 6.0, [234, 88, 12]);
-        board.fillDisc(f.ux(0.70), f.vy(0.65), 2.9, [254, 240, 138]);
+        board.strokeRing(f.ux(0.70), f.vy(0.65), 8.5, [254, 215, 170], 1.2, 0.7);
+        board.fillDisc(f.ux(0.70), f.vy(0.65), 5.8, [234, 88, 12]);
+        board.fillDisc(f.ux(0.70), f.vy(0.65), 2.8, [254, 240, 138]);
         break;
       case 'victoria_sm':
         board.fillGradBox(rect, [14, 52, 112], [29, 78, 216]);
@@ -1216,8 +1174,8 @@ function drawSmallArt(board: PixelBoard, art: SmallArtId, rect: Rect): void {
         }
         f.chain([[0.90, 0.13], [0.52, 0.35]], [248, 113, 113], 2.0);
         f.chain([[0.20, 0.63], [0.52, 0.35]], [56, 189, 248], 1.5);
-        board.fillDisc(f.ux(0.52), f.vy(0.35), 4.7, [249, 115, 22]);
-        board.fillDisc(f.ux(0.52), f.vy(0.35), 2.3, [254, 240, 138]);
+        board.fillDisc(f.ux(0.52), f.vy(0.35), 4.6, [249, 115, 22]);
+        board.fillDisc(f.ux(0.52), f.vy(0.35), 2.2, [254, 240, 138]);
         break;
       case 'gaza_sm':
         board.fillGradBox(rect, [51, 65, 85], [30, 41, 59]);
@@ -1235,8 +1193,8 @@ function drawSmallArt(board: PixelBoard, art: SmallArtId, rect: Rect): void {
         f.poly([[0.66, 0.55], [0.71, 0.25], [0.76, 0.55]], [226, 232, 240]);
         f.chain([[0.29, 0.18], [0.29, 0.68]], [250, 204, 21], 1.6);
         f.chain([[0.12, 0.30], [0.46, 0.30]], [250, 204, 21], 1.5);
-        board.fillDisc(f.ux(0.15), f.vy(0.45), 2.8, [250, 204, 21]);
-        board.fillDisc(f.ux(0.43), f.vy(0.45), 2.8, [250, 204, 21]);
+        board.fillDisc(f.ux(0.15), f.vy(0.45), 2.7, [250, 204, 21]);
+        board.fillDisc(f.ux(0.43), f.vy(0.45), 2.7, [250, 204, 21]);
         break;
       case 'laquake_sm':
         board.fillGradBox(rect, [124, 45, 18], [217, 119, 6]);
@@ -1249,8 +1207,8 @@ function drawSmallArt(board: PixelBoard, art: SmallArtId, rect: Rect): void {
         f.poly(sh, [51, 65, 85]);
         f.chain(sh, [147, 197, 253], 1.2, 1, true);
         board.fillPill(f.box(0.32, 0.45, 0.36, 0.27), 2, [239, 68, 68]);
-        board.strokeRing(f.ux(0.50), f.vy(0.43), 4.1, [254, 202, 202], 1.7);
-        board.fillDisc(f.ux(0.50), f.vy(0.58), 1.7, COLORS.white);
+        board.strokeRing(f.ux(0.50), f.vy(0.43), 4.0, [254, 202, 202], 1.7);
+        board.fillDisc(f.ux(0.50), f.vy(0.58), 1.6, COLORS.white);
         break;
       }
       case 'blacksea_sm':
@@ -1265,8 +1223,8 @@ function drawSmallArt(board: PixelBoard, art: SmallArtId, rect: Rect): void {
         board.fillGradBox(rect, [6, 78, 59], [4, 120, 87]);
         board.fillBox(f.box(0, 0.68, 1, 0.32), [14, 116, 144]);
         f.poly([[0.40, 0.25], [0.60, 0.25], [0.70, 0.65], [0.30, 0.65]], [254, 240, 138]);
-        board.strokeRing(f.ux(0.50), f.vy(0.48), 13.5, [239, 68, 68], 2.4);
-        f.chain([[0.26, 0.24], [0.74, 0.72]], [239, 68, 68], 2.4);
+        board.strokeRing(f.ux(0.50), f.vy(0.48), 13.2, [239, 68, 68], 2.3);
+        f.chain([[0.26, 0.24], [0.74, 0.72]], [239, 68, 68], 2.3);
         break;
       case 'tiangong_sm':
         board.fillGradBox(rect, [8, 15, 34], COLORS.navy);
@@ -1274,15 +1232,15 @@ function drawSmallArt(board: PixelBoard, art: SmallArtId, rect: Rect): void {
         board.fillBox(f.box(0.10, 0.33, 0.28, 0.14), [56, 189, 248]);
         board.fillBox(f.box(0.62, 0.33, 0.28, 0.14), [56, 189, 248]);
         board.fillPill(f.box(0.38, 0.28, 0.24, 0.24), 2, [226, 232, 240]);
-        board.fillOval(f.ux(0.50), f.vy(1.02), 23, 9.5, [21, 128, 61]);
-        board.strokeRing(f.ux(0.50), f.vy(0.62), 4.8, [134, 239, 172], 1.1);
+        board.fillOval(f.ux(0.50), f.vy(1.02), 22, 9.2, [21, 128, 61]);
+        board.strokeRing(f.ux(0.50), f.vy(0.62), 4.6, [134, 239, 172], 1.1);
         break;
       case 'somalia_sm':
         board.fillGradBox(rect, [14, 116, 144], [2, 132, 199]);
-        board.fillDisc(f.ux(0.50), f.vy(0.50), 14.0, COLORS.white);
+        board.fillDisc(f.ux(0.50), f.vy(0.50), 13.6, COLORS.white);
         board.fillBox(f.box(0.44, 0.26, 0.125, 0.48), [21, 128, 61]);
         board.fillBox(f.box(0.26, 0.44, 0.48, 0.125), [21, 128, 61]);
-        board.fillDisc(f.ux(0.79), f.vy(0.24), 4.1, [250, 204, 21]);
+        board.fillDisc(f.ux(0.79), f.vy(0.24), 4.0, [250, 204, 21]);
         break;
       case 'algeria_sm':
         board.fillBox(f.box(0, 0, 0.5, 1), [21, 128, 61]);
@@ -1292,12 +1250,12 @@ function drawSmallArt(board: PixelBoard, art: SmallArtId, rect: Rect): void {
         const slip = f.box(0.35, 0.16, 0.30, 0.34);
         board.fillBox(slip, COLORS.white);
         board.frameBox(slip, COLORS.navy, 1.0);
-        board.fillDisc(f.ux(0.50), f.vy(0.33), 2.8, COLORS.crimson);
+        board.fillDisc(f.ux(0.50), f.vy(0.33), 2.7, COLORS.crimson);
         break;
       case 'bitcoin_sm':
         board.fillGradBox(rect, [17, 24, 39], [31, 41, 55]);
-        board.fillDisc(f.ux(0.34), f.vy(0.34), 9.0, [245, 158, 11]);
-        drawLineFit(board, 'B', f.ux(0.21), f.vy(0.20), 10, { size: 10.6, minSize: 8.8, color: COLORS.white, weight: 1.85, align: 'center', tag: 'btc' });
+        board.fillDisc(f.ux(0.34), f.vy(0.34), 8.8, [245, 158, 11]);
+        drawLineFit(board, 'B', f.ux(0.21), f.vy(0.20), 10, { size: 10.4, minSize: 8.6, color: COLORS.white, weight: 1.85, align: 'center', tag: 'btc' });
         f.chain([[0.13, 0.70], [0.38, 0.60], [0.55, 0.74], [0.84, 0.85]], [248, 113, 113], 2.2);
         f.poly([[0.89, 0.88], [0.71, 0.85], [0.84, 0.71]], [248, 113, 113]);
         break;
@@ -1307,83 +1265,142 @@ function drawSmallArt(board: PixelBoard, art: SmallArtId, rect: Rect): void {
 }
 
 // ============================================================================
-// 6. NINE-BAND FRONT-PAGE COMPOSITOR (EXACT 1024 x 1024 PIXEL BUDGET)
+// 6. EIGHT-BAND CALM BROADSHEET COMPOSITOR (EXACT 1024 x 1024 PIXEL BUDGET)
 // ============================================================================
 
 const CANVAS_W = 1024;
 const CANVAS_H = 1024;
-const PAGE_MARGIN = 14;
-const BODY_W = CANVAS_W - PAGE_MARGIN * 2; // 996
+const PAGE_MARGIN = 16;
+const BODY_W = CANVAS_W - PAGE_MARGIN * 2; // 992
 
 function paintBroadsheet(board: PixelBoard, tally: EditionTally): void {
-  // Band 1: Masthead + Navy Date Ribbon + Hard-News Strapline (y = 5..83)
-  const b1 = makeRect(PAGE_MARGIN, 5, BODY_W, 78);
-  board.fillBox(makeRect(b1.x, b1.y, b1.w, 2.2), COLORS.ink);
-  board.fillBox(makeRect(b1.x, b1.y + 3.4, b1.w, 0.9), COLORS.ink);
-  drawLineFit(board, 'ZERO PRE-13 NOV • SAT 28 NOV', b1.x, b1.y + 14.0, 210, { size: 8.6, minSize: 7.4, color: COLORS.body, weight: 1.35, tag: 'm-l' });
-  drawLineFit(board, 'THE WORLD IN ONE DAY', b1.x + 216, b1.y + 7.5, 564, { size: 19.6, minSize: 17.5, color: COLORS.ink, weight: 1.85, align: 'center', tag: 'm-t' });
-  drawLineFit(board, `${tally.stories} VERIFIED STORIES`, b1.x + b1.w - 210, b1.y + 14.0, 210, { size: 8.8, minSize: 7.4, color: COLORS.body, weight: 1.4, align: 'right', tag: 'm-r' });
+  const tierSummaryDot = `${tally.byTier.OFFICIAL} OFF • ${tally.byTier.CONFIRMED} CONF • ${tally.byTier.REPORTED} RPT • ${tally.byTier.CLAIM} CLM`;
+  const tierSummarySlash = `${tally.byTier.OFFICIAL} OFF / ${tally.byTier.CONFIRMED} CONF / ${tally.byTier.REPORTED} RPT / ${tally.byTier.CLAIM} CLM / 0 UNV`;
 
-  const ribbon = makeRect(b1.x, b1.y + 32, b1.w, 26);
-  board.fillBox(ribbon, COLORS.navy);
-  board.fillBox(makeRect(ribbon.x, ribbon.y, ribbon.w, 1.4), COLORS.gold);
-  board.fillBox(makeRect(ribbon.x, ribbon.y + ribbon.h - 1.4, ribbon.w, 1.4), COLORS.gold);
-  drawLineFit(board, 'EDITION: 28 NOV 2026', ribbon.x + 10, ribbon.y + 8.5, 185, { size: 8.8, minSize: 7.6, color: COLORS.gold, weight: 1.4, tag: 'r-l' });
-  drawLineFit(board, 'SATURDAY, 28 NOVEMBER 2026', ribbon.x + 200, ribbon.y + 4.8, 596, { size: 16.8, minSize: 14.8, color: COLORS.white, weight: 1.85, align: 'center', tag: 'r-c' });
-  drawLineFit(board, `${REGIONS.length} REGIONS • ${tally.scenes} SCENES • ${BEATS.length} BEATS`, ribbon.x + ribbon.w - 235, ribbon.y + 8.5, 225, { size: 8.4, minSize: 7.2, color: COLORS.gold, weight: 1.35, align: 'right', tag: 'r-r' });
+  // --------------------------------------------------------------------------
+  // Band 1: Masthead + Dominant Gold Date Banner + Strapline (y = 8..80)
+  // --------------------------------------------------------------------------
+  const topBar = makeRect(PAGE_MARGIN, 8, BODY_W, 17);
+  board.fillBox(topBar, COLORS.navy);
+  drawLineFit(board, 'THE WORLD IN ONE DAY', topBar.x + 9, topBar.y + 3.4, 210, {
+    size: 10.0, minSize: 8.8, color: COLORS.white, weight: 1.85, tag: 'm-t',
+  });
+  drawLineFit(
+    board,
+    `ZERO PRE-13 NOV • ${REGIONS.length} REGIONS • ${tally.scenes} SCENES • ${BEATS.length} BEATS`,
+    topBar.x + 224,
+    topBar.y + 4.4,
+    385,
+    { size: 7.9, minSize: 7.0, color: COLORS.gold, weight: 1.4, align: 'center', tag: 'm-c' },
+  );
+  drawLineFit(
+    board,
+    `${tally.stories} STORIES: ${tierSummaryDot}`,
+    topBar.x + BODY_W - 365,
+    topBar.y + 4.4,
+    356,
+    { size: 8.0, minSize: 7.0, color: COLORS.white, weight: 1.45, align: 'right', tag: 'm-r' },
+  );
 
-  const strap = makeRect(b1.x, ribbon.y + ribbon.h + 2, b1.w, 18);
+  // Full-width dominant gold date banner (high contrast ink on warm archival gold)
+  const dateBanner = makeRect(PAGE_MARGIN, 26, BODY_W, 35);
+  board.fillBox(dateBanner, COLORS.gold);
+  board.fillBox(makeRect(dateBanner.x, dateBanner.y, dateBanner.w, 1.8), COLORS.navy);
+  board.fillBox(makeRect(dateBanner.x, dateBanner.y + dateBanner.h - 1.8, dateBanner.w, 1.8), COLORS.navy);
+  // Subtle broadsheet flanking rules framing the centered date
+  board.fillBox(makeRect(dateBanner.x + 14, dateBanner.y + 16.5, 172, 1.2), COLORS.navy, 0.55);
+  board.fillBox(makeRect(dateBanner.x + 14, dateBanner.y + 19.2, 172, 0.7), COLORS.navy, 0.35);
+  board.fillBox(makeRect(dateBanner.x + dateBanner.w - 186, dateBanner.y + 16.5, 172, 1.2), COLORS.navy, 0.55);
+  board.fillBox(makeRect(dateBanner.x + dateBanner.w - 186, dateBanner.y + 19.2, 172, 0.7), COLORS.navy, 0.35);
+  drawLineFit(board, 'SATURDAY, 28 NOVEMBER 2026', dateBanner.x + 195, dateBanner.y + 5.2, dateBanner.w - 390, {
+    size: 25.0, minSize: 21.0, color: COLORS.ink, weight: 2.05, sx: 1.06, minSx: 0.94, track: 0.055, align: 'center', tag: 'r-date',
+  });
+
+  const strap = makeRect(PAGE_MARGIN, 63, BODY_W, 17);
   board.fillBox(strap, COLORS.panel);
   board.frameBox(strap, COLORS.rule, 1);
-  drawLineFit(board, 'TOP 3 TODAY: RUSSIA CLAIMS 1,246 DRONES DOWNED • AFGHAN SCHOOL BLAST KILLS 10 • TAIWAN VOTES IN 22 RACES', strap.x + 10, strap.y + 4.6, strap.w - 20, { size: 9.1, minSize: 7.6, color: COLORS.ink, weight: 1.5, align: 'center', tag: 'm-s' });
+  drawLineFit(
+    board,
+    'TOP 3 TODAY: RUSSIA CLAIMS 1,246 DRONES DOWNED • AFGHAN SCHOOL BLAST KILLS 10 • TAIWAN VOTES IN 22 RACES',
+    strap.x + 10,
+    strap.y + 4.2,
+    strap.w - 20,
+    { size: 8.9, minSize: 7.5, color: COLORS.ink, weight: 1.5, align: 'center', tag: 'm-s' },
+  );
 
-  // Band 2: The Day in Numbers (y = 86..149, 52px tiles -> zero numeral/label overlap)
-  const b2 = makeRect(PAGE_MARGIN, 86, BODY_W, 63);
-  board.fillBox(makeRect(b2.x, b2.y + 4.0, 16, 2), COLORS.navy);
-  drawLineFit(board, 'THE DAY IN NUMBERS — SATURDAY 28 NOV ONLY (ZERO MULTI-DAY TOTALS)', b2.x + 22, b2.y + 0.2, b2.w - 24, { size: 8.6, minSize: 7.6, color: COLORS.navy, weight: 1.6, tag: 'n-eye' });
+  // --------------------------------------------------------------------------
+  // Band 2: The Day in Numbers — Sat 28 Nov Only (y = 88..150)
+  // --------------------------------------------------------------------------
+  const b2Y = 88;
+  board.fillBox(makeRect(PAGE_MARGIN, b2Y + 3.8, 16, 2), COLORS.navy);
+  drawLineFit(board, 'THE DAY IN NUMBERS — SATURDAY 28 NOV ONLY', PAGE_MARGIN + 22, b2Y, BODY_W - 24, {
+    size: 8.5, minSize: 7.5, color: COLORS.navy, weight: 1.65, tag: 'n-eye',
+  });
 
-  const numTiles = splitColumns(makeRect(b2.x, b2.y + 11, b2.w, 52), 6, 6);
+  const numTiles = splitColumns(makeRect(PAGE_MARGIN, b2Y + 11, BODY_W, 51), 6, 8);
   for (let i = 0; i < NUMBER_CARDS.length; i++) {
     const item = NUMBER_CARDS[i];
     const r = numTiles[i];
     board.fillPill(r, 3, COLORS.card);
     board.strokePill(r, 3, COLORS.rule, 1);
-    board.fillBox(makeRect(r.x + 1, r.y + 1, r.w - 2, 3), item.hue);
-    drawLineFit(board, item.figure, r.x + 12, r.y + 5.6, r.w - 24, { size: 16.0, minSize: 14.5, color: item.hue, weight: 1.85, sx: 1.0, minSx: 0.94, align: 'center', tag: `n-f-${i}` });
-    drawLineFit(board, item.title, r.x + 6, r.y + 29.6, r.w - 12, { size: 8.3, minSize: 7.2, color: COLORS.ink, weight: 1.55, align: 'center', tag: `n-t-${i}` });
-    drawLineFit(board, item.note, r.x + 6, r.y + 41.4, r.w - 12, { size: 7.3, minSize: 6.5, color: COLORS.muted, weight: 1.15, align: 'center', tag: `n-s-${i}` });
+    board.fillBox(makeRect(r.x + 1, r.y + 1, r.w - 2, 2.8), item.hue);
+    drawLineFit(board, item.figure, r.x + 10, r.y + 5.2, r.w - 20, {
+      size: 16.0, minSize: 14.2, color: item.hue, weight: 1.85, sx: 1.0, minSx: 0.94, align: 'center', tag: `n-f-${i}`,
+    });
+    drawLineFit(board, item.title, r.x + 6, r.y + 28.4, r.w - 12, {
+      size: 8.2, minSize: 7.2, color: COLORS.ink, weight: 1.55, align: 'center', tag: `n-t-${i}`,
+    });
+    drawLineFit(board, item.note, r.x + 6, r.y + 39.8, r.w - 12, {
+      size: 7.2, minSize: 6.4, color: COLORS.muted, weight: 1.15, align: 'center', tag: `n-s-${i}`,
+    });
   }
 
-  // Band 3: Hard-News Hero Triptych (y = 152..318)
-  const heroCols = splitColumns(makeRect(PAGE_MARGIN, 152, BODY_W, 166), 3, 6);
+  // --------------------------------------------------------------------------
+  // Band 3: Hard-News Hero Triptych (y = 159..323)
+  // --------------------------------------------------------------------------
+  const heroCols = splitColumns(makeRect(PAGE_MARGIN, 159, BODY_W, 164), 3, 8);
   for (let i = 0; i < HERO_DECK.length; i++) {
     const h = HERO_DECK[i];
     const reg = REGION_BY_ID.get(h.region)!;
     const r = heroCols[i];
     board.fillPill(r, 3, COLORS.card);
     board.strokePill(r, 3, COLORS.rule, 1);
-    board.fillBox(makeRect(r.x + 1, r.y + 1, r.w - 2, 3.2), reg.color);
+    board.fillBox(makeRect(r.x + 1, r.y + 1, r.w - 2, 3.0), reg.color);
 
-    const pw = drawStatusTag(board, h.tier, r.x + r.w - 6, r.y + 5.0, 10.2, 6.6);
-    drawLineFit(board, `${h.region} • ${h.beat.toUpperCase()}`, r.x + 7, r.y + 6.2, r.w - pw - 18, { size: 8.4, minSize: 7.4, color: reg.color, weight: 1.6, tag: `h-k-${i}` });
-    drawHeroArt(board, h.art, makeRect(r.x + 6, r.y + 16.5, 316, 88));
-    drawLineFit(board, h.hed, r.x + 7, r.y + 108.5, r.w - 14, { size: 15.4, minSize: 12.2, color: COLORS.ink, weight: 1.85, minSx: 0.85, tag: `h-h-${i}` });
-    drawTextBox(board, h.dek, makeRect(r.x + 7, r.y + 127.5, r.w - 14, 23), { maxSize: 9.4, minSize: 8.0, maxLines: 2, leading: 1.22, color: COLORS.body, weight: 1.15, tag: `h-d-${i}` });
-    drawLineFit(board, `Source: ${h.credit}`, r.x + 7, r.y + 153.5, r.w - 14, { size: 7.7, minSize: 6.7, color: COLORS.muted, weight: 1.1, tag: `h-c-${i}` });
+    const pw = drawStatusTag(board, h.tier, r.x + r.w - 6, r.y + 5.0, 10.0, 6.5);
+    drawLineFit(board, `${h.region} • ${h.beat.toUpperCase()}`, r.x + 7, r.y + 6.0, r.w - pw - 18, {
+      size: 8.3, minSize: 7.3, color: reg.color, weight: 1.6, tag: `h-k-${i}`,
+    });
+    drawHeroArt(board, h.art, makeRect(r.x + 6, r.y + 17.0, r.w - 12, 84));
+    drawLineFit(board, h.hed, r.x + 7, r.y + 105.5, r.w - 14, {
+      size: 15.2, minSize: 12.2, color: COLORS.ink, weight: 1.88, minSx: 0.85, tag: `h-h-${i}`,
+    });
+    drawTextBox(board, `${h.dek} — ${h.src}`, makeRect(r.x + 7, r.y + 124.2, r.w - 14, 23.5), {
+      maxSize: 9.2, minSize: 7.8, maxLines: 2, leading: 1.24, color: COLORS.body, weight: 1.15, minSx: 0.86, tag: `h-d-${i}`,
+    });
+    drawLineFit(board, h.also, r.x + 7, r.y + 150.8, r.w - 14, {
+      size: 7.4, minSize: 6.5, color: COLORS.muted, weight: 1.1, tag: `h-c-${i}`,
+    });
   }
 
-  // Band 4: World Map + 12 Region Pills + DATE CHECK Exclusions (y = 321..401)
-  const b4Left = makeRect(PAGE_MARGIN, 321, 612, 80);
-  const b4Right = makeRect(PAGE_MARGIN + 620, 321, BODY_W - 620, 80);
+  // --------------------------------------------------------------------------
+  // Band 4: World Map + 12 Region Pills + DATE CHECK & Badge Legend (y = 333..427)
+  // --------------------------------------------------------------------------
+  const b4Left = makeRect(PAGE_MARGIN, 333, 590, 94);
+  const b4Right = makeRect(PAGE_MARGIN + 600, 333, BODY_W - 600, 94);
+
   board.fillPill(b4Left, 3, COLORS.card);
   board.strokePill(b4Left, 3, COLORS.rule, 1);
 
-  const mapRect = makeRect(b4Left.x + 6, b4Left.y + 5, 220, 70);
+  const mapRect = makeRect(b4Left.x + 6, b4Left.y + 6, 216, 82);
   board.fillBox(mapRect, COLORS.ocean);
   board.withClip(mapRect, () => {
     board.strokeChain([[mapRect.x, mapRect.y + mapRect.h * 0.5], [mapRect.x + mapRect.w, mapRect.y + mapRect.h * 0.5]], [200, 218, 232], 0.8);
     board.strokeChain([[mapRect.x + mapRect.w * 0.5, mapRect.y], [mapRect.x + mapRect.w * 0.5, mapRect.y + mapRect.h]], [200, 218, 232], 0.8);
-    const toMap = (lo: number, la: number): Vec2 => [mapRect.x + ((lo + 180) / 360) * mapRect.w, mapRect.y + ((90 - la) / 180) * mapRect.h];
+    const toMap = (lo: number, la: number): Vec2 => [
+      mapRect.x + ((lo + 180) / 360) * mapRect.w,
+      mapRect.y + ((90 - la) / 180) * mapRect.h,
+    ];
     for (const shape of LAND_OUTLINES) {
       const pts = shape.map(([lo, la]) => toMap(lo, la));
       board.fillPolygon(pts, COLORS.land);
@@ -1391,86 +1408,119 @@ function paintBroadsheet(board: PixelBoard, tally: EditionTally): void {
     }
     for (const reg of REGIONS) {
       const [px, py] = toMap(reg.lon, reg.lat);
-      board.fillDisc(px, py, 5.2, COLORS.white);
-      board.fillDisc(px, py, 4.3, reg.color);
+      board.fillDisc(px, py, 5.4, COLORS.white);
+      board.fillDisc(px, py, 4.4, reg.color);
       paintRun(board, String(tally.byRegion.get(reg.id) ?? 0), px, py - 3.0, 6.2, COLORS.white, 1.5, 0.96, 0.02, 'center');
     }
   });
   board.frameBox(mapRect, COLORS.ruleStrong, 1);
 
-  const pillsArea = makeRect(mapRect.x + mapRect.w + 8, b4Left.y + 16.5, b4Left.w - mapRect.w - 20, 60);
-  drawLineFit(board, `STORIES BY REGION (${REGIONS.length} REGIONS • ${tally.stories} STORIES)`, pillsArea.x, b4Left.y + 4.5, pillsArea.w, { size: 8.2, minSize: 7.2, color: COLORS.navy, weight: 1.6, tag: 'reg-h' });
+  const pillsArea = makeRect(mapRect.x + mapRect.w + 9, b4Left.y + 18.5, b4Left.w - mapRect.w - 22, 69);
+  drawLineFit(board, `STORIES BY REGION (${REGIONS.length} REGIONS • ${tally.stories} STORIES)`, pillsArea.x, b4Left.y + 5.5, pillsArea.w, {
+    size: 8.2, minSize: 7.2, color: COLORS.navy, weight: 1.6, tag: 'reg-h',
+  });
   for (let i = 0; i < REGIONS.length; i++) {
     const reg = REGIONS[i];
-    const cell = gridRect(pillsArea, i % 3, Math.floor(i / 3), 3, 4, 5, 2.5);
+    const cell = gridCell(pillsArea, i % 3, Math.floor(i / 3), 3, 4, 6, 3.5);
     board.fillPill(cell, 3.2, COLORS.ground);
-    board.strokePill(cell, 3.2, reg.color, 1.0, 0.78);
-    board.fillDisc(cell.x + 6.5, cell.y + cell.h * 0.5, 2.6, reg.color);
-    drawLineFit(board, reg.name, cell.x + 12, cell.y + 2.8, cell.w - 29, { size: 7.6, minSize: 6.6, color: COLORS.ink, weight: 1.35, tag: `rp-${i}` });
-    drawLineFit(board, String(tally.byRegion.get(reg.id) ?? 0), cell.x + cell.w - 15, cell.y + 2.8, 11, { size: 7.8, minSize: 6.8, color: reg.color, weight: 1.7, align: 'right', tag: `rc-${i}` });
+    board.strokePill(cell, 3.2, reg.color, 0.95, 0.75);
+    board.fillDisc(cell.x + 6.5, cell.y + cell.h * 0.5, 2.5, reg.color);
+    drawLineFit(board, reg.name, cell.x + 12, cell.y + 3.4, cell.w - 28, {
+      size: 7.6, minSize: 6.6, color: COLORS.ink, weight: 1.35, tag: `rp-${i}`,
+    });
+    drawLineFit(board, String(tally.byRegion.get(reg.id) ?? 0), cell.x + cell.w - 15, cell.y + 3.4, 11, {
+      size: 7.8, minSize: 6.8, color: reg.color, weight: 1.7, align: 'right', tag: `rc-${i}`,
+    });
   }
 
+  // Right panel: DATE CHECK (Pre-28 + Sun 29 exclusions) + 4-Tier Badge Legend
   board.fillPill(b4Right, 3, COLORS.dateBg);
   board.strokePill(b4Right, 3, COLORS.ruleStrong, 1);
   board.fillBox(makeRect(b4Right.x + 1, b4Right.y + 1, 4, b4Right.h - 2), COLORS.navy);
-  drawLineFit(board, 'DATE CHECK • SAT 28 NOV 2026 ONLY • ZERO PRE-13 NOV', b4Right.x + 10, b4Right.y + 4.5, b4Right.w - 16, { size: 8.2, minSize: 7.2, color: COLORS.navy, weight: 1.65, tag: 'dc-h' });
+
+  drawLineFit(board, 'DATE CHECK • SAT 28 NOV 2026 ONLY • ZERO PRE-13 NOV', b4Right.x + 10, b4Right.y + 4.2, b4Right.w - 16, {
+    size: 8.0, minSize: 7.0, color: COLORS.navy, weight: 1.65, tag: 'dc-h',
+  });
   for (let i = 0; i < EXCLUDED_PRE28.length; i++) {
-    drawLineFit(board, EXCLUDED_PRE28[i], b4Right.x + 10, b4Right.y + 15.8 + i * 10.6, b4Right.w - 16, { size: 7.4, minSize: 6.6, color: COLORS.body, weight: 1.15, tag: `dc-${i}` });
+    drawLineFit(board, EXCLUDED_PRE28[i], b4Right.x + 10, b4Right.y + 16.0 + i * 9.5, b4Right.w - 16, {
+      size: 7.1, minSize: 6.3, color: COLORS.body, weight: 1.12, minSx: 0.85, tag: `dc-p-${i}`,
+    });
   }
-  const keyY = b4Right.y + 62.5;
-  board.fillBox(makeRect(b4Right.x + 10, keyY - 3, b4Right.w - 18, 0.8), COLORS.ruleStrong);
+  drawLineFit(board, EXCLUDED_SUN29, b4Right.x + 10, b4Right.y + 45.2, b4Right.w - 16, {
+    size: 7.1, minSize: 6.3, color: COLORS.navy, weight: 1.45, minSx: 0.84, tag: 'dc-sun29',
+  });
+
+  const keyY = b4Right.y + 58.6;
+  board.fillBox(makeRect(b4Right.x + 10, keyY - 3.0, b4Right.w - 18, 0.8), COLORS.ruleStrong);
   let kx = b4Right.x + 10;
   for (const tk of ['OFFICIAL', 'CONFIRMED', 'REPORTED', 'CLAIM'] as const) {
     const st = TIERS[tk];
-    const pw = Math.ceil(measureRun(st.tag, 6.2, 0.94, 0.04) + 7.5);
-    board.fillPill(makeRect(kx, keyY, pw, 11.2), 2.2, st.bg);
-    paintRun(board, st.tag, kx + pw * 0.5, keyY + 2.4, 6.2, st.fg, 1.35, 0.94, 0.04, 'center');
+    const pw = Math.ceil(measureRun(st.tag, 6.1, 0.94, 0.04) + 7.2);
+    board.fillPill(makeRect(kx, keyY, pw, 10.4), 2.2, st.bg);
+    paintRun(board, st.tag, kx + pw * 0.5, keyY + 2.1, 6.1, st.fg, 1.35, 0.94, 0.04, 'center');
     kx += pw + 4;
   }
-  drawLineFit(board, '0 UNVERIFIED', kx + 2, keyY + 2.0, b4Right.x + b4Right.w - kx - 8, { size: 7.3, minSize: 6.5, color: COLORS.navy, weight: 1.5, align: 'right', tag: 'dc-u' });
+  drawLineFit(board, '0 UNVERIFIED', kx + 2, keyY + 1.8, b4Right.x + b4Right.w - kx - 8, {
+    size: 7.2, minSize: 6.4, color: COLORS.navy, weight: 1.5, align: 'right', tag: 'dc-u',
+  });
+  for (let i = 0; i < BADGE_LEGEND_LINES.length; i++) {
+    drawLineFit(board, BADGE_LEGEND_LINES[i], b4Right.x + 10, b4Right.y + 72.0 + i * 9.5, b4Right.w - 16, {
+      size: 6.9, minSize: 6.2, color: COLORS.body, weight: 1.18, minSx: 0.86, tag: `dc-leg-${i}`,
+    });
+  }
 
-  // Band 5: 14 Illustrated Reports (300px-readable headlines!) + Coverage by Beat (y = 404..649)
-  const b5Y = 404;
-  board.fillBox(makeRect(PAGE_MARGIN, b5Y + 4.0, 16, 2), COLORS.navy);
-  drawLineFit(board, 'FEATURED ILLUSTRATED REPORTS — 14 SCENES ACROSS ALL 12 REGIONS & 10 BEATS', PAGE_MARGIN + 22, b5Y + 0.2, BODY_W - 24, { size: 8.5, minSize: 7.5, color: COLORS.navy, weight: 1.6, tag: 's-eye' });
+  // --------------------------------------------------------------------------
+  // Band 5: 14 Illustrated Reports (300px-readable ALL CAPS headlines + sources) + Coverage by Beat (y = 437..689)
+  // --------------------------------------------------------------------------
+  const b5Y = 437;
+  board.fillBox(makeRect(PAGE_MARGIN, b5Y + 3.8, 16, 2), COLORS.navy);
+  drawLineFit(board, 'FEATURED ILLUSTRATED REPORTS — 14 SCENES ACROSS ALL 12 REGIONS & 10 BEATS', PAGE_MARGIN + 22, b5Y, BODY_W - 24, {
+    size: 8.5, minSize: 7.5, color: COLORS.navy, weight: 1.65, tag: 's-eye',
+  });
 
-  const sceneGrid = makeRect(PAGE_MARGIN, b5Y + 11, BODY_W, 234); // 3 x 76 + 2 x 3 = 234
+  const sceneGrid = makeRect(PAGE_MARGIN, b5Y + 12, BODY_W, 240); // 3 x 76 + 2 x 6 = 240
   for (let i = 0; i < FEATURE_DECK.length; i++) {
     const s = FEATURE_DECK[i];
     const reg = REGION_BY_ID.get(s.region)!;
-    const cell = gridRect(sceneGrid, i % 5, Math.floor(i / 5), 5, 3, 4, 3);
-    board.fillPill(cell, 2.5, COLORS.card);
-    board.strokePill(cell, 2.5, COLORS.rule, 1);
+    const cell = gridCell(sceneGrid, i % 5, Math.floor(i / 5), 5, 3, 6, 6);
+    board.fillPill(cell, 2.8, COLORS.card);
+    board.strokePill(cell, 2.8, COLORS.rule, 1);
     board.fillBox(makeRect(cell.x + 1, cell.y + 1, cell.w - 2, 2.2), reg.color);
 
-    const pw = drawStatusTag(board, s.tier, cell.x + cell.w - 4, cell.y + 3.8, 9.4, 6.1);
-    drawLineFit(board, `${s.region} • ${s.beat.toUpperCase()}`, cell.x + 5, cell.y + 4.8, cell.w - pw - 12, { size: 7.2, minSize: 6.4, color: reg.color, weight: 1.55, tag: `st-${i}` });
+    const pw = drawStatusTag(board, s.tier, cell.x + cell.w - 4.5, cell.y + 3.8, 9.2, 6.0);
+    drawLineFit(board, `${s.region} • ${s.beat.toUpperCase()}`, cell.x + 5.5, cell.y + 4.8, cell.w - pw - 13, {
+      size: 7.1, minSize: 6.3, color: reg.color, weight: 1.55, tag: `st-${i}`,
+    });
 
-    drawSmallArt(board, s.art, makeRect(cell.x + 5, cell.y + 15.0, 40, 40));
-    drawTextBox(board, s.hed, makeRect(cell.x + 49, cell.y + 14.2, cell.w - 53, 41.6), {
-      maxSize: s.lines === 3 ? 12.2 : 13.8,
-      minSize: 10.2,
-      maxLines: s.lines ?? 2,
-      leading: s.lines === 3 ? 1.24 : 1.30,
+    drawSmallArt(board, s.art, makeRect(cell.x + 5.5, cell.y + 15.0, 39, 39));
+    drawTextBox(board, s.hed, makeRect(cell.x + 48.5, cell.y + 14.0, cell.w - 53.5, 41.0), {
+      maxSize: 13.6,
+      minSize: 10.4,
+      maxLines: 2,
+      leading: 1.28,
       color: COLORS.ink,
-      weight: s.lines === 3 ? 1.78 : 1.72,
+      weight: 1.74,
       sx: 0.96,
       minSx: 0.85,
-      track: 0.055,
+      track: 0.052,
       vAlign: 'middle',
       tag: `sh-${i}`,
     });
 
-    board.fillBox(makeRect(cell.x + 5, cell.y + 57.5, cell.w - 10, 0.7), COLORS.panel);
-    drawLineFit(board, s.sub, cell.x + 5, cell.y + 60.5, cell.w - 10, { size: 8.2, minSize: 6.9, color: COLORS.body, weight: 1.12, minSx: 0.83, tag: `sd-${i}` });
+    board.fillBox(makeRect(cell.x + 5.5, cell.y + 57.5, cell.w - 11, 0.7), COLORS.panel);
+    drawLineFit(board, `${s.sub} — ${s.src}`, cell.x + 5.5, cell.y + 60.6, cell.w - 11, {
+      size: 7.9, minSize: 6.6, color: COLORS.body, weight: 1.12, minSx: 0.84, tag: `sd-${i}`,
+    });
   }
 
-  // Slot 15: Coverage by Beat (10 beats, spacious 9.5px row pitch -> zero overlap)
-  const beatBox = gridRect(sceneGrid, 4, 2, 5, 3, 4, 3);
-  board.fillPill(beatBox, 2.5, COLORS.panel);
-  board.strokePill(beatBox, 2.5, COLORS.navy, 1);
-  board.fillBox(makeRect(beatBox.x + 1, beatBox.y + 1, beatBox.w - 2, 12.5), COLORS.navy);
-  drawLineFit(board, `COVERAGE BY BEAT (${BEATS.length})`, beatBox.x + 5, beatBox.y + 3.2, beatBox.w - 10, { size: 7.7, minSize: 6.8, color: COLORS.gold, weight: 1.55, align: 'center', tag: 'bt-h' });
+  // Slot 15: Coverage by Beat (10 beats, spacious 9.5px pitch -> zero overlap)
+  const beatBox = gridCell(sceneGrid, 4, 2, 5, 3, 6, 6);
+  board.fillPill(beatBox, 2.8, COLORS.panel);
+  board.strokePill(beatBox, 2.8, COLORS.navy, 1);
+  board.fillBox(makeRect(beatBox.x + 1, beatBox.y + 1, beatBox.w - 2, 12.2), COLORS.navy);
+  drawLineFit(board, `COVERAGE BY BEAT (${BEATS.length})`, beatBox.x + 5, beatBox.y + 3.0, beatBox.w - 10, {
+    size: 7.7, minSize: 6.8, color: COLORS.gold, weight: 1.55, align: 'center', tag: 'bt-h',
+  });
 
   const bColW = (beatBox.w - 16) / 2;
   for (let i = 0; i < BEATS.length; i++) {
@@ -1478,41 +1528,63 @@ function paintBroadsheet(board: PixelBoard, tally: EditionTally): void {
     const col = i < 5 ? 0 : 1;
     const row = i % 5;
     const ix = beatBox.x + 6 + col * (bColW + 4);
-    const iy = beatBox.y + 16.0 + row * 9.5;
+    const iy = beatBox.y + 15.8 + row * 9.5;
     board.fillBox(makeRect(ix, iy + 1.3, 3.2, 4.4), bm.color);
-    drawLineFit(board, bm.id, ix + 5.5, iy, bColW - 18, { size: 6.9, minSize: 6.2, color: COLORS.ink, weight: 1.3, tag: `bm-${i}` });
-    drawLineFit(board, String(tally.byBeat.get(bm.id) ?? 0), ix + bColW - 12, iy, 11, { size: 7.1, minSize: 6.3, color: bm.color, weight: 1.7, align: 'right', tag: `bc-${i}` });
+    drawLineFit(board, bm.id, ix + 5.5, iy, bColW - 18, {
+      size: 6.9, minSize: 6.2, color: COLORS.ink, weight: 1.3, tag: `bm-${i}`,
+    });
+    drawLineFit(board, String(tally.byBeat.get(bm.id) ?? 0), ix + bColW - 12, iy, 11, {
+      size: 7.1, minSize: 6.3, color: bm.color, weight: 1.7, align: 'right', tag: `bc-${i}`,
+    });
   }
-  board.fillBox(makeRect(beatBox.x + 6, beatBox.y + 64.2, beatBox.w - 12, 0.7), COLORS.ruleStrong);
-  drawLineFit(board, `MAX BEAT ${tally.maxBeatPct.toFixed(1)}% (<20% CAP)`, beatBox.x + 5, beatBox.y + 66.2, beatBox.w - 10, { size: 6.8, minSize: 6.1, color: COLORS.navy, weight: 1.45, align: 'center', tag: 'bt-f' });
+  board.fillBox(makeRect(beatBox.x + 6, beatBox.y + 64.0, beatBox.w - 12, 0.7), COLORS.ruleStrong);
+  drawLineFit(board, `MAX BEAT ${tally.maxBeatPct.toFixed(1)}% (<20% CAP)`, beatBox.x + 5, beatBox.y + 66.2, beatBox.w - 10, {
+    size: 6.8, minSize: 6.1, color: COLORS.navy, weight: 1.45, align: 'center', tag: 'bt-f',
+  });
 
-  // Band 6: 23 Wire Dispatches + Status Badge Audit (y = 652..889)
-  const b6Y = 652;
-  board.fillBox(makeRect(PAGE_MARGIN, b6Y + 4.0, 16, 2), COLORS.navy);
-  drawLineFit(board, `GLOBAL WIRE BRIEFS — ${WIRE_DECK.length} VERIFIED SATURDAY 28 NOV REPORTS`, PAGE_MARGIN + 22, b6Y + 0.2, BODY_W - 24, { size: 8.5, minSize: 7.5, color: COLORS.navy, weight: 1.6, tag: 'w-eye' });
+  // --------------------------------------------------------------------------
+  // Band 6: 23 Wire Dispatches (de-cluttered: no beat emblems, generous gaps, all sourced) + Honest Audit Box (y = 699..941)
+  // --------------------------------------------------------------------------
+  const b6Y = 699;
+  board.fillBox(makeRect(PAGE_MARGIN, b6Y + 3.8, 16, 2), COLORS.navy);
+  drawLineFit(
+    board,
+    `GLOBAL WIRE BRIEFS — ${WIRE_DECK.length} SATURDAY 28 NOV DISPATCHES (EVERY ITEM SOURCED)`,
+    PAGE_MARGIN + 22,
+    b6Y,
+    BODY_W - 24,
+    { size: 8.5, minSize: 7.5, color: COLORS.navy, weight: 1.65, tag: 'w-eye' },
+  );
 
-  const wireGrid = makeRect(PAGE_MARGIN, b6Y + 11, BODY_W, 226); // 6 x 36 + 5 x 2 = 226
+  const wireGrid = makeRect(PAGE_MARGIN, b6Y + 12, BODY_W, 230); // 6 x 35 + 5 x 4 = 230
   for (let i = 0; i < WIRE_DECK.length; i++) {
     const w = WIRE_DECK[i];
     const reg = REGION_BY_ID.get(w.region)!;
-    const cell = gridRect(wireGrid, i % 4, Math.floor(i / 4), 4, 6, 4, 2);
-    board.fillPill(cell, 2.2, COLORS.card);
-    board.strokePill(cell, 2.2, COLORS.rule, 1);
-    board.fillBox(makeRect(cell.x + 1, cell.y + 1, 3, cell.h - 2), reg.color);
+    const cell = gridCell(wireGrid, i % 4, Math.floor(i / 4), 4, 6, 7, 4);
+    board.fillPill(cell, 2.4, COLORS.card);
+    board.strokePill(cell, 2.4, COLORS.rule, 0.95);
+    board.fillBox(makeRect(cell.x + 1, cell.y + 1, 2.6, cell.h - 2), reg.color);
 
-    drawBeatEmblem(board, w.beat, makeRect(cell.x + 6.5, cell.y + 2.4, 8.6, 8.6), reg.color);
-    const pw = drawStatusTag(board, w.tier, cell.x + cell.w - 4, cell.y + 2.2, 9.0, 5.9);
-    drawLineFit(board, `${w.region} • ${w.beat.toUpperCase()}`, cell.x + 17.5, cell.y + 3.2, cell.w - pw - 25, { size: 7.1, minSize: 6.3, color: reg.color, weight: 1.5, tag: `wt-${i}` });
-    drawLineFit(board, w.hed, cell.x + 7, cell.y + 13.4, cell.w - 12, { size: 9.2, minSize: 7.9, color: COLORS.ink, weight: 1.65, minSx: 0.85, tag: `wh-${i}` });
-    drawLineFit(board, w.sub, cell.x + 7, cell.y + 24.8, cell.w - 12, { size: 8.1, minSize: 7.0, color: COLORS.body, weight: 1.08, minSx: 0.84, tag: `wd-${i}` });
+    const pw = drawStatusTag(board, w.tier, cell.x + cell.w - 4.5, cell.y + 2.3, 8.6, 5.7);
+    drawLineFit(board, `${w.region} • ${w.beat.toUpperCase()}`, cell.x + 7.5, cell.y + 3.1, cell.w - pw - 16, {
+      size: 6.9, minSize: 6.2, color: reg.color, weight: 1.5, tag: `wt-${i}`,
+    });
+    drawLineFit(board, w.hed, cell.x + 7.5, cell.y + 12.8, cell.w - 13, {
+      size: 8.9, minSize: 7.7, color: COLORS.ink, weight: 1.62, minSx: 0.85, tag: `wh-${i}`,
+    });
+    drawLineFit(board, `${w.sub} — ${w.src}`, cell.x + 7.5, cell.y + 23.8, cell.w - 13, {
+      size: 7.7, minSize: 6.7, color: COLORS.body, weight: 1.08, minSx: 0.85, tag: `wd-${i}`,
+    });
   }
 
-  // Slot 24: Status Badge Audit
-  const audBox = gridRect(wireGrid, 3, 5, 4, 6, 4, 2);
-  board.fillPill(audBox, 2.2, COLORS.panel);
-  board.strokePill(audBox, 2.2, COLORS.navy, 1);
-  board.fillBox(makeRect(audBox.x + 1, audBox.y + 1, audBox.w - 2, 11.0), COLORS.navy);
-  drawLineFit(board, `STATUS BADGE AUDIT (${tally.stories} STORIES)`, audBox.x + 5, audBox.y + 2.4, audBox.w - 10, { size: 7.4, minSize: 6.5, color: COLORS.gold, weight: 1.55, align: 'center', tag: 'au-h' });
+  // Slot 24: Honest Status Badge Audit (computed strictly from tally)
+  const audBox = gridCell(wireGrid, 3, 5, 4, 6, 7, 4);
+  board.fillPill(audBox, 2.4, COLORS.panel);
+  board.strokePill(audBox, 2.4, COLORS.navy, 1);
+  board.fillBox(makeRect(audBox.x + 1, audBox.y + 1, audBox.w - 2, 10.6), COLORS.navy);
+  drawLineFit(board, `STATUS BADGE AUDIT (${tally.stories} STORIES)`, audBox.x + 5, audBox.y + 2.2, audBox.w - 10, {
+    size: 7.3, minSize: 6.4, color: COLORS.gold, weight: 1.55, align: 'center', tag: 'au-h',
+  });
 
   const audTiers: ReadonlyArray<readonly [string, number, RgbTuple]> = [
     ['OFF', tally.byTier.OFFICIAL, TIERS.OFFICIAL.bg],
@@ -1524,65 +1596,68 @@ function paintBroadsheet(board: PixelBoard, tally: EditionTally): void {
   for (let i = 0; i < audTiers.length; i++) {
     const [lbl, cnt, col] = audTiers[i];
     const ix = audBox.x + 6 + i * aSegW;
-    board.fillDisc(ix + 3.5, audBox.y + 17.5, 2.5, col);
-    drawLineFit(board, `${cnt} ${lbl}`, ix + 8, audBox.y + 14.0, aSegW - 9, { size: 7.5, minSize: 6.7, color: COLORS.ink, weight: 1.55, tag: `au-${i}` });
+    board.fillDisc(ix + 3.5, audBox.y + 16.8, 2.4, col);
+    drawLineFit(board, `${cnt} ${lbl}`, ix + 8, audBox.y + 13.4, aSegW - 9, {
+      size: 7.4, minSize: 6.6, color: COLORS.ink, weight: 1.55, tag: `au-${i}`,
+    });
   }
-  board.fillBox(makeRect(audBox.x + 6, audBox.y + 24.0, audBox.w - 12, 0.7), COLORS.ruleStrong);
-  drawLineFit(board, `0 UNVERIFIED • ALL ${tally.stories} STORIES VERIFIED SAT 28 NOV`, audBox.x + 6, audBox.y + 26.2, audBox.w - 12, { size: 6.9, minSize: 6.3, color: COLORS.navy, weight: 1.4, align: 'center', tag: 'au-f' });
+  board.fillBox(makeRect(audBox.x + 6, audBox.y + 23.0, audBox.w - 12, 0.7), COLORS.ruleStrong);
+  drawLineFit(board, `0 UNVERIFIED • ${tally.sourced}/${tally.stories} BADGED & SOURCED`, audBox.x + 6, audBox.y + 25.0, audBox.w - 12, {
+    size: 6.9, minSize: 6.2, color: COLORS.navy, weight: 1.4, align: 'center', tag: 'au-f',
+  });
 
-  // Band 7: UTC Timeline (y = 892..936)
-  const b7 = makeRect(PAGE_MARGIN, 892, BODY_W, 44);
+  // --------------------------------------------------------------------------
+  // Band 7: Saturday 28 Nov UTC Timeline (y = 949..990)
+  // --------------------------------------------------------------------------
+  const b7 = makeRect(PAGE_MARGIN, 949, BODY_W, 41);
   board.fillPill(b7, 3, COLORS.panel);
   board.strokePill(b7, 3, COLORS.ruleStrong, 1);
-  board.fillBox(makeRect(b7.x + 1, b7.y + 1, b7.w - 2, 11.5), COLORS.navy);
-  drawLineFit(board, 'SATURDAY 28 NOV 2026 — THE DAY IN UTC', b7.x + 9, b7.y + 2.8, 420, { size: 7.6, minSize: 6.7, color: COLORS.white, weight: 1.55, tag: 'tl-h' });
-  drawLineFit(board, '* = approx. UTC', b7.x + b7.w - 130, b7.y + 2.9, 120, { size: 7.3, minSize: 6.5, color: COLORS.gold, weight: 1.35, align: 'right', tag: 'tl-n' });
+  board.fillBox(makeRect(b7.x + 1, b7.y + 1, b7.w - 2, 10.0), COLORS.navy);
+  drawLineFit(board, 'SATURDAY 28 NOV 2026 — THE DAY IN UTC', b7.x + 9, b7.y + 2.2, 420, {
+    size: 7.3, minSize: 6.5, color: COLORS.white, weight: 1.55, tag: 'tl-h',
+  });
+  drawLineFit(board, '* = approx. UTC', b7.x + b7.w - 130, b7.y + 2.3, 120, {
+    size: 7.0, minSize: 6.3, color: COLORS.gold, weight: 1.35, align: 'right', tag: 'tl-n',
+  });
 
-  const axisY = b7.y + 27.5;
+  const axisY = b7.y + 26.0;
   const x0 = b7.x + 78;
   const x1 = b7.x + b7.w - 78;
-  board.strokeChain([[x0, axisY], [x1, axisY]], COLORS.navy, 1.8);
+  board.strokeChain([[x0, axisY], [x1, axisY]], COLORS.navy, 1.7);
   for (let i = 0; i < CLOCK_NODES.length; i++) {
     const [utc, lbl] = CLOCK_NODES[i];
     const nx = x0 + ((x1 - x0) * i) / (CLOCK_NODES.length - 1);
-    drawLineFit(board, utc, nx - 44, b7.y + 14.2, 88, { size: 8.4, minSize: 7.4, color: COLORS.navy, weight: 1.75, align: 'center', tag: `tl-t-${i}` });
-    board.fillDisc(nx, axisY, 4.0, COLORS.white);
-    board.fillDisc(nx, axisY, 3.0, COLORS.navy);
-    board.fillDisc(nx, axisY, 1.3, COLORS.gold);
-    drawLineFit(board, lbl, nx - 74, b7.y + 33.2, 148, { size: 8.3, minSize: 7.3, color: COLORS.ink, weight: 1.4, align: 'center', tag: `tl-l-${i}` });
+    drawLineFit(board, utc, nx - 44, b7.y + 13.6, 88, {
+      size: 7.9, minSize: 7.0, color: COLORS.navy, weight: 1.75, align: 'center', tag: `tl-t-${i}`,
+    });
+    board.fillDisc(nx, axisY, 3.8, COLORS.white);
+    board.fillDisc(nx, axisY, 2.8, COLORS.navy);
+    board.fillDisc(nx, axisY, 1.2, COLORS.gold);
+    drawLineFit(board, lbl, nx - 74, b7.y + 31.2, 148, {
+      size: 7.9, minSize: 7.0, color: COLORS.ink, weight: 1.4, align: 'center', tag: `tl-l-${i}`,
+    });
   }
 
-  // Band 8: 3 Bottom Digest Boxes (y = 939..981)
-  const digCols = splitColumns(makeRect(PAGE_MARGIN, 939, BODY_W, 42), 3, 6);
-  for (let i = 0; i < DIGEST_CARDS.length; i++) {
-    const d = DIGEST_CARDS[i];
-    const r = digCols[i];
-    board.fillPill(r, 2.5, COLORS.card);
-    board.strokePill(r, 2.5, COLORS.rule, 1);
-    board.fillBox(makeRect(r.x + 1, r.y + 1, r.w - 2, 2.2), COLORS.navy);
-    drawLineFit(board, d.heading, r.x + 7, r.y + 4.8, r.w - 14, { size: 8.0, minSize: 7.0, color: COLORS.navy, weight: 1.65, tag: `dg-h-${i}` });
-    drawLineFit(board, d.rowA, r.x + 7, r.y + 16.5, r.w - 14, { size: 8.4, minSize: 7.3, color: COLORS.ink, weight: 1.3, minSx: 0.85, tag: `dg-a-${i}` });
-    drawLineFit(board, d.rowB, r.x + 7, r.y + 28.8, r.w - 14, { size: 8.2, minSize: 7.1, color: COLORS.body, weight: 1.15, minSx: 0.85, tag: `dg-b-${i}` });
-  }
-
-  // Band 9: Sources & Programmatic Audit Footer (y = 984..1018)
-  const b9Y = 984;
-  board.fillBox(makeRect(PAGE_MARGIN, b9Y, BODY_W, 1.5), COLORS.ink);
+  // --------------------------------------------------------------------------
+  // Band 8: Sources & Honest Programmatic Audit Footer (y = 996..1020)
+  // --------------------------------------------------------------------------
+  const b8Y = 996;
+  board.fillBox(makeRect(PAGE_MARGIN, b8Y, BODY_W, 1.4), COLORS.ink);
   drawLineFit(
     board,
-    'Sources: AP, Reuters, AFP, CBS, PBS, DW, The Guardian, WashPost, LA Times, Al Jazeera, ITLOS, USGS, UNICEF, MSF, CONMEBOL, Saab, Korea Herald, Taiwan MND (Sat 28 Nov 2026).',
-    PAGE_MARGIN + 4,
-    b9Y + 5.5,
-    BODY_W - 8,
-    { size: 8.0, minSize: 6.8, color: COLORS.ink, weight: 1.2, align: 'center', tag: 'ft-src' },
+    'Sources (40/40 cards attributed): AP, Reuters, AFP, CBS News, PBS, The Guardian, Xinhua, WashPost, LA Times, Al Jazeera, ITLOS, USGS, MSF, Concacaf, CONMEBOL, Saab, Korea Herald, Kompas & agencies.',
+    PAGE_MARGIN + 2,
+    b8Y + 4.4,
+    BODY_W - 4,
+    { size: 7.6, minSize: 6.6, color: COLORS.ink, weight: 1.18, minSx: 0.86, align: 'center', tag: 'ft-src' },
   );
   drawLineFit(
     board,
-    `SATURDAY, 28 NOVEMBER 2026 • ${tally.stories} STORIES • ${REGIONS.length} REGIONS • ${tally.scenes} SCENES (3+14) • ${BEATS.length} BEATS • ${tally.byTier.OFFICIAL} OFF / ${tally.byTier.CONFIRMED} CONF / ${tally.byTier.REPORTED} RPT / ${tally.byTier.CLAIM} CLM / 0 UNV`,
-    PAGE_MARGIN + 4,
-    b9Y + 19.0,
-    BODY_W - 8,
-    { size: 7.9, minSize: 6.7, color: COLORS.muted, weight: 1.35, align: 'center', tag: 'ft-tot' },
+    `SATURDAY, 28 NOVEMBER 2026 • ${tally.stories} STORIES • ${REGIONS.length} REGIONS • ${tally.scenes} SCENES (3+14) • ${BEATS.length} BEATS • ${tierSummarySlash}`,
+    PAGE_MARGIN + 2,
+    b8Y + 15.2,
+    BODY_W - 4,
+    { size: 7.6, minSize: 6.6, color: COLORS.muted, weight: 1.35, align: 'center', tag: 'ft-tot' },
   );
 }
 
@@ -1591,7 +1666,7 @@ function buildAlphabetStripPng(): Buffer {
   const sh = 520;
   const b = new PixelBoard(sw, sh, COLORS.card);
   b.fillBox(makeRect(0, 0, sw, 42), COLORS.navy);
-  paintRun(b, 'BEZIER LATIN GLYPH AUDIT STRIP — REV2 (ZERO CYRILLIC INVERSIONS)', 24, 12, 17, COLORS.white, 1.7);
+  paintRun(b, 'BEZIER LATIN GLYPH AUDIT STRIP — REV3 (ZERO CYRILLIC INVERSIONS)', 24, 12, 17, COLORS.white, 1.7);
 
   paintRun(b, 'UPPERCASE (28px):', 24, 58, 12, COLORS.navy, 1.5);
   paintRun(b, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 24, 78, 28, COLORS.ink, 1.5, 1.0, 0.07);
@@ -1605,12 +1680,12 @@ function buildAlphabetStripPng(): Buffer {
   b.fillBox(makeRect(24, 268, sw - 48, 1.5), COLORS.ruleStrong);
   paintRun(b, 'CRITICAL ARCH TEST WORDS (21px):', 24, 280, 12, COLORS.crimson, 1.6);
   paintRun(b, 'humanitarian  morning  northern  number  Myanmar  harmonium  running', 24, 302, 21, COLORS.ink, 1.5, 1.0, 0.05);
-  paintRun(b, 'Sanaa & Mokha  •  Crete & Gavdos  •  1,246 drones near Moscow  •  $59.5K & €450M', 24, 340, 19, COLORS.body, 1.35, 1.0, 0.045);
+  paintRun(b, 'SAUDI DOWNS HOUTHI RIYADH MISSILE  •  Canada beats Panama 4-0 — Concacaf', 24, 340, 18, COLORS.body, 1.35, 1.0, 0.045);
 
   b.fillBox(makeRect(24, 378, sw - 48, 1.5), COLORS.ruleStrong);
   paintRun(b, 'BROADSHEET SIZES (14px / 11px / 9px):', 24, 390, 12, COLORS.navy, 1.5);
   paintRun(b, '14px: The quick brown fox jumps over 1,246 humming drones & marching men in Myanmar.', 24, 412, 14, COLORS.ink, 1.5, 1.0, 0.045);
-  paintRun(b, '11px: Saudi says it downed Houthi Riyadh missile; Sat outrage; 17 MSF staff dead in total as of Sat.', 24, 440, 11, COLORS.ink, 1.45, 1.0, 0.04);
+  paintRun(b, '11px: Strikes hit Sanaa (13+ hurt) & Mokha plant — Xinhua • Sat outrage; 17 MSF dead total — MSF.', 24, 440, 11, COLORS.ink, 1.45, 1.0, 0.04);
   paintRun(b, ' 9px: abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 $59.5K €450M Iraq & Kazakhstan', 24, 468, 9, COLORS.body, 1.2, 1.0, 0.04);
 
   b.frameBox(insetRect(makeRect(0, 0, sw, sh), 4), COLORS.navy, 2);
@@ -1743,7 +1818,7 @@ function encodePngRgb(rgb: Uint8Array, w: number, h: number): Buffer {
 
 function execute(): void {
   if (process.env.ALPHABET_STRIP === '1') {
-    const dir = process.env.MAKEFUN_OUTPUT_DIR || '/home/hatch/workspace/makefun/work/news-image-20261128-rev2';
+    const dir = process.env.MAKEFUN_OUTPUT_DIR || '/home/hatch/workspace/makefun/work/news-image-20261128-rev3';
     fs.mkdirSync(dir, { recursive: true });
     const outFile = path.join(dir, 'alphabet-strip.png');
     const buf = buildAlphabetStripPng();
@@ -1767,7 +1842,7 @@ function execute(): void {
   const beatLog = BEATS.map((b) => `${b.id}=${tally.byBeat.get(b.id)}`).join(' ');
   console.log(`RENDERED ${outFile} | ${CANVAS_W}x${CANVAS_H} RGB8 | ${png.length} bytes (${(png.length / 1024).toFixed(1)} KiB)`);
   console.log(
-    `COUNTS: stories=${tally.stories} regions=${REGIONS.length} scenes=${tally.scenes} beats=${BEATS.length} maxBeat=${tally.maxBeatPct.toFixed(1)}% official=${tally.byTier.OFFICIAL} confirmed=${tally.byTier.CONFIRMED} reported=${tally.byTier.REPORTED} claim=${tally.byTier.CLAIM} unverified=0 clipped=${AUDIT.clipped} unsupported=${AUDIT.unsupported}`,
+    `COUNTS: stories=${tally.stories} regions=${REGIONS.length} scenes=${tally.scenes} beats=${BEATS.length} sourced=${tally.sourced} maxBeat=${tally.maxBeatPct.toFixed(1)}% official=${tally.byTier.OFFICIAL} confirmed=${tally.byTier.CONFIRMED} reported=${tally.byTier.REPORTED} claim=${tally.byTier.CLAIM} unverified=0 clipped=${AUDIT.clipped} unsupported=${AUDIT.unsupported}`,
   );
   console.log(`REGIONS: ${regLog}`);
   console.log(`BEATS: ${beatLog}`);

@@ -1,4 +1,7 @@
 # THE WORLD IN ONE DAY — Saturday, 28 November 2026
+[![make.fun bounty](https://make.fun/badge/news-image-20261128.svg)](https://make.fun/bounty/news-image-20261128)
+[![make.fun rank](https://make.fun/badge/news-image-20261128/AbralDevv/news-image-20261128/rank.svg)](https://make.fun/bounty/news-image-20261128)
+[![make.fun reward](https://make.fun/badge/news-image-20261128/AbralDevv/news-image-20261128/reward.svg)](https://make.fun/bounty/news-image-20261128)
 
 **Competition:** `news-image-20261128` — *"Sum up 28 November's world news in one image"*
 ($100, deadline Mon 30 Nov 2026 07:00 WIB / `2026-11-30T00:00:00Z`)

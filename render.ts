@@ -1,16 +1,19 @@
-// Clean-room broadsheet renderer for make.fun news-image-20261128 (REV16)
-// Pure Node 22+ standard library + local headless Chromium CDP + bundled Noto Serif/Sans TTFs.
-// Zero network access, zero randomness, zero runtime wall-clock calls, deterministic RGB8 PNG output.
-
+import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import crypto from "node:crypto";
-import zlib from "node:zlib";
-import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import zlib from "node:zlib";
 
-export type RegionKey =
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PAGE_W = 1024;
+const PAGE_H = 1024;
+const TARGET_MIN_BYTES = 210_000;
+const TARGET_MAX_BYTES = 265_000;
+
+type RegionId =
   | "E. ASIA"
   | "S. ASIA"
   | "OCEANIA"
@@ -24,7 +27,7 @@ export type RegionKey =
   | "N. AFR"
   | "GLOBAL";
 
-export type BeatKey =
+type BeatId =
   | "Politics"
   | "Culture"
   | "Disaster"
@@ -36,41 +39,41 @@ export type BeatKey =
   | "Trade"
   | "Economy";
 
-export type BadgeTier = "OFFICIAL" | "CONFIRMED" | "REPORTED" | "CLAIM";
+type BadgeTier = "OFFICIAL" | "CONFIRMED" | "REPORTED" | "CLAIM";
 
-export interface SceneStory {
-  id: number;
-  kind: "hero" | "grid";
-  region: RegionKey;
+interface GridCardItem {
+  num: number;
+  region: RegionId;
   displayRegion?: string;
-  beat: BeatKey;
+  beat: BeatId;
   badge: BadgeTier;
-  hlLine1: string;
-  hlLine2: string;
+  headline: string;
   body: string;
   statLead: string;
-  statText: string;
-  stamp: string;
-  stampIsUtc: boolean;
+  statDetail: string;
+  timeStamp: string;
+  timeIsUtc: boolean;
   source: string;
-  city: string;
   lat: number;
   lon: number;
-  pinDx: number;
-  pinDy: number;
+  pinCity: string;
+  badgeDx: number;
+  badgeDy: number;
+  svg: string;
 }
 
-export interface DigestStory {
-  id: number;
-  region: RegionKey;
-  beat: BeatKey;
+interface DigestRowItem {
+  num: number;
+  region: RegionId;
+  beat: BeatId;
   place: string;
   summary: string;
-  source: string;
-  utcTime?: string;
+  outlet: string;
+  utcBadge?: string;
+  checkKey?: string;
 }
 
-export const ALL_REGIONS: readonly RegionKey[] = [
+const REGION_LIST: RegionId[] = [
   "E. ASIA",
   "S. ASIA",
   "OCEANIA",
@@ -85,7 +88,7 @@ export const ALL_REGIONS: readonly RegionKey[] = [
   "GLOBAL",
 ];
 
-export const ALL_BEATS: readonly BeatKey[] = [
+const BEAT_LIST: BeatId[] = [
   "Politics",
   "Culture",
   "Disaster",
@@ -98,1227 +101,913 @@ export const ALL_BEATS: readonly BeatKey[] = [
   "Economy",
 ];
 
-export const BADGE_COLORS: Record<BadgeTier, { bg: string; fg: string }> = {
-  OFFICIAL: { bg: "#1D4478", fg: "#FFFFFF" },
-  CONFIRMED: { bg: "#1A6B40", fg: "#FFFFFF" },
-  REPORTED: { bg: "#B8640E", fg: "#FFFFFF" },
-  CLAIM: { bg: "#A41E1C", fg: "#FFFFFF" },
+const BADGE_STYLE: Record<BadgeTier, { bg: string; fg: string; desc: string }> = {
+  OFFICIAL: { bg: "#1D3E6A", fg: "#FFFFFF", desc: "govt/court" },
+  CONFIRMED: { bg: "#14532D", fg: "#FFFFFF", desc: "2 sources" },
+  REPORTED: { bg: "#9A3412", fg: "#FFFFFF", desc: "1 source" },
+  CLAIM: { bg: "#991B1B", fg: "#FFFFFF", desc: "hedged" },
 };
 
-export const UTC_TIMELINE: ReadonlyArray<{ time: string; label: string }> = [
-  { time: "~05:30", label: "Kunar blast" },
-  { time: "08:00", label: "Taiwan polls close" },
-  { time: "09:30", label: "Victoria concession" },
-  { time: "13:30", label: "Macy's parade" },
-  { time: "17:30", label: "LA quake" },
-  { time: "20:00", label: "Libertadores kick-off" },
-];
-
-// 13 Pictured Scene Stories (1 Hero + 12 Grid = 3 OFFICIAL, 7 CONFIRMED, 1 REPORTED, 2 CLAIM)
-export const SCENE_STORIES: readonly SceneStory[] = [
-  {
-    id: 1,
-    kind: "hero",
-    region: "E. ASIA",
-    beat: "Politics",
-    badge: "CONFIRMED",
-    hlLine1: "KMT keeps Taipei",
-    hlLine2: "as Taiwan votes",
-    body: "Prop. 22 nuclear revival passes (~62%); Taipei says 33 PLA aircraft & 8 ships.",
-    statLead: "DPP doubles 2022 tally:",
-    statText: "Flips Taichung; ends nuclear-free policy.",
-    stamp: "08:00 UTC (polls close)",
-    stampIsUtc: true,
-    source: "Focus Taiwan/CNA · AP",
-    city: "Taipei",
-    lat: 25.03,
-    lon: 121.56,
-    pinDx: 15,
-    pinDy: -4,
-  },
-  {
-    id: 2,
-    kind: "grid",
-    region: "S. ASIA",
-    beat: "Disaster",
-    badge: "CONFIRMED",
-    hlLine1: "Afghan school blast",
-    hlLine2: "kills 10 in Kunar",
-    body: "Officials say explosives depot blew beside Asadabad school; mostly kids hit.",
-    statLead: "10 dead, 110 hurt:",
-    statText: "Classrooms fell; officials blame depot neglect & open probe.",
-    stamp: "~05:30 UTC",
-    stampIsUtc: true,
-    source: "AP · SCMP",
-    city: "Kunar",
-    lat: 34.87,
-    lon: 71.15,
-    pinDx: 17,
-    pinDy: -11,
-  },
-  {
-    id: 3,
-    kind: "grid",
-    region: "OCEANIA",
-    beat: "Politics",
-    badge: "CONFIRMED",
-    hlLine1: "Victoria Liberals end",
-    hlLine2: "12-year Labor rule",
-    body: "Coalition wins landslide; Jess Wilson set to lead as first elected woman premier.",
-    statLead: "12-year Labor end:",
-    statText: "Deputy Premier Ben Carroll loses Niddrie in state swing.",
-    stamp: "09:30 UTC",
-    stampIsUtc: true,
-    source: "The Guardian · ABC",
-    city: "Melbourne",
-    lat: -37.81,
-    lon: 144.96,
-    pinDx: 6,
-    pinDy: 3,
-  },
-  {
-    id: 4,
-    kind: "grid",
-    region: "SE ASIA",
-    beat: "Conflict",
-    badge: "REPORTED",
-    hlLine1: "Myanmar wedding",
-    hlLine2: "strike kills ~20",
-    body: "Group says airstrike hits displaced families' wedding at Moe Bye; 40+ hurt.",
-    statLead: "40+ wounded:",
-    statText: "Witnesses say displaced civilians & kids hit in southern Shan.",
-    stamp: "SAT 28 NOV",
-    stampIsUtc: false,
-    source: "The Guardian",
-    city: "Moe Bye",
-    lat: 19.83,
-    lon: 97.1,
-    pinDx: 7,
-    pinDy: 12,
-  },
-  {
-    id: 5,
-    kind: "grid",
-    region: "E. EUR",
-    beat: "Conflict",
-    badge: "CLAIM",
-    hlLine1: "Russia claims 1,246",
-    hlLine2: "drones downed",
-    body: "123 near Moscow; Moscow calls it a record. Strikes also hit Ukraine.",
-    statLead: "1,246 drones:",
-    statText: "Kyiv has not confirmed count; reports hits on Russian oil sites.",
-    stamp: "SAT 28 NOV",
-    stampIsUtc: false,
-    source: "CBS News",
-    city: "Moscow",
-    lat: 55.75,
-    lon: 37.62,
-    pinDx: -14,
-    pinDy: 0,
-  },
-  {
-    id: 6,
-    kind: "grid",
-    region: "M. EAST",
-    beat: "Conflict",
-    badge: "CLAIM",
-    hlLine1: "Saudi says Houthi",
-    hlLine2: "missile downed",
-    body: "Riyadh intercept; Xinhua reports retaliation hits Sanaa & Mokha plant.",
-    statLead: "15 hurt in Sanaa:",
-    statText: "Houthi media cite capital casualties & Mokha power-plant fire.",
-    stamp: "SAT 28 NOV",
-    stampIsUtc: false,
-    source: "Xinhua",
-    city: "Riyadh",
-    lat: 24.71,
-    lon: 46.67,
-    pinDx: 12,
-    pinDy: 13,
-  },
-  {
-    id: 7,
-    kind: "grid",
-    region: "LATAM",
-    displayRegion: "S. ATLANTIC",
-    beat: "Economy",
-    badge: "OFFICIAL",
-    hlLine1: "Sea court rejects",
-    hlLine2: "Falklands oil halt",
-    body: "Tribunal rejects Argentina bid to suspend UK Sea Lion offshore oil project.",
-    statLead: "18-3 ruling:",
-    statText: "Cites UNCLOS sovereignty limit; Sea Lion drilling proceeds.",
-    stamp: "SAT 28 NOV",
-    stampIsUtc: false,
-    source: "ITLOS",
-    city: "Falklands",
-    lat: -51.7,
-    lon: -57.85,
-    pinDx: -16,
-    pinDy: -5,
-  },
-  {
-    id: 8,
-    kind: "grid",
-    region: "N. AMER",
-    beat: "Disaster",
-    badge: "OFFICIAL",
-    hlLine1: "M5.0 quake shakes",
-    hlLine2: "Los Angeles",
-    body: "Offshore Manhattan Beach at 17:30 UTC; brief LAX checks, no tsunami.",
-    statLead: "M4.5 aftershock:",
-    statText: "Dozens followed ShakeAlert; strongest L.A. quake in 12 yrs.",
-    stamp: "17:30 UTC",
-    stampIsUtc: true,
-    source: "USGS",
-    city: "L.A.",
-    lat: 33.88,
-    lon: -118.41,
-    pinDx: -14,
-    pinDy: 7,
-  },
-  {
-    id: 9,
-    kind: "grid",
-    region: "E. EUR",
-    beat: "Diplomacy",
-    badge: "CONFIRMED",
-    hlLine1: "Tbilisi rally draws",
-    hlLine2: "tens of thousands",
-    body: "Pro-EU march marks 2 yrs since Georgia shelved EU accession talks.",
-    statLead: "3 march columns:",
-    statText: "Opposition faces court ban bid; Zourabichvili backed rally.",
-    stamp: "SAT 28 NOV",
-    stampIsUtc: false,
-    source: "AFP · Arab News",
-    city: "Tbilisi",
-    lat: 41.72,
-    lon: 44.83,
-    pinDx: 10,
-    pinDy: -8,
-  },
-  {
-    id: 10,
-    kind: "grid",
-    region: "W. EUR",
-    beat: "Disaster",
-    badge: "CONFIRMED",
-    hlLine1: "1,200+ migrants",
-    hlLine2: "arrive on Crete",
-    body: "Arrivals from Libya land on Crete & Gavdos; 2 dead in sea crossings.",
-    statLead: "41 rescued off Gavdos:",
-    statText: "Frontex & Greek crews aided boats; island shelters strained.",
-    stamp: "SAT 28 NOV",
-    stampIsUtc: false,
-    source: "AP · AFP",
-    city: "Crete",
-    lat: 35.24,
-    lon: 24.81,
-    pinDx: -14,
-    pinDy: 6,
-  },
-  {
-    id: 11,
-    kind: "grid",
-    region: "LATAM",
-    beat: "Culture",
-    badge: "CONFIRMED",
-    hlLine1: "Palmeiras win 4th",
-    hlLine2: "Libertadores title",
-    body: "Sosa 52' winner beats Estudiantes 1-0 in Montevideo final.",
-    statLead: "Brazil leads 26-25:",
-    statText: "Breaks 25-25 all-time national title tie with Argentina.",
-    stamp: "20:00 UTC",
-    stampIsUtc: true,
-    source: "CONMEBOL · FIFA",
-    city: "Montevideo",
-    lat: -34.9,
-    lon: -56.16,
-    pinDx: 15,
-    pinDy: -8,
-  },
-  {
-    id: 12,
-    kind: "grid",
-    region: "S.S. AFR",
-    beat: "Culture",
-    badge: "OFFICIAL",
-    hlLine1: "South Africa holds",
-    hlLine2: "state funeral",
-    body: "Mlambo-Ngcuka honoured in Eastern Cape; Ramaphosa gives eulogy.",
-    statLead: "Aged 71, 1st woman DP:",
-    statText: "Ex-UN Women chief buried with Category 2 state rites.",
-    stamp: "SAT 28 NOV",
-    stampIsUtc: false,
-    source: "The Presidency SA",
-    city: "E. Cape",
-    lat: -32.29,
-    lon: 26.42,
-    pinDx: 15,
-    pinDy: 7,
-  },
-  {
-    id: 13,
-    kind: "grid",
-    region: "N. AMER",
-    beat: "Culture",
-    badge: "CONFIRMED",
-    hlLine1: "Macy's 100th rolls",
-    hlLine2: "2 days late in NYC",
-    body: "First storm delay in 100 yrs; NYC 2.5-mile centennial route runs clear.",
-    statLead: "28 floats, 100 balloons:",
-    statText: "Clear skies after delay; Gaynor & LL Cool J on route.",
-    stamp: "13:30 UTC",
-    stampIsUtc: true,
-    source: "AP · CBS",
-    city: "New York",
-    lat: 40.76,
-    lon: -73.98,
-    pinDx: 14,
-    pinDy: -8,
-  },
-];
-
-// 24 Pure-Saturday Digest Stories (12 Left + 12 Right = 37 Total Stories)
-// Cut from rev15 (40 -> 37): #29 Qatar GP qualifying (M. EAST/Culture),
-// #20 Canada-Panama football QF (N. AMER/Culture), #23 Brentford-Man Utd (W. EUR/Culture).
-// Preserves every region >= 2, every beat >= 3, max beat = 7/37 (18.9% <= 20%).
-export const DIGEST_STORIES: readonly DigestStory[] = [
-  // Left column (14-25)
-  {
-    id: 14,
-    region: "N. AFR",
-    beat: "Politics",
-    place: "Algeria",
-    summary: "Local polls: 24M eligible; 34.5% turnout",
-    source: "Africanews · APS",
-  },
-  {
-    id: 15,
-    region: "M. EAST",
-    beat: "Politics",
-    place: "Israel",
-    summary: "Netanyahu offers Eisenkot 1st PM term",
-    source: "The Guardian",
-  },
-  {
-    id: 16,
-    region: "S. ASIA",
-    beat: "Tech",
-    place: "Tiangong",
-    summary: "Pakistan PM calls Zeeshan Ali in orbit",
-    source: "AP",
-  },
-  {
-    id: 17,
-    region: "SE ASIA",
-    beat: "Health",
-    place: "Jakarta",
-    summary: "Prabowo opens robotic cardiac tower",
-    source: "Kompas · Antara",
-  },
-  {
-    id: 18,
-    region: "SE ASIA",
-    beat: "Trade",
-    place: "Thailand",
-    summary: "Plans Mon mining chemical export ban",
-    source: "Bangkok Post · The Nation",
-  },
-  {
-    id: 19,
-    region: "S.S. AFR",
-    beat: "Health",
-    place: "Somalia",
-    summary: "1.4M kids polio drive in 30 districts",
-    source: "Somalia MoH",
-  },
-  {
-    id: 20,
-    region: "W. EUR",
-    beat: "Trade",
-    place: "EU Trade",
-    summary: "Proposes hybrid CO2 delay to 2030",
-    source: "Reuters",
-  },
-  {
-    id: 21,
-    region: "E. ASIA",
-    beat: "Tech",
-    place: "S. Korea",
-    summary: "Starts 2.4GW AI data hub",
-    source: "Korea Herald · Chosun Ilbo",
-  },
-  {
-    id: 22,
-    region: "W. EUR",
-    beat: "Politics",
-    place: "Paris",
-    summary: "Thousands march against femicide",
-    source: "AFP",
-  },
-  {
-    id: 23,
-    region: "LATAM",
-    beat: "Climate",
-    place: "Peru/Ecuador",
-    summary: "El Niño floods Piura; red alert",
-    source: "AP · The Guardian",
-  },
-  {
-    id: 24,
-    region: "E. EUR",
-    beat: "Politics",
-    place: "Tirana",
-    summary: "Protests turn violent; 30+ hurt",
-    source: "Washington Post · LA Times",
-  },
-  {
-    id: 25,
-    region: "E. ASIA",
-    beat: "Disaster",
-    place: "Kamchatka",
-    summary: "Deep M6.7 quake hits Russia",
-    source: "USGS",
-    utcTime: "13:15 UTC",
-  },
-  // Right column (26-37)
-  {
-    id: 26,
-    region: "M. EAST",
-    beat: "Economy",
-    place: "Iran",
-    summary: "Rial hits record low ~2.99M/$1",
-    source: "Reuters · Arab News",
-  },
-  {
-    id: 27,
-    region: "GLOBAL",
-    beat: "Health",
-    place: "WHO",
-    summary: "Urges measles action in S. & SE Asia",
-    source: "WHO",
-  },
-  {
-    id: 28,
-    region: "SE ASIA",
-    beat: "Climate",
-    place: "SE Asia",
-    summary: "KL floods; Thai 14-province alert",
-    source: "Malay Mail · The Star",
-  },
-  {
-    id: 29,
-    region: "SE ASIA",
-    beat: "Trade",
-    place: "Vietnam",
-    summary: "Mekong summits back Smart Dry Port",
-    source: "VNA · VietnamNet",
-  },
-  {
-    id: 30,
-    region: "S. ASIA",
-    beat: "Politics",
-    place: "India",
-    summary: "Gandhi slams delimitation bill",
-    source: "The Hindu · Indian Express",
-  },
-  {
-    id: 31,
-    region: "N. AFR",
-    beat: "Diplomacy",
-    place: "Sudan",
-    summary: "Army chief accuses 4 states on RSF",
-    source: "Sudan Tribune",
-  },
-  {
-    id: 32,
-    region: "LATAM",
-    beat: "Diplomacy",
-    place: "Albanese",
-    summary: "Exits Costa Rica after 50h entry bar",
-    source: "AP · Al-Monitor",
-  },
-  {
-    id: 33,
-    region: "OCEANIA",
-    beat: "Climate",
-    place: "Flinders",
-    summary: "Fire burns Sat: 16,134 ha; rain hits",
-    source: "AAP · The Guardian",
-  },
-  {
-    id: 34,
-    region: "OCEANIA",
-    beat: "Culture",
-    place: "All Blacks",
-    summary: "Beat England 26-8 at Twickenham, 3rd",
-    source: "The Guardian · CNA",
-    utcTime: "16:40 UTC",
-  },
-  {
-    id: 35,
-    region: "E. EUR",
-    beat: "Economy",
-    place: "Kyiv",
-    summary: "Sanctions 67 firms; bars grid leaks",
-    source: "Ukrinform · The Guardian",
-  },
-  {
-    id: 36,
-    region: "GLOBAL",
-    beat: "Culture",
-    place: "Chess",
-    summary: "Gukesh & Sindarov level 2-2, Geneva",
-    source: "The Guardian",
-  },
-  {
-    id: 37,
-    region: "W. EUR",
-    beat: "Tech",
-    place: "UK DWP",
-    summary: "Confirms cyberattack Sat; pay intact",
-    source: "UK DWP · The Times",
-  },
-];
-
-export interface EditionAudit {
-  totalStories: number;
-  sceneCount: number;
-  digestCount: number;
-  regionCounts: Record<RegionKey, number>;
-  beatCounts: Record<BeatKey, number>;
-  badgeCounts: Record<BadgeTier, number>;
-  maxBeatCount: number;
-  maxBeatPct: number;
-  minRegionCount: number;
-  minBeatCount: number;
-  mapPins: number;
-  mapMinDist: number;
-  mapMinEdge: number;
-  mapCollisions: number;
-  mapClipped: number;
-}
-
-const MAP_W = 314;
-const MAP_H = 113;
-const MAP_LON_MIN = -168;
-const MAP_LON_MAX = 176;
-const MAP_LAT_MIN = -64;
-const MAP_LAT_MAX = 75;
-const PIN_R = 6.2;
-
-export function projectLatLon(lat: number, lon: number): { x: number; y: number } {
-  const x = ((lon - MAP_LON_MIN) / (MAP_LON_MAX - MAP_LON_MIN)) * MAP_W;
-  const y = ((MAP_LAT_MAX - lat) / (MAP_LAT_MAX - MAP_LAT_MIN)) * MAP_H;
-  return { x, y };
-}
-
-export function computeEditionAudit(): EditionAudit {
-  const regionCounts = Object.fromEntries(ALL_REGIONS.map((r) => [r, 0])) as Record<RegionKey, number>;
-  const beatCounts = Object.fromEntries(ALL_BEATS.map((b) => [b, 0])) as Record<BeatKey, number>;
-  const badgeCounts: Record<BadgeTier, number> = { OFFICIAL: 0, CONFIRMED: 0, REPORTED: 0, CLAIM: 0 };
-
-  for (const s of SCENE_STORIES) {
-    regionCounts[s.region] += 1;
-    beatCounts[s.beat] += 1;
-    badgeCounts[s.badge] += 1;
-  }
-  for (const d of DIGEST_STORIES) {
-    regionCounts[d.region] += 1;
-    beatCounts[d.beat] += 1;
-  }
-
-  const totalStories = SCENE_STORIES.length + DIGEST_STORIES.length;
-  const minRegionCount = Math.min(...Object.values(regionCounts));
-  const minBeatCount = Math.min(...Object.values(beatCounts));
-  const maxBeatCount = Math.max(...Object.values(beatCounts));
-  const maxBeatPct = Number(((maxBeatCount / totalStories) * 100).toFixed(1));
-
-  if (minRegionCount < 2) {
-    throw new Error(`Region matrix violation: min region count ${minRegionCount} < 2`);
-  }
-  if (minBeatCount < 3) {
-    throw new Error(`Beat matrix violation: min beat count ${minBeatCount} < 3`);
-  }
-  if (maxBeatPct > 20.0) {
-    throw new Error(`Beat cap violation: maxBeat=${maxBeatPct}% > 20.0%`);
-  }
-
-  const pinPts = SCENE_STORIES.map((s) => {
-    const p = projectLatLon(s.lat, s.lon);
-    return { id: s.id, x: p.x + s.pinDx, y: p.y + s.pinDy };
-  });
-
-  let mapMinDist = 999;
-  let mapCollisions = 0;
-  let mapMinEdge = 999;
-  let mapClipped = 0;
-
-  for (let i = 0; i < pinPts.length; i++) {
-    const a = pinPts[i];
-    const edge = Math.min(a.x - PIN_R, MAP_W - (a.x + PIN_R), a.y - PIN_R, MAP_H - (a.y + PIN_R));
-    if (edge < mapMinEdge) mapMinEdge = edge;
-    if (edge < 0) mapClipped += 1;
-    for (let j = i + 1; j < pinPts.length; j++) {
-      const b = pinPts[j];
-      const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      if (dist < mapMinDist) mapMinDist = dist;
-      if (dist < PIN_R * 2 + 1) mapCollisions += 1;
-    }
-  }
-
-  if (mapCollisions > 0 || mapClipped > 0) {
-    throw new Error(`Map pin violation: collisions=${mapCollisions} clipped=${mapClipped}`);
-  }
-
-  return {
-    totalStories,
-    sceneCount: SCENE_STORIES.length,
-    digestCount: DIGEST_STORIES.length,
-    regionCounts,
-    beatCounts,
-    badgeCounts,
-    maxBeatCount,
-    maxBeatPct,
-    minRegionCount,
-    minBeatCount,
-    mapPins: pinPts.length,
-    mapMinDist: Number(mapMinDist.toFixed(1)),
-    mapMinEdge: Number(mapMinEdge.toFixed(1)),
-    mapCollisions,
-    mapClipped,
-  };
-}
-
-function esc(s: string): string {
-  return s
+function escHtml(text: string): string {
+  return text
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 }
 
-function renderHeroSvg(): string {
-  // 280 x 160 native aspect (1.000) — Taipei 101 + foreground ballot box & hand + PLA silhouettes
-  return `<svg class="hero-art-svg" viewBox="0 0 280 160" width="280" height="160" xmlns="http://www.w3.org/2000/svg">
-    <!-- Crisp 3-band broadsheet twilight sky -->
-    <rect width="280" height="56" fill="#D5E5F3"/>
-    <rect y="56" width="280" height="46" fill="#BDD5EA"/>
-    <rect y="102" width="280" height="42" fill="#9BB9D4"/>
-    <!-- Distant Taipei basin hills -->
-    <path d="M0,120 L42,99 L88,107 L134,90 L186,103 L236,89 L280,101 L280,142 L0,142 Z" fill="#89A4BE"/>
-    <path d="M0,129 L52,113 L112,119 L166,106 L224,116 L280,108 L280,144 L0,144 Z" fill="#6F8CA9"/>
-    <!-- Sea / Strait sliver right -->
-    <rect x="180" y="124" width="100" height="20" fill="#527496"/>
-    <!-- Distant PLA aircraft silhouettes (upper right, clear of tower) -->
-    <g fill="#263B52">
-      <path d="M214,25 L224,23 L229,19 L231,23 L225,26 L221,29 L220,26 Z"/>
-      <path d="M238,16 L249,14 L254,10 L256,14 L250,17 L246,20 L245,17 Z"/>
-      <path d="M248,33 L258,31 L263,28 L265,31 L259,34 L255,37 L254,34 Z"/>
-      <path d="M222,42 L231,40 L235,37 L237,40 L232,43 L228,45 L227,43 Z"/>
+// ============================================================================
+// EDITORIAL SVG SCENES (NATIVE ASPECT 1.000, ZERO SQUASH, UNOBSTRUCTED ART)
+// ============================================================================
+
+function svgHeroTaiwan(): string {
+  // Native viewBox 256 x 158 — Taipei 101 + foreground ballot box + hand casting ballot + PLA jets
+  return `<svg class="scene-svg" viewBox="0 0 256 158" width="256" height="158" xmlns="http://www.w3.org/2000/svg">
+    <rect width="256" height="158" fill="#CBE0EE"/>
+    <rect x="0" y="56" width="256" height="44" fill="#DCEAF4"/>
+    <rect x="0" y="96" width="256" height="42" fill="#BFD4E4"/>
+    <!-- Distant Yangmingshan ridge -->
+    <path d="M0,126 Q42,100 92,116 T188,108 L256,120 L256,158 L0,158 Z" fill="#8AA9BE"/>
+    <!-- Subtle Taipei skyline silhouettes -->
+    <rect x="86" y="104" width="18" height="36" fill="#4E6F88"/>
+    <rect x="110" y="94" width="14" height="46" fill="#3D5D76"/>
+    <rect x="178" y="98" width="20" height="42" fill="#4E6F88"/>
+    <rect x="204" y="108" width="24" height="32" fill="#5D7D95"/>
+    <!-- Iconic Taipei 101 segmented pagoda tower -->
+    <g transform="translate(128, 9)">
+      <line x1="20" y1="2" x2="20" y2="20" stroke="#1E3A58" stroke-width="2.4"/>
+      <rect x="16" y="18" width="8" height="9" fill="#183450"/>
+      <polygon points="10,27 30,27 28,39 12,39" fill="#1F4A6E" stroke="#9CC4DC" stroke-width="0.9"/>
+      <polygon points="9,39 31,39 29,51 11,51" fill="#1F4A6E" stroke="#9CC4DC" stroke-width="0.9"/>
+      <polygon points="8,51 32,51 30,63 10,63" fill="#1F4A6E" stroke="#9CC4DC" stroke-width="0.9"/>
+      <polygon points="7,63 33,63 31,75 9,75" fill="#1F4A6E" stroke="#9CC4DC" stroke-width="0.9"/>
+      <polygon points="6,75 34,75 32,87 8,87" fill="#1F4A6E" stroke="#9CC4DC" stroke-width="0.9"/>
+      <polygon points="5,87 35,87 33,101 7,101" fill="#183C5A" stroke="#9CC4DC" stroke-width="0.9"/>
+      <polygon points="4,101 36,101 38,132 2,132" fill="#122B42"/>
+      <!-- Warm sunlit center window marks -->
+      <rect x="17" y="31" width="6" height="4" fill="#FDE68A"/>
+      <rect x="16" y="43" width="8" height="4" fill="#FDE68A"/>
+      <rect x="16" y="55" width="8" height="4" fill="#FDE68A"/>
+      <rect x="16" y="67" width="8" height="4" fill="#FDE68A"/>
+      <rect x="16" y="79" width="8" height="4" fill="#FDE68A"/>
+      <rect x="16" y="92" width="8" height="4" fill="#FDE68A"/>
     </g>
-    <!-- Distant naval ships on strait -->
-    <g fill="#24384E">
-      <polygon points="204,131 222,131 219,135 207,135"/>
-      <rect x="210" y="127" width="6" height="4"/>
-      <polygon points="236,133 256,133 253,137 239,137"/>
-      <rect x="243" y="129" width="7" height="4"/>
+    <!-- 3 PLA jet silhouettes in upper right sky (representing 33 aircraft reported) -->
+    <g fill="#1E3A58">
+      <polygon points="196,26 212,21 206,27 210,30 202,29 199,32"/>
+      <polygon points="218,16 234,11 228,17 232,20 224,19 221,22"/>
+      <polygon points="224,38 240,33 234,39 238,42 230,41 227,44"/>
     </g>
-    <!-- Midground city skyline -->
-    <g fill="#4E6A85">
-      <rect x="108" y="108" width="16" height="34"/>
-      <rect x="128" y="100" width="14" height="42"/>
-      <rect x="184" y="104" width="18" height="38"/>
-      <rect x="206" y="112" width="14" height="30"/>
+    <!-- Foreground civic ballot box & hand casting ballot -->
+    <g transform="translate(0, 50)">
+      <!-- Coat sleeve & forearm reaching in from left -->
+      <polygon points="0,12 46,24 42,40 0,30" fill="#1E293B"/>
+      <ellipse cx="48" cy="34" rx="9" ry="6" fill="#E8B998" stroke="#1E293B" stroke-width="1.2"/>
+      <!-- Ballot slip with crimson stamp -->
+      <g transform="translate(51, 22) rotate(12)">
+        <rect x="0" y="0" width="26" height="32" rx="1.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6"/>
+        <circle cx="13" cy="13" r="6" fill="none" stroke="#B91C1C" stroke-width="1.8"/>
+        <path d="M10,13 L12.5,15.5 L16.5,10" fill="none" stroke="#B91C1C" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="5" y1="23" x2="21" y2="23" stroke="#94A3B8" stroke-width="1.4"/>
+      </g>
+      <!-- Ballot box -->
+      <rect x="14" y="48" width="98" height="44" rx="3" fill="#22374E" stroke="#0F172A" stroke-width="1.8"/>
+      <rect x="34" y="51" width="58" height="4.5" rx="2" fill="#09131F"/>
+      <rect x="28" y="61" width="70" height="23" rx="2.5" fill="#FFFDF8" stroke="#94A3B8" stroke-width="1"/>
+      <text x="63" y="77.5" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="13.5" font-weight="700" letter-spacing="1.2" fill="#0F172A">VOTE</text>
     </g>
-    <!-- Taipei 101 Iconic Bamboo-Box Tower -->
-    <g>
-      <rect x="159" y="11" width="2" height="21" fill="#1E3A5F"/>
-      <rect x="156" y="28" width="8" height="6" fill="#2A4C76"/>
-      <polygon points="151,34 169,34 166,45 154,45" fill="#2B5683"/>
-      <polygon points="150,45 170,45 167,56 153,56" fill="#244B73"/>
-      <polygon points="149,56 171,56 168,67 152,67" fill="#2B5683"/>
-      <polygon points="148,67 172,67 169,78 151,78" fill="#244B73"/>
-      <polygon points="147,78 173,78 170,89 150,89" fill="#2B5683"/>
-      <polygon points="146,89 174,89 171,100 149,100" fill="#244B73"/>
-      <polygon points="144,100 176,100 174,118 146,118" fill="#1E4166"/>
-      <rect x="141" y="118" width="38" height="24" fill="#183656"/>
-      <line x1="156" y1="35" x2="156" y2="117" stroke="#7CB6D9" stroke-width="1"/>
-      <line x1="164" y1="35" x2="164" y2="117" stroke="#7CB6D9" stroke-width="1"/>
-    </g>
-    <!-- Foreground Ballot Box + Hand Casting Ballot -->
-    <g>
-      <path d="M0,53 L38,62 L46,75 L26,81 L0,73 Z" fill="#1C2B3A"/>
-      <path d="M35,62 L64,68 C68,69 69,75 65,77 L43,75 Z" fill="#E3B18E"/>
-      <polygon points="56,64 83,68 79,92 52,88" fill="#FFFDF8" stroke="#1E293B" stroke-width="1.2"/>
-      <circle cx="68" cy="78" r="4.5" fill="none" stroke="#B91C1C" stroke-width="1.6"/>
-      <path d="M65.5,78 L67.5,80 L71,76" fill="none" stroke="#B91C1C" stroke-width="1.4"/>
-      <polygon points="16,92 116,92 124,100 24,100" fill="#334B66"/>
-      <rect x="24" y="100" width="100" height="42" fill="#1E334B"/>
-      <rect x="16" y="92" width="8" height="50" fill="#142437"/>
-      <rect x="46" y="94.5" width="46" height="3.4" rx="1" fill="#0A131E"/>
-      <rect x="42" y="109" width="64" height="24" rx="2" fill="#FFFDF8" stroke="#CBD5E1" stroke-width="1"/>
-      <text x="74" y="126" text-anchor="middle" font-family="Noto Sans Local, sans-serif" font-size="14.5" font-weight="700" fill="#111827" letter-spacing="1.2">VOTE</text>
-    </g>
-    <!-- Bottom dark caption bar -->
-    <rect x="0" y="142" width="280" height="18" fill="#0F1D2E"/>
-    <text x="140" y="154" text-anchor="middle" font-family="Noto Sans Local, sans-serif" font-size="8.4" font-weight="700" fill="#F8FAFC">Taipei 101 &amp; local polls · Taipei says 33 PLA aircraft &amp; 8 ships</text>
-    <!-- Story #1 Red Badge -->
-    <circle cx="13" cy="13" r="8.5" fill="#A61D1C" stroke="#FFFDF8" stroke-width="1.4"/>
-    <text x="13" y="16.5" text-anchor="middle" font-family="Noto Sans Local, sans-serif" font-size="10.2" font-weight="700" fill="#FFFFFF">1</text>
+    <!-- Bottom caption bar (sized cleanly inside 256px) -->
+    <rect x="0" y="139" width="256" height="19" fill="#132334"/>
+    <text x="128" y="151.5" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="8.3" font-weight="700" fill="#F1F5F9">Taipei 101 &amp; local polls · Taipei says 33 PLA aircraft &amp; 8 ships</text>
+    <!-- Pin badge #1 -->
+    <circle cx="15" cy="15" r="9.5" fill="#B91C1C" stroke="#FFFFFF" stroke-width="1.5"/>
+    <text x="15" y="19" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">1</text>
   </svg>`;
 }
 
-function renderGridSceneSvg(story: SceneStory): string {
-  // Exact 244 x 37 viewBox -> native aspect 1.000 in 244 x 37px frame
-  const W = 244;
-  const H = 37;
-  let inner = "";
+function cardHeaderOverlays(num: number, regionLabel: string): string {
+  const pillW = Math.max(46, Math.round(regionLabel.length * 6.0 + 12));
+  const pillX = 326 - pillW - 5;
+  return `
+    <circle cx="14" cy="13" r="8.5" fill="#B91C1C" stroke="#FFFFFF" stroke-width="1.3"/>
+    <text x="14" y="16.5" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="9.6" font-weight="700" fill="#FFFFFF">${num}</text>
+    <rect x="${pillX}" y="5" width="${pillW}" height="14.5" rx="2.5" fill="#132334" stroke="#E2E8F0" stroke-width="0.7"/>
+    <text x="${pillX + pillW / 2}" y="15.0" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="8.0" font-weight="700" letter-spacing="0.4" fill="#FFFFFF">${escHtml(regionLabel)}</text>
+  `;
+}
 
-  switch (story.id) {
-    case 2: // Kunar school blast — jagged multi-tongue blast flare inside smoke plume + school + ambulance
-      inner = `
-        <rect width="${W}" height="${H}" fill="#EADCC6"/>
-        <path d="M0,28 L34,17 L76,22 L126,14 L182,21 L244,16 L244,38 L0,38 Z" fill="#C9B08F"/>
-        <!-- Damaged school building -->
-        <rect x="26" y="17" width="54" height="21" fill="#A89378" stroke="#6E5D49" stroke-width="0.9"/>
-        <polygon points="24,17 58,17 64,22 72,17 82,17 82,20 24,20" fill="#7D6851"/>
-        <rect x="33" y="23" width="8" height="7" fill="#3B3228"/>
-        <rect x="46" y="23" width="8" height="7" fill="#3B3228"/>
-        <polygon points="58,20 74,24 70,38 56,38" fill="#594B3C"/>
-        <!-- Layered dark smoke plume -->
-        <circle cx="96" cy="24" r="14" fill="#4B5563"/>
-        <circle cx="108" cy="15" r="14" fill="#374151"/>
-        <circle cx="122" cy="10" r="12" fill="#4B5563"/>
-        <circle cx="88" cy="14" r="10" fill="#6B7280" opacity="0.8"/>
-        <!-- Jagged multi-tongue blast flare -->
-        <polygon points="88,36 84,23 93,26 96,12 103,23 111,10 113,24 123,18 119,36" fill="#DC2626"/>
-        <polygon points="92,36 91,25 98,27 101,17 106,26 112,18 114,36" fill="#F97316"/>
-        <polygon points="96,36 98,27 103,29 105,22 109,36" fill="#FACC15"/>
-        <!-- Rescue Ambulance -->
-        <rect x="148" y="21" width="44" height="14" rx="2" fill="#FFFFFF" stroke="#475569" stroke-width="0.9"/>
-        <polygon points="192,24 202,28 202,35 192,35" fill="#E2E8F0" stroke="#475569" stroke-width="0.8"/>
-        <rect x="166" y="24" width="8" height="2.6" fill="#DC2626"/>
-        <rect x="168.7" y="21.3" width="2.6" height="8" fill="#DC2626"/>
-        <rect x="166" y="19" width="6" height="2" fill="#2563EB"/>
-        <circle cx="159" cy="35" r="3" fill="#1E293B"/>
-        <circle cx="192" cy="35" r="3" fill="#1E293B"/>
-      `;
-      break;
+function svgSceneKunar(): string {
+  // 326 x 38 — Afghan ridges, schoolhouse, jagged multi-tongue blast flare inside smoke plume, red-crescent ambulance
+  return `<svg class="scene-svg" viewBox="0 0 326 38" width="326" height="38" xmlns="http://www.w3.org/2000/svg">
+    <rect width="326" height="22" fill="#E8D8C3"/>
+    <rect x="0" y="22" width="326" height="16" fill="#C7AD8E"/>
+    <!-- Kunar valley mountain ridge -->
+    <polygon points="0,28 32,12 72,22 118,8 164,20 214,10 264,20 326,11 326,28" fill="#A68A6B"/>
+    <!-- Smoke plume -->
+    <circle cx="136" cy="16" r="13" fill="#475569"/>
+    <circle cx="152" cy="12" r="11" fill="#64748B"/>
+    <circle cx="122" cy="19" r="9.5" fill="#334155"/>
+    <!-- Jagged multi-tongue blast flare (NO flat oval) -->
+    <polygon points="122,30 116,19 125,21 128,8 135,18 143,6 146,19 156,14 150,24 159,28 142,30" fill="#DC2626"/>
+    <polygon points="126,30 124,21 131,22 134,13 139,21 144,14 146,23 152,22 145,30" fill="#F97316"/>
+    <polygon points="131,30 133,22 138,24 140,18 143,25 147,26 142,30" fill="#FDE047"/>
+    <!-- School building beside depot -->
+    <rect x="46" y="18" width="62" height="17" fill="#EFE4D2" stroke="#5C4735" stroke-width="1"/>
+    <rect x="44" y="15" width="66" height="3.5" fill="#7C5E44"/>
+    <rect x="52" y="22" width="8" height="7" fill="#334155"/>
+    <rect x="65" y="22" width="8" height="7" fill="#334155"/>
+    <rect x="78" y="22" width="8" height="7" fill="#334155"/>
+    <rect x="92" y="22" width="9" height="13" fill="#5C4735"/>
+    <!-- Ambulance with red crescent -->
+    <g transform="translate(194, 17)">
+      <rect x="0" y="3" width="44" height="14" rx="2" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.1"/>
+      <polygon points="44,6 54,6 58,12 58,17 44,17" fill="#E2E8F0" stroke="#1E293B" stroke-width="1.1"/>
+      <rect x="46" y="8" width="8" height="4.5" fill="#38BDF8"/>
+      <rect x="14" y="0" width="8" height="3" rx="1" fill="#DC2626"/>
+      <path d="M22,6.5 A4.5,4.5 0 1,0 22,14 A3.5,3.5 0 1,1 22,6.5 Z" fill="#DC2626"/>
+      <circle cx="11" cy="17.5" r="3.6" fill="#0F172A"/>
+      <circle cx="48" cy="17.5" r="3.6" fill="#0F172A"/>
+    </g>
+    <rect x="0" y="35" width="326" height="3" fill="#7C634B"/>
+    ${cardHeaderOverlays(2, "S. ASIA")}
+  </svg>`;
+}
 
-    case 3: // Victoria Parliament House colonnade + VIC Southern Cross ballot box
-      inner = `
-        <rect width="${W}" height="${H}" fill="#C7E0F4"/>
-        <rect x="0" y="31" width="${W}" height="7" fill="#94A3B8"/>
-        <!-- Neoclassical Victorian Parliament House -->
-        <polygon points="28,11 78,4 128,11" fill="#D6CCB8" stroke="#64748B" stroke-width="0.9"/>
-        <rect x="30" y="11" width="96" height="3.5" fill="#B8AC96"/>
-        <rect x="34" y="14.5" width="88" height="17" fill="#475569"/>
-        <!-- Colonnade pillars -->
-        <g fill="#F1EBE0">
-          <rect x="36" y="14.5" width="5" height="17"/>
-          <rect x="47" y="14.5" width="5" height="17"/>
-          <rect x="58" y="14.5" width="5" height="17"/>
-          <rect x="69" y="14.5" width="5" height="17"/>
-          <rect x="80" y="14.5" width="5" height="17"/>
-          <rect x="91" y="14.5" width="5" height="17"/>
-          <rect x="102" y="14.5" width="5" height="17"/>
-          <rect x="113" y="14.5" width="5" height="17"/>
-        </g>
-        <rect x="26" y="31.5" width="104" height="3" fill="#CBD5E1"/>
-        <rect x="22" y="34.5" width="112" height="3.5" fill="#B0BAC6"/>
-        <!-- VIC Blue Ballot Box + Ballot Slip -->
-        <rect x="148" y="15" width="38" height="22" rx="1.5" fill="#1D4ED8" stroke="#1E3A8A" stroke-width="1"/>
-        <rect x="155" y="17.5" width="24" height="2" fill="#0F172A"/>
-        <polygon points="159,5 174,5 172,18 157,18" fill="#FFFDF8" stroke="#1E293B" stroke-width="0.9"/>
-        <path d="M162,10 L165,13 L170,8" fill="none" stroke="#1D4ED8" stroke-width="1.6"/>
-        <!-- Southern Cross tiny stars + VIC label -->
-        <g fill="#FFFFFF">
-          <circle cx="154" cy="24" r="1.1"/><circle cx="158" cy="28" r="1.1"/>
-          <circle cx="154" cy="32" r="1.1"/><circle cx="150" cy="28" r="1.1"/>
-        </g>
-        <text x="173" y="32" text-anchor="middle" font-family="Noto Sans Local, sans-serif" font-size="8.5" font-weight="700" fill="#FFFFFF">VIC</text>
-      `;
-      break;
+function svgSceneVictoria(): string {
+  // 326 x 38 — Neoclassical Victorian Parliament colonnade + Southern Cross ballot box
+  return `<svg class="scene-svg" viewBox="0 0 326 38" width="326" height="38" xmlns="http://www.w3.org/2000/svg">
+    <rect width="326" height="25" fill="#C9DDF0"/>
+    <rect x="0" y="25" width="326" height="13" fill="#8FA8BD"/>
+    <!-- Neoclassical Parliament House colonnade -->
+    <g transform="translate(36, 5)">
+      <rect x="6" y="4" width="136" height="4" fill="#64748B"/>
+      <polygon points="12,4 74,0 136,4" fill="#94A3B8"/>
+      <rect x="10" y="8" width="128" height="20" fill="#F1ECE1" stroke="#64748B" stroke-width="0.9"/>
+      <rect x="16" y="8" width="5" height="20" fill="#CBD5E1"/>
+      <rect x="29" y="8" width="5" height="20" fill="#CBD5E1"/>
+      <rect x="42" y="8" width="5" height="20" fill="#CBD5E1"/>
+      <rect x="55" y="8" width="5" height="20" fill="#CBD5E1"/>
+      <rect x="68" y="8" width="5" height="20" fill="#CBD5E1"/>
+      <rect x="81" y="8" width="5" height="20" fill="#CBD5E1"/>
+      <rect x="94" y="8" width="5" height="20" fill="#CBD5E1"/>
+      <rect x="107" y="8" width="5" height="20" fill="#CBD5E1"/>
+      <rect x="120" y="8" width="5" height="20" fill="#CBD5E1"/>
+      <rect x="2" y="28" width="144" height="4" fill="#475569"/>
+    </g>
+    <!-- Cobalt Liberal-swing ballot box with Southern Cross stars + ballot slip -->
+    <g transform="translate(198, 6)">
+      <rect x="0" y="8" width="54" height="23" rx="2" fill="#1D4ED8" stroke="#0F172A" stroke-width="1.2"/>
+      <rect x="11" y="10.5" width="32" height="2.8" fill="#0F172A"/>
+      <!-- Ballot paper -->
+      <rect x="17" y="-2" width="18" height="14" rx="1" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.1"/>
+      <path d="M21,5 L24.5,8.5 L31,1.5" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round"/>
+      <!-- Southern Cross stars -->
+      <circle cx="11" cy="21" r="1.4" fill="#FFFFFF"/>
+      <circle cx="16" cy="17.5" r="1.3" fill="#FFFFFF"/>
+      <circle cx="16" cy="26" r="1.5" fill="#FFFFFF"/>
+      <circle cx="21" cy="21" r="1.3" fill="#FFFFFF"/>
+      <circle cx="19" cy="23.5" r="0.9" fill="#FFFFFF"/>
+      <text x="39" y="25.5" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="8.5" font-weight="700" fill="#FFFFFF">VIC</text>
+    </g>
+    ${cardHeaderOverlays(3, "OCEANIA")}
+  </svg>`;
+}
 
-    case 4: // Myanmar wedding — bright saffron/apricot twilight, timber pavilion, colorful bunting, jet
-      inner = `
-        <rect width="${W}" height="14" fill="#F59E0B"/>
-        <rect y="14" width="${W}" height="12" fill="#FDBA74"/>
-        <rect y="26" width="${W}" height="11" fill="#FEF3C7"/>
-        <path d="M0,29 L52,21 L118,26 L176,19 L244,26 L244,37 L0,37 Z" fill="#A16207"/>
-        <!-- Sunlit timber wedding pavilion -->
-        <polygon points="48,17 110,8 172,17" fill="#7C2D12"/>
-        <rect x="56" y="17" width="108" height="21" fill="#FDE68A" stroke="#78350F" stroke-width="1"/>
-        <g fill="#78350F">
-          <rect x="58" y="17" width="5" height="21"/>
-          <rect x="92" y="17" width="4" height="21"/>
-          <rect x="124" y="17" width="4" height="21"/>
-          <rect x="157" y="17" width="5" height="21"/>
-        </g>
-        <!-- Vivid festive bunting triangles & glowing lanterns -->
-        <path d="M58,19 Q110,27 162,19" fill="none" stroke="#78350F" stroke-width="0.9"/>
-        <polygon points="66,20 74,21 70,27" fill="#DC2626"/>
-        <polygon points="78,22 86,23 82,29" fill="#0D9488"/>
-        <polygon points="90,23 98,24 94,30" fill="#DB2777"/>
-        <polygon points="104,24 112,24 108,30" fill="#D97706"/>
-        <polygon points="118,24 126,23 122,29" fill="#DC2626"/>
-        <polygon points="132,22 140,21 136,28" fill="#0D9488"/>
-        <polygon points="146,21 154,20 150,27" fill="#DB2777"/>
-        <circle cx="76" cy="31" r="2.6" fill="#FACC15" stroke="#B45309" stroke-width="0.7"/>
-        <circle cx="110" cy="32" r="2.8" fill="#FACC15" stroke="#B45309" stroke-width="0.7"/>
-        <circle cx="144" cy="31" r="2.6" fill="#FACC15" stroke="#B45309" stroke-width="0.7"/>
-        <!-- Overhead military jet silhouette -->
-        <path d="M164,12 L181,10 L187,5 L190,10 L182,14 L177,17 L176,14 Z" fill="#1E293B"/>
-        <line x1="140" y1="15" x2="162" y2="12" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="3,2" opacity="0.8"/>
-      `;
-      break;
+function svgSceneMyanmar(): string {
+  // 326 x 38 — Brightened warm saffron twilight sky, sunlit timber wedding pavilion, vivid bunting, lanterns, jet overhead
+  return `<svg class="scene-svg" viewBox="0 0 326 38" width="326" height="38" xmlns="http://www.w3.org/2000/svg">
+    <rect width="326" height="15" fill="#F59E0B"/>
+    <rect x="0" y="15" width="326" height="12" fill="#FBBF24"/>
+    <rect x="0" y="27" width="326" height="11" fill="#92400E"/>
+    <!-- Shan hills -->
+    <path d="M0,29 Q54,18 110,26 T230,22 L326,28 L326,38 L0,38 Z" fill="#B45309"/>
+    <!-- Sunlit timber wedding pavilion -->
+    <g transform="translate(64, 11)">
+      <polygon points="0,10 68,1 136,10" fill="#7C2D12" stroke="#451A03" stroke-width="0.9"/>
+      <rect x="8" y="10" width="120" height="16" fill="#FEF3C7" stroke="#92400E" stroke-width="0.9"/>
+      <rect x="12" y="10" width="5" height="16" fill="#B45309"/>
+      <rect x="65" y="10" width="5" height="16" fill="#B45309"/>
+      <rect x="119" y="10" width="5" height="16" fill="#B45309"/>
+      <!-- Vivid festive bunting garlands -->
+      <path d="M14,12 Q40,18 66,12 Q93,18 121,12" fill="none" stroke="#7C2D12" stroke-width="0.8"/>
+      <polygon points="20,13 26,14 23,19" fill="#DC2626"/>
+      <polygon points="32,15 38,15 35,20" fill="#0D9488"/>
+      <polygon points="45,15 51,14 48,20" fill="#DB2777"/>
+      <polygon points="56,13 62,12 59,18" fill="#2563EB"/>
+      <polygon points="73,13 79,14 76,19" fill="#DC2626"/>
+      <polygon points="85,15 91,15 88,20" fill="#0D9488"/>
+      <polygon points="98,15 104,14 101,20" fill="#DB2777"/>
+      <polygon points="109,13 115,12 112,18" fill="#F59E0B"/>
+      <!-- Glowing yellow lanterns -->
+      <circle cx="38" cy="11" r="2.2" fill="#FEF08A" stroke="#D97706" stroke-width="0.6"/>
+      <circle cx="94" cy="11" r="2.2" fill="#FEF08A" stroke="#D97706" stroke-width="0.6"/>
+    </g>
+    <!-- Military jet silhouette approaching upper right -->
+    <g transform="translate(216, 4)" fill="#1E293B">
+      <polygon points="0,9 24,2 16,10 22,14 11,12 5,15"/>
+      <line x1="25" y1="6" x2="42" y2="3" stroke="#FEF3C7" stroke-width="1.2" stroke-dasharray="3,2"/>
+    </g>
+    ${cardHeaderOverlays(4, "SE ASIA")}
+  </svg>`;
+}
 
-    case 5: // Russia midnight radar + St. Basil onion domes + drones + intercept arcs
-      inner = `
-        <rect width="${W}" height="${H}" fill="#0F1B33"/>
-        <!-- Radar sweep rings -->
-        <circle cx="122" cy="36" r="28" fill="none" stroke="#16A34A" stroke-width="0.8" opacity="0.5"/>
-        <circle cx="122" cy="36" r="18" fill="none" stroke="#16A34A" stroke-width="0.8" opacity="0.65"/>
-        <circle cx="122" cy="36" r="9" fill="none" stroke="#22C55E" stroke-width="0.8" opacity="0.8"/>
-        <line x1="122" y1="36" x2="146" y2="14" stroke="#4ADE80" stroke-width="1.1" opacity="0.8"/>
-        <!-- St. Basil silhouettes left -->
-        <g fill="#1E3052">
-          <rect x="28" y="25" width="46" height="13"/>
-          <path d="M33,25 Q37,14 41,25 Z"/>
-          <path d="M44,25 Q50,9 56,25 Z"/>
-          <path d="M58,25 Q63,15 68,25 Z"/>
-          <line x1="50" y1="8" x2="50" y2="14" stroke="#FBBF24" stroke-width="1"/>
-        </g>
-        <!-- Intercept trajectories & flashes -->
-        <path d="M98,37 Q114,22 142,14" fill="none" stroke="#EF4444" stroke-width="1.3" stroke-dasharray="3,2"/>
-        <path d="M138,37 Q154,24 176,18" fill="none" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="3,2"/>
-        <circle cx="143" cy="14" r="3.5" fill="#FDE047"/>
-        <circle cx="176" cy="18" r="2.8" fill="#FB923C"/>
-        <!-- Drone delta silhouettes -->
-        <g fill="#E2E8F0">
-          <polygon points="88,13 96,15 90,18"/>
-          <polygon points="108,9 116,11 110,14"/>
-          <polygon points="154,23 162,25 156,28"/>
-        </g>
-      `;
-      break;
+function svgSceneRussia(): string {
+  // 326 x 38 — Night air-defense radar arcs + Moscow Kremlin skyline + drone streaks
+  return `<svg class="scene-svg" viewBox="0 0 326 38" width="326" height="38" xmlns="http://www.w3.org/2000/svg">
+    <rect width="326" height="38" fill="#0F1B2E"/>
+    <!-- Radar range rings on left-center -->
+    <g stroke="#38BDF8" fill="none" opacity="0.45">
+      <circle cx="110" cy="34" r="14" stroke-width="0.8"/>
+      <circle cx="110" cy="34" r="24" stroke-width="0.8"/>
+      <circle cx="110" cy="34" r="34" stroke-width="0.8"/>
+      <line x1="110" y1="34" x2="140" y2="10" stroke="#7DD3FC" stroke-width="1.2"/>
+    </g>
+    <!-- Drone tracks + intercept sparks -->
+    <line x1="38" y1="9" x2="84" y2="18" stroke="#EF4444" stroke-width="1.3" stroke-dasharray="3,2"/>
+    <circle cx="84" cy="18" r="2.4" fill="#FACC15"/>
+    <line x1="58" y1="24" x2="102" y2="14" stroke="#EF4444" stroke-width="1.3" stroke-dasharray="3,2"/>
+    <circle cx="102" cy="14" r="2.2" fill="#FDE047"/>
+    <line x1="158" y1="8" x2="196" y2="17" stroke="#EF4444" stroke-width="1.3" stroke-dasharray="3,2"/>
+    <circle cx="196" cy="17" r="2.5" fill="#FACC15"/>
+    <!-- Stylized Kremlin towers & domes silhouette on right -->
+    <g fill="#1E293B" stroke="#475569" stroke-width="0.7">
+      <rect x="206" y="22" width="66" height="16"/>
+      <polygon points="214,22 220,10 226,22"/>
+      <polygon points="248,22 254,8 260,22"/>
+      <circle cx="237" cy="19" r="5" fill="#334155"/>
+    </g>
+    <circle cx="220" cy="9" r="1.5" fill="#EF4444"/>
+    <circle cx="254" cy="7" r="1.5" fill="#EF4444"/>
+    ${cardHeaderOverlays(5, "E. EUR")}
+  </svg>`;
+}
 
-    case 6: // Saudi apricot desert sky + Kingdom Centre Riyadh + Patriot intercept
-      inner = `
-        <rect width="${W}" height="13" fill="#EA580C"/>
-        <rect y="13" width="${W}" height="12" fill="#FDBA74"/>
-        <rect y="25" width="${W}" height="12" fill="#FDE68A"/>
-        <!-- Desert dunes -->
-        <path d="M0,30 Q62,24 124,30 Q184,35 244,28 L244,37 L0,37 Z" fill="#C2813B"/>
-        <!-- Kingdom Centre iconic inverted-arch skyscraper -->
-        <g fill="#334155">
-          <path d="M120,6 L124,6 L126,14 Q130,21 134,14 L136,6 L140,6 L142,35 L118,35 Z"/>
-          <rect x="122" y="8" width="16" height="1.5" fill="#CBD5E1"/>
-          <rect x="98" y="20" width="14" height="15" fill="#475569"/>
-          <rect x="148" y="18" width="12" height="17" fill="#475569"/>
-          <rect x="165" y="23" width="11" height="12" fill="#64748B"/>
-        </g>
-        <!-- Incoming missile trail & intercept star burst -->
-        <path d="M32,12 Q62,15 92,16" fill="none" stroke="#991B1B" stroke-width="1.6" stroke-dasharray="4,2"/>
-        <path d="M114,34 L94,17" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
-        <polygon points="93,10 95,14 100,15 96,18 97,23 93,19 89,23 90,18 86,15 91,14" fill="#FEF08A" stroke="#DC2626" stroke-width="0.8"/>
-      `;
-      break;
+function svgSceneFalklands(): string {
+  // 326 x 38 — South Atlantic waters, Sea Lion offshore oil rig, ITLOS scales of justice, S. ATLANTIC display pill
+  return `<svg class="scene-svg" viewBox="0 0 326 38" width="326" height="38" xmlns="http://www.w3.org/2000/svg">
+    <rect width="326" height="22" fill="#BFD7EA"/>
+    <rect x="0" y="22" width="326" height="16" fill="#1D4E7A"/>
+    <!-- Wave highlights -->
+    <path d="M8,28 Q26,25 44,28 T80,28 T116,28 T152,28 T188,28 T224,28 T260,28 T296,28" fill="none" stroke="#7DD3FC" stroke-width="1.1" opacity="0.65"/>
+    <!-- Offshore Sea Lion oil platform -->
+    <g transform="translate(152, 5)">
+      <rect x="8" y="13" width="50" height="4.5" fill="#1E293B"/>
+      <line x1="15" y1="17.5" x2="15" y2="30" stroke="#0F172A" stroke-width="2.4"/>
+      <line x1="51" y1="17.5" x2="51" y2="30" stroke="#0F172A" stroke-width="2.4"/>
+      <line x1="15" y1="22" x2="51" y2="28" stroke="#334155" stroke-width="1.1"/>
+      <line x1="51" y1="22" x2="15" y2="28" stroke="#334155" stroke-width="1.1"/>
+      <!-- Derrick tower -->
+      <polygon points="28,13 33,1 38,13" fill="none" stroke="#0F172A" stroke-width="1.5"/>
+      <rect x="42" y="8" width="12" height="5" fill="#B91C1C"/>
+      <!-- Flare tip -->
+      <line x1="11" y1="13" x2="4" y2="5" stroke="#334155" stroke-width="1.2"/>
+      <circle cx="3" cy="4" r="2.2" fill="#F97316"/>
+    </g>
+    <!-- ITLOS Scales of Justice emblem on left -->
+    <g transform="translate(66, 6)" stroke="#1E3A5F" fill="none" stroke-width="1.4">
+      <line x1="20" y1="2" x2="20" y2="22"/>
+      <line x1="11" y1="22" x2="29" y2="22" stroke-width="2"/>
+      <line x1="6" y1="6" x2="34" y2="6"/>
+      <path d="M6,6 L2,14 L10,14 Z" fill="#FDE047" stroke-width="1"/>
+      <path d="M34,6 L30,14 L38,14 Z" fill="#FDE047" stroke-width="1"/>
+    </g>
+    ${cardHeaderOverlays(6, "S. ATLANTIC")}
+  </svg>`;
+}
 
-    case 7: // ITLOS Falklands — courthouse columns & gavel left + offshore oil platform on S. Atlantic waves right
-      inner = `
-        <rect width="${W}" height="${H}" fill="#D6E6F2"/>
-        <!-- Sea right half -->
-        <rect x="108" y="24" width="136" height="14" fill="#1E4E79"/>
-        <path d="M108,27 Q122,24 136,27 T164,27 T192,27 T220,27 T244,27" fill="none" stroke="#7DD3FC" stroke-width="1"/>
-        <!-- ITLOS Courthouse & Gavel left -->
-        <polygon points="24,12 58,5 92,12" fill="#CBD5E1" stroke="#475569" stroke-width="0.9"/>
-        <rect x="28" y="12" width="60" height="24" fill="#F8FAFC" stroke="#64748B" stroke-width="0.8"/>
-        <g fill="#94A3B8">
-          <rect x="33" y="13" width="5" height="22"/>
-          <rect x="46" y="13" width="5" height="22"/>
-          <rect x="59" y="13" width="5" height="22"/>
-          <rect x="72" y="13" width="5" height="22"/>
-        </g>
-        <!-- Court gavel -->
-        <g transform="translate(92,20) rotate(-32)">
-          <rect x="-2" y="-7" width="11" height="5" rx="1" fill="#78350F"/>
-          <rect x="2" y="-2" width="2.5" height="15" fill="#92400E"/>
-        </g>
-        <!-- Offshore Sea Lion Oil Rig -->
-        <g fill="#1E293B">
-          <rect x="140" y="18" width="44" height="5" fill="#334155"/>
-          <rect x="145" y="23" width="4" height="14"/>
-          <rect x="175" y="23" width="4" height="14"/>
-          <polygon points="156,18 162,6 168,18" fill="none" stroke="#1E293B" stroke-width="1.5"/>
-          <line x1="158" y1="13" x2="166" y2="13" stroke="#1E293B" stroke-width="1"/>
-          <rect x="170" y="13" width="11" height="5" fill="#DC2626"/>
-        </g>
-      `;
-      break;
-
-    case 8: // L.A. M5.0 quake — golden coastal palm pier left + crisp seismograph trace right
-      inner = `
-        <rect width="${W}" height="14" fill="#F59E0B"/>
-        <rect y="14" width="${W}" height="14" fill="#FCD34D"/>
-        <rect y="28" width="${W}" height="9" fill="#FDE68A"/>
-        <rect x="0" y="27" width="132" height="10" fill="#1D4E89"/>
-        <!-- Pier & Palms -->
-        <rect x="20" y="26" width="84" height="3" fill="#334155"/>
-        <g stroke="#1E293B" stroke-width="1.6">
-          <line x1="30" y1="29" x2="30" y2="38"/>
-          <line x1="52" y1="29" x2="52" y2="38"/>
-          <line x1="74" y1="29" x2="74" y2="38"/>
-          <line x1="94" y1="29" x2="94" y2="38"/>
-        </g>
-        <!-- Palm tree silhouette -->
-        <path d="M108,38 Q112,24 114,13" fill="none" stroke="#1E293B" stroke-width="2.2"/>
-        <path d="M114,13 Q104,10 99,16 M114,13 Q108,7 104,8 M114,13 Q123,8 128,14 M114,13 Q121,14 125,20" fill="none" stroke="#1E293B" stroke-width="1.5"/>
-        <!-- Seismograph paper strip -->
-        <rect x="132" y="12" width="104" height="22" rx="1.5" fill="#FFFDF8" stroke="#475569" stroke-width="1"/>
-        <line x1="134" y1="23" x2="234" y2="23" stroke="#CBD5E1" stroke-width="0.7"/>
-        <polyline points="135,23 150,23 154,21 157,25 161,19 165,28 169,14 173,32 177,15 181,30 185,18 189,26 194,21 199,24 206,23 233,23" fill="none" stroke="#B91C1C" stroke-width="1.6"/>
-      `;
-      break;
-
-    case 9: // Tbilisi — COMPLETE UNCLIPPED 5-cross Georgian flag + EU 12-star flag + varied crowd
-      inner = `
-        <rect width="${W}" height="${H}" fill="#DCE8F5"/>
-        <!-- Georgian 5-Cross Flag (100% unclipped inside frame: x=38..102, y=3..33 -> 64x30) -->
-        <rect x="38" y="3" width="64" height="30" fill="#FFFFFF" stroke="#64748B" stroke-width="0.9"/>
-        <!-- Central St. George Cross -->
-        <rect x="66" y="3" width="8" height="30" fill="#DC2626"/>
-        <rect x="38" y="14.5" width="64" height="7" fill="#DC2626"/>
-        <!-- Four Bolnisi Crosslets cleanly centered inside each quadrant -->
-        <g fill="#DC2626">
-          <!-- Top-left (cx=52, cy=8.75) -->
-          <rect x="50.7" y="5.5" width="2.6" height="6.5"/><rect x="48.5" y="7.5" width="7" height="2.4"/>
-          <!-- Top-right (cx=88, cy=8.75) -->
-          <rect x="86.7" y="5.5" width="2.6" height="6.5"/><rect x="84.5" y="7.5" width="7" height="2.4"/>
-          <!-- Bottom-left (cx=52, cy=27.25) -->
-          <rect x="50.7" y="24" width="2.6" height="6.5"/><rect x="48.5" y="26" width="7" height="2.4"/>
-          <!-- Bottom-right (cx=88, cy=27.25) -->
-          <rect x="86.7" y="24" width="2.6" height="6.5"/><rect x="84.5" y="26" width="7" height="2.4"/>
-        </g>
-        <!-- EU 12-star Flag (x=114..168, y=4..32) -->
-        <rect x="114" y="4" width="54" height="28" fill="#1E40AF" stroke="#1E3A8A" stroke-width="0.9"/>
-        <g fill="#FACC15">
-          <circle cx="141" cy="9.5" r="1.2"/><circle cx="145.3" cy="10.7" r="1.2"/><circle cx="148.4" cy="13.8" r="1.2"/>
-          <circle cx="149.5" cy="18" r="1.2"/><circle cx="148.4" cy="22.2" r="1.2"/><circle cx="145.3" cy="25.3" r="1.2"/>
-          <circle cx="141" cy="26.5" r="1.2"/><circle cx="136.7" cy="25.3" r="1.2"/><circle cx="133.6" cy="22.2" r="1.2"/>
-          <circle cx="132.5" cy="18" r="1.2"/><circle cx="133.6" cy="13.8" r="1.2"/><circle cx="136.7" cy="10.7" r="1.2"/>
-        </g>
-        <!-- Varied foreground protest crowd along bottom edge -->
-        <g fill="#1E293B">
-          <circle cx="178" cy="28" r="3"/><path d="M172,38 Q178,31 184,38 Z"/>
-          <circle cx="190" cy="26" r="3.2"/><path d="M183,38 Q190,29 197,38 Z"/>
-          <circle cx="202" cy="29" r="2.8"/><path d="M196,38 Q202,32 208,38 Z"/>
-          <circle cx="215" cy="27" r="3.1"/><path d="M208,38 Q215,30 222,38 Z"/>
-        </g>
-      `;
-      break;
-
-    case 10: // Crete migrants — cliffs left + dinghy with 6 orange-vest passengers + Coast Guard cutter + round lifebuoy
-      inner = `
-        <rect width="${W}" height="${H}" fill="#BAE6FD"/>
-        <!-- Sea -->
-        <rect x="0" y="21" width="${W}" height="17" fill="#0369A1"/>
-        <path d="M0,26 Q18,23 36,26 T72,26 T108,26 T144,26 T180,26 T216,26 T244,26" fill="none" stroke="#7DD3FC" stroke-width="0.9"/>
-        <!-- Crete rocky headland left -->
-        <path d="M0,22 L28,15 L44,22 Z" fill="#B48A60"/>
-        <!-- Inflatable dinghy with 6 clearly visible passengers in bright rescue-orange life vests -->
-        <g>
-          <!-- 6 heads & orange vests -->
-          <circle cx="57" cy="18.5" r="2.1" fill="#334155"/><rect x="54.5" y="20.5" width="5" height="5" rx="1" fill="#F97316"/>
-          <circle cx="65" cy="17.8" r="2.1" fill="#1E293B"/><rect x="62.5" y="19.8" width="5" height="5.5" rx="1" fill="#EA580C"/>
-          <circle cx="73" cy="18.2" r="2.1" fill="#334155"/><rect x="70.5" y="20.2" width="5" height="5" rx="1" fill="#F97316"/>
-          <!-- Waving passenger #4 -->
-          <line x1="81" y1="21" x2="84" y2="14" stroke="#F97316" stroke-width="1.6"/>
-          <circle cx="81" cy="17.6" r="2.1" fill="#1E293B"/><rect x="78.5" y="19.8" width="5" height="5.5" rx="1" fill="#EA580C"/>
-          <circle cx="89" cy="18.3" r="2.1" fill="#334155"/><rect x="86.5" y="20.3" width="5" height="5" rx="1" fill="#F97316"/>
-          <circle cx="97" cy="18.8" r="2.1" fill="#1E293B"/><rect x="94.5" y="20.8" width="5" height="4.8" rx="1" fill="#EA580C"/>
-          <!-- Inflatable dark grey boat tube -->
-          <rect x="49" y="24.5" width="56" height="6.5" rx="3.2" fill="#1E293B" stroke="#475569" stroke-width="1"/>
-        </g>
-        <!-- Greek Coast Guard Rescue Cutter -->
-        <g>
-          <polygon points="122,26 168,26 163,32 126,32" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="0.9"/>
-          <line x1="134" y1="26" x2="138" y2="32" stroke="#2563EB" stroke-width="2.2"/>
-          <line x1="140" y1="26" x2="144" y2="32" stroke="#DC2626" stroke-width="1.6"/>
-          <rect x="136" y="19" width="20" height="7" fill="#F8FAFC" stroke="#475569" stroke-width="0.8"/>
-          <rect x="140" y="21" width="5" height="3" fill="#0EA5E9"/>
-          <rect x="147" y="21" width="5" height="3" fill="#0EA5E9"/>
-        </g>
-        <!-- True Round Rescue Lifebuoy (exact 1:1 circle!) -->
-        <g>
-          <circle cx="188" cy="24" r="9" fill="#FFFFFF" stroke="#DC2626" stroke-width="3.6"/>
-          <circle cx="188" cy="24" r="5.5" fill="#0369A1"/>
-          <line x1="188" y1="13" x2="188" y2="17" stroke="#FFFFFF" stroke-width="2.4"/>
-          <line x1="188" y1="31" x2="188" y2="35" stroke="#FFFFFF" stroke-width="2.4"/>
-          <line x1="177" y1="24" x2="181" y2="24" stroke="#FFFFFF" stroke-width="2.4"/>
-          <line x1="195" y1="24" x2="199" y2="24" stroke="#FFFFFF" stroke-width="2.4"/>
-        </g>
-      `;
-      break;
-
-    case 11: // Palmeiras Libertadores — stadium night pitch + golden trophy + football
-      inner = `
-        <rect width="${W}" height="${H}" fill="#0B2E22"/>
-        <!-- Stadium floodlight glow -->
-        <ellipse cx="52" cy="8" rx="22" ry="8" fill="#FEF08A" opacity="0.22"/>
-        <ellipse cx="192" cy="8" rx="22" ry="8" fill="#FEF08A" opacity="0.22"/>
-        <!-- Pitch -->
-        <rect x="0" y="26" width="${W}" height="12" fill="#15803D"/>
-        <line x1="0" y1="26" x2="${W}" y2="26" stroke="#86EFAC" stroke-width="0.9"/>
-        <!-- Green & white banners -->
-        <rect x="28" y="18" width="58" height="8" fill="#166534"/>
-        <rect x="28" y="21" width="58" height="2" fill="#FFFFFF"/>
-        <rect x="158" y="18" width="58" height="8" fill="#166534"/>
-        <rect x="158" y="21" width="58" height="2" fill="#FFFFFF"/>
-        <!-- Copa Libertadores Trophy (centered) -->
-        <g>
-          <rect x="111" y="27" width="22" height="9" fill="#78350F" stroke="#F59E0B" stroke-width="0.8"/>
-          <rect x="115" y="22" width="14" height="5" fill="#D97706"/>
-          <circle cx="122" cy="14" r="8" fill="#FACC15" stroke="#B45309" stroke-width="1"/>
-          <path d="M114,12 Q108,14 113,18" fill="none" stroke="#F59E0B" stroke-width="1.6"/>
-          <path d="M130,12 Q136,14 131,18" fill="none" stroke="#F59E0B" stroke-width="1.6"/>
-          <circle cx="122" cy="5.5" r="2.2" fill="#FDE047"/>
-        </g>
-        <!-- Crisp football -->
-        <circle cx="148" cy="31" r="4.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="0.9"/>
-        <circle cx="148" cy="31" r="1.6" fill="#1E293B"/>
-      `;
-      break;
-
-    case 12: // South Africa state funeral — unobstructed 6-color SA flag at half-mast + Eastern Cape hills + wreath
-      inner = `
-        <rect width="${W}" height="${H}" fill="#DCE5EE"/>
-        <!-- Eastern Cape rolling green hills -->
-        <path d="M0,31 Q62,23 130,30 Q190,35 244,27 L244,38 L0,38 Z" fill="#4D7C5D"/>
-        <!-- Silver Flagpole (flag flown cleanly at half-mast) -->
-        <rect x="86" y="4" width="2.4" height="34" fill="#475569"/>
-        <circle cx="87.2" cy="4" r="2" fill="#94A3B8"/>
-        <!-- Complete 6-color South African Flag at half-mast (x=88.5..138.5, y=12..34 -> 50x22) -->
-        <g transform="translate(88.5,12)">
-          <!-- Red top, Blue bottom -->
-          <rect x="0" y="0" width="50" height="11" fill="#DE3831"/>
-          <rect x="0" y="11" width="50" height="11" fill="#002395"/>
-          <!-- White fimbriation Y -->
-          <polygon points="0,0 8,0 23,8.5 50,8.5 50,13.5 23,13.5 8,22 0,22" fill="#FFFFFF"/>
-          <!-- Green Y-pall -->
-          <polygon points="0,0 5.5,0 22,9.3 50,9.3 50,12.7 22,12.7 5.5,22 0,22" fill="#007A4D"/>
-          <!-- Gold fimbriation triangle -->
-          <polygon points="0,2.8 14.5,11 0,19.2" fill="#FFB612"/>
-          <!-- Black hoist triangle -->
-          <polygon points="0,5.2 10.2,11 0,16.8" fill="#000000"/>
-          <rect x="0" y="0" width="50" height="22" fill="none" stroke="#334155" stroke-width="0.5"/>
-        </g>
-        <!-- Solemn white/gold funeral wreath right -->
-        <circle cx="164" cy="28" r="6.5" fill="none" stroke="#166534" stroke-width="2.6"/>
-        <circle cx="164" cy="22" r="1.6" fill="#FFFFFF"/>
-        <circle cx="169" cy="25" r="1.5" fill="#FACC15"/>
-        <circle cx="159" cy="25" r="1.5" fill="#FACC15"/>
-        <circle cx="164" cy="34" r="1.6" fill="#FFFFFF"/>
-      `;
-      break;
-
-    case 13: // Macy's 100th — FIX #2: TRUE CIRCULAR RED "100" BALLOON (r=15.5 -> 31x31 exact 1.000 round!)
-      inner = `
-        <rect width="${W}" height="${H}" fill="#B9D9F4"/>
-        <!-- Art Deco NYC skyline left & right -->
-        <g fill="#5B728A">
-          <rect x="30" y="19" width="14" height="19"/>
-          <rect x="47" y="13" width="14" height="25"/>
-          <polygon points="50,13 54,5 58,13"/>
-          <rect x="64" y="22" width="13" height="16"/>
-          <rect x="166" y="21" width="15" height="17"/>
-          <rect x="184" y="14" width="14" height="24"/>
-          <rect x="188" y="9" width="6" height="5"/>
-          <rect x="201" y="22" width="13" height="16"/>
-        </g>
-        <!-- Colorful confetti -->
-        <rect x="85" y="11" width="5" height="2.4" transform="rotate(18 85 11)" fill="#F59E0B"/>
-        <circle cx="93" cy="20" r="2.1" fill="#EC4899"/>
-        <rect x="96" y="27" width="5" height="2.3" transform="rotate(-16 96 27)" fill="#10B981"/>
-        <circle cx="150" cy="21" r="2.1" fill="#F59E0B"/>
-        <rect x="152" y="12" width="5" height="2.4" transform="rotate(-22 152 12)" fill="#EF4444"/>
-        <rect x="157" y="27" width="5" height="2.3" transform="rotate(20 157 27)" fill="#2563EB"/>
-        <!-- Tether strings -->
-        <line x1="112" y1="30" x2="105" y2="37" stroke="#92400E" stroke-width="1.3"/>
-        <line x1="132" y1="30" x2="139" y2="37" stroke="#92400E" stroke-width="1.3"/>
-        <!-- Tiny balloon knot -->
-        <polygon points="120,31.8 124,31.8 122,35" fill="#991B1B"/>
-        <!-- TRUE CIRCLE Macy's 100 Balloon: exact circle cx=122, cy=17.2, r=14.4 (width == height == 30px!) -->
-        <circle cx="122" cy="17.2" r="14.4" fill="#DC2626" stroke="#991B1B" stroke-width="1"/>
-        <!-- Subtle specular highlight -->
-        <ellipse cx="115.5" cy="11" rx="3.8" ry="2.0" transform="rotate(-28 115.5 11)" fill="#FCA5A5" opacity="0.65"/>
-        <text x="122" y="21.5" text-anchor="middle" font-family="Noto Sans Local, sans-serif" font-size="12.0" font-weight="700" fill="#FFFFFF" letter-spacing="-0.3">100</text>
-      `;
-      break;
+function svgSceneTbilisi(): string {
+  // 326 x 38 — Complete UNCLIPPED 5-cross Georgian flag + 12-star EU flag + varied crowd silhouettes
+  const euStars: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI * 2) / 12;
+    const sx = (206 + Math.cos(a) * 8.2).toFixed(1);
+    const sy = (15.5 + Math.sin(a) * 8.2).toFixed(1);
+    euStars.push(`<circle cx="${sx}" cy="${sy}" r="1.2" fill="#FACC15"/>`);
   }
+  // Helper for Bolnisi mini-cross inside each quadrant of Georgia flag
+  const miniCross = (cx: number, cy: number) =>
+    `<rect x="${cx - 1.2}" y="${cy - 3.6}" width="2.4" height="7.2" fill="#D91E2A"/>` +
+    `<rect x="${cx - 3.6}" y="${cy - 1.2}" width="7.2" height="2.4" fill="#D91E2A"/>`;
 
-  const displayRegion = story.displayRegion ?? story.region;
-  const pillW = Math.max(40, Math.round(displayRegion.length * 5.2 + 11));
-  const pillX = W - pillW - 4;
-
-  return `<svg class="card-art-svg" data-story="${story.id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
-    ${inner}
-    <circle cx="12" cy="12" r="7.8" fill="#A61D1C" stroke="#FFFDF8" stroke-width="1.2"/>
-    <text x="12" y="15.2" text-anchor="middle" font-family="Noto Sans Local, sans-serif" font-size="9.4" font-weight="700" fill="#FFFFFF">${story.id}</text>
-    <rect x="${pillX}" y="4" width="${pillW}" height="12.5" rx="2" fill="#18273C"/>
-    <text x="${pillX + pillW / 2}" y="12.8" text-anchor="middle" font-family="Noto Sans Local, sans-serif" font-size="7.4" font-weight="700" fill="#F8FAFC" letter-spacing="0.3">${esc(displayRegion)}</text>
+  return `<svg class="scene-svg" viewBox="0 0 326 38" width="326" height="38" xmlns="http://www.w3.org/2000/svg">
+    <rect width="326" height="26" fill="#DCE6F2"/>
+    <rect x="0" y="26" width="326" height="12" fill="#B8C7D9"/>
+    <!-- COMPLETE UNCLIPPED 5-cross Georgian flag (x=76..140, y=3..28 — well clear of all edges & overlays!) -->
+    <g>
+      <rect x="76" y="3" width="64" height="25" fill="#FFFFFF" stroke="#475569" stroke-width="0.9"/>
+      <!-- Main St. George cross -->
+      <rect x="104.5" y="3" width="7" height="25" fill="#D91E2A"/>
+      <rect x="76" y="12.5" width="64" height="6" fill="#D91E2A"/>
+      <!-- 4 Bolnisi quadrant crosses (all 5 crosses complete and unclipped!) -->
+      ${miniCross(90, 7.8)}
+      ${miniCross(126, 7.8)}
+      ${miniCross(90, 23.2)}
+      ${miniCross(126, 23.2)}
+    </g>
+    <!-- EU 12-star flag (x=174..238, y=3..28) -->
+    <g>
+      <rect x="174" y="3" width="64" height="25" fill="#003399" stroke="#1E3A5F" stroke-width="0.9"/>
+      ${euStars.join("")}
+    </g>
+    <!-- Varied crowd foreground silhouettes along bottom -->
+    <g fill="#1E293B">
+      <circle cx="48" cy="31" r="2.8"/><path d="M43,38 Q48,33 53,38 Z"/>
+      <circle cx="62" cy="30" r="3.0"/><path d="M56,38 Q62,32 68,38 Z"/>
+      <circle cx="80" cy="31.5" r="2.6"/><path d="M75,38 Q80,33.5 85,38 Z"/>
+      <circle cx="96" cy="30.5" r="2.9"/><path d="M91,38 Q96,32.5 101,38 Z"/>
+      <circle cx="114" cy="31" r="2.7"/><path d="M109,38 Q114,33 119,38 Z"/>
+      <circle cx="132" cy="29.8" r="3.1"/><path d="M126,38 Q132,32 138,38 Z"/>
+      <circle cx="152" cy="31" r="2.8"/><path d="M147,38 Q152,33 157,38 Z"/>
+      <circle cx="170" cy="30.2" r="2.9"/><path d="M164,38 Q170,32.5 176,38 Z"/>
+      <circle cx="188" cy="31.2" r="2.6"/><path d="M183,38 Q188,33.5 193,38 Z"/>
+      <circle cx="206" cy="30" r="3.0"/><path d="M200,38 Q206,32 212,38 Z"/>
+      <circle cx="224" cy="31" r="2.8"/><path d="M219,38 Q224,33 229,38 Z"/>
+      <circle cx="242" cy="30.5" r="2.9"/><path d="M236,38 Q242,32.5 248,38 Z"/>
+      <circle cx="260" cy="31.5" r="2.6"/><path d="M255,38 Q260,33.5 265,38 Z"/>
+    </g>
+    ${cardHeaderOverlays(7, "E. EUR")}
   </svg>`;
 }
 
-function renderWorldMapSvg(): string {
-  // Simplified accurate continent polygons projected via shared projectLatLon()
-  const continents: Array<Array<[number, number]>> = [
+function svgSceneCrete(): string {
+  // 326 x 38 — Inflatable dinghy with 6 orange-vested passengers + Greek Coast Guard rescue cutter + round 20x20 lifebuoy
+  return `<svg class="scene-svg" viewBox="0 0 326 38" width="326" height="38" xmlns="http://www.w3.org/2000/svg">
+    <rect width="326" height="19" fill="#C7E2F4"/>
+    <rect x="0" y="19" width="326" height="19" fill="#1D5B8C"/>
+    <!-- Sea swell -->
+    <path d="M0,25 Q24,22 48,25 T96,25 T144,25 T192,25 T240,25 T288,25 T326,25" fill="none" stroke="#60A5FA" stroke-width="1.1" opacity="0.65"/>
+    <!-- Inflatable dinghy with 6 visible orange-vested passengers (one waving) -->
+    <g transform="translate(52, 14)">
+      <!-- 6 passengers in rescue-orange life vests -->
+      <circle cx="12" cy="7" r="2.4" fill="#1E293B"/><rect x="9.5" y="9.5" width="5" height="5.5" rx="1" fill="#F97316"/>
+      <circle cx="23" cy="6.5" r="2.4" fill="#1E293B"/><rect x="20.5" y="9" width="5" height="6" rx="1" fill="#F97316"/>
+      <!-- Waving figure #3 -->
+      <line x1="36" y1="10" x2="40" y2="3" stroke="#1E293B" stroke-width="1.4"/>
+      <circle cx="34" cy="6" r="2.4" fill="#1E293B"/><rect x="31.5" y="8.5" width="5" height="6.5" rx="1" fill="#F97316"/>
+      <circle cx="45" cy="6.8" r="2.4" fill="#1E293B"/><rect x="42.5" y="9.2" width="5" height="5.8" rx="1" fill="#F97316"/>
+      <circle cx="56" cy="6.5" r="2.4" fill="#1E293B"/><rect x="53.5" y="9" width="5" height="6" rx="1" fill="#F97316"/>
+      <circle cx="67" cy="7" r="2.4" fill="#1E293B"/><rect x="64.5" y="9.5" width="5" height="5.5" rx="1" fill="#F97316"/>
+      <!-- Dark grey rubber hull -->
+      <rect x="2" y="13.5" width="76" height="7" rx="3.5" fill="#334155" stroke="#0F172A" stroke-width="1"/>
+    </g>
+    <!-- Greek Coast Guard rescue cutter -->
+    <g transform="translate(154, 9)">
+      <rect x="14" y="5" width="26" height="9" fill="#FFFFFF" stroke="#1E293B" stroke-width="0.9"/>
+      <rect x="18" y="7" width="16" height="3.5" fill="#0EA5E9"/>
+      <polygon points="4,14 66,14 58,23 10,23" fill="#FFFFFF" stroke="#1E293B" stroke-width="1"/>
+      <line x1="16" y1="14" x2="22" y2="23" stroke="#1D4ED8" stroke-width="2.6"/>
+      <line x1="23" y1="14" x2="29" y2="23" stroke="#DC2626" stroke-width="2.6"/>
+    </g>
+    <!-- True circular 20x20 rescue lifebuoy (r=10 -> 20x20 px, ratio 1.000) -->
+    <g transform="translate(248, 22)">
+      <circle cx="0" cy="0" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="0.8"/>
+      <path d="M-9.5,-3 L-3,-9.5 L3,-9.5 L9.5,-3 L9.5,3 L3,9.5 L-3,9.5 L-9.5,3 Z" fill="none"/>
+      <rect x="-10" y="-2.6" width="5" height="5.2" fill="#EA580C"/>
+      <rect x="5" y="-2.6" width="5" height="5.2" fill="#EA580C"/>
+      <rect x="-2.6" y="-10" width="5.2" height="5" fill="#EA580C"/>
+      <rect x="-2.6" y="5" width="5.2" height="5" fill="#EA580C"/>
+      <circle cx="0" cy="0" r="4.8" fill="#1D5B8C" stroke="#0F172A" stroke-width="0.8"/>
+    </g>
+    ${cardHeaderOverlays(8, "W. EUR")}
+  </svg>`;
+}
+
+function svgSceneSouthAfrica(): string {
+  // 326 x 38 — Unobstructed 6-color South African flag at half-mast over Eastern Cape hills
+  return `<svg class="scene-svg" viewBox="0 0 326 38" width="326" height="38" xmlns="http://www.w3.org/2000/svg">
+    <rect width="326" height="25" fill="#D6E4EE"/>
+    <path d="M0,31 Q68,20 144,27 T280,22 L326,27 L326,38 L0,38 Z" fill="#5A7A59"/>
+    <rect x="0" y="33" width="326" height="5" fill="#3B533B"/>
+    <!-- Half-mast flagpole -->
+    <line x1="126" y1="3" x2="126" y2="35" stroke="#1E293B" stroke-width="2"/>
+    <circle cx="126" cy="3" r="1.8" fill="#D97706"/>
+    <!-- 6-color South African flag flying cleanly at half-mast (x=127..181, y=10..32) -->
+    <g transform="translate(127, 10)">
+      <rect x="0" y="0" width="54" height="22" fill="#FFFFFF" stroke="#1E293B" stroke-width="0.7"/>
+      <!-- Red top, Blue bottom -->
+      <rect x="12" y="0" width="42" height="7.5" fill="#DE3831"/>
+      <rect x="12" y="14.5" width="42" height="7.5" fill="#002395"/>
+      <!-- Green Y-band with white fimbriation -->
+      <polygon points="0,0 7,0 22,8.5 54,8.5 54,13.5 22,13.5 7,22 0,22 0,18 14,11 0,4" fill="#007A4D"/>
+      <!-- Gold inner chevron + Black hoist triangle -->
+      <polygon points="0,2.5 14.5,11 0,19.5" fill="#FFB612"/>
+      <polygon points="0,4.8 10.8,11 0,17.2" fill="#000000"/>
+    </g>
+    <!-- State funeral floral wreath / dais on right -->
+    <g transform="translate(216, 20)">
+      <rect x="0" y="9" width="46" height="7" fill="#334155"/>
+      <circle cx="23" cy="8" r="5.5" fill="none" stroke="#15803D" stroke-width="2.2"/>
+      <circle cx="23" cy="3.5" r="1.5" fill="#FACC15"/>
+      <circle cx="27" cy="8" r="1.4" fill="#FFFFFF"/>
+      <circle cx="19" cy="8" r="1.4" fill="#FFFFFF"/>
+    </g>
+    ${cardHeaderOverlays(9, "S.S. AFR")}
+  </svg>`;
+}
+
+function svgSceneMacys(): string {
+  // 326 x 38 — Crisp NYC sky, Midtown skyscrapers, TRUE CIRCULAR 28x28 red "100" balloon (r=14, ratio 1.000), confetti
+  return `<svg class="scene-svg" viewBox="0 0 326 38" width="326" height="38" xmlns="http://www.w3.org/2000/svg">
+    <rect width="326" height="33" fill="#B9D9F2"/>
+    <!-- Midtown Manhattan skyline -->
+    <rect x="30" y="13" width="16" height="20" fill="#64748B"/>
+    <rect x="50" y="7" width="18" height="26" fill="#475569"/>
+    <rect x="72" y="15" width="14" height="18" fill="#64748B"/>
+    <rect x="92" y="10" width="16" height="23" fill="#52657A"/>
+    <rect x="206" y="12" width="16" height="21" fill="#64748B"/>
+    <rect x="226" y="6" width="18" height="27" fill="#475569"/>
+    <rect x="248" y="14" width="15" height="19" fill="#64748B"/>
+    <!-- Confetti dots -->
+    <circle cx="118" cy="10" r="1.6" fill="#F59E0B"/>
+    <circle cx="127" cy="24" r="1.5" fill="#10B981"/>
+    <circle cx="194" cy="11" r="1.6" fill="#2563EB"/>
+    <circle cx="186" cy="23" r="1.5" fill="#F59E0B"/>
+    <!-- Secondary yellow star balloon on left -->
+    <circle cx="116" cy="18" r="6.5" fill="#FACC15" stroke="#B45309" stroke-width="0.9"/>
+    <line x1="116" y1="24.5" x2="112" y2="33" stroke="#475569" stroke-width="0.9"/>
+    <!-- TRUE CIRCULAR 28x28 RED "100" BALLOON (cx=160, cy=17, r=14 -> 28x28 px, ratio 1.000) -->
+    <line x1="154" y1="30" x2="147" y2="35" stroke="#334155" stroke-width="1"/>
+    <line x1="166" y1="30" x2="173" y2="35" stroke="#334155" stroke-width="1"/>
+    <circle cx="160" cy="17" r="14" fill="#DC2626"/>
+    <text x="160" y="21.2" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">100</text>
+    <!-- Parade avenue -->
+    <rect x="0" y="33" width="326" height="5" fill="#1E293B"/>
+    ${cardHeaderOverlays(10, "N. AMER")}
+  </svg>`;
+}
+
+// ============================================================================
+// VERIFIED SATURDAY 28 NOVEMBER 2026 DATASET — 34 STORIES (1 HERO + 9 GRID + 24 DIGEST)
+// ============================================================================
+
+const HERO_STORY = {
+  num: 1,
+  region: "E. ASIA" as RegionId,
+  beat: "Politics" as BeatId,
+  badge: "CONFIRMED" as BadgeTier,
+  lat: 25.03,
+  lon: 121.56,
+  pinCity: "Taipei",
+  badgeDx: 12,
+  badgeDy: 2,
+  headlineLine1: "KMT keeps Taipei",
+  headlineLine2: "as Taiwan votes",
+  source: "Focus Taiwan/CNA · AP",
+  utcLabel: "08:00 UTC (polls close)",
+};
+
+const GRID_CARDS: GridCardItem[] = [
+  {
+    num: 2,
+    region: "S. ASIA",
+    beat: "Disaster",
+    badge: "CONFIRMED",
+    headline: "Afghan school blast kills 10",
+    body: "Officials say explosives depot blew beside Asadabad school; mostly kids hit.",
+    statLead: "10 dead, 110 hurt:",
+    statDetail: "Classrooms fell; officials blame depot neglect & open probe.",
+    timeStamp: "~05:30 UTC",
+    timeIsUtc: true,
+    source: "AP · SCMP",
+    lat: 34.87,
+    lon: 71.15,
+    pinCity: "Kunar",
+    badgeDx: 8,
+    badgeDy: -11,
+    svg: svgSceneKunar(),
+  },
+  {
+    num: 3,
+    region: "OCEANIA",
+    beat: "Politics",
+    badge: "CONFIRMED",
+    headline: "Victoria Liberals end Labor rule",
+    body: "Coalition wins landslide; Jess Wilson set to lead as first elected woman premier.",
+    statLead: "12-year Labor end:",
+    statDetail: "Deputy Premier Ben Carroll loses Niddrie in state swing.",
+    timeStamp: "09:30 UTC",
+    timeIsUtc: true,
+    source: "The Guardian · ABC",
+    lat: -37.81,
+    lon: 144.96,
+    pinCity: "Melbourne",
+    badgeDx: 6,
+    badgeDy: 2,
+    svg: svgSceneVictoria(),
+  },
+  {
+    num: 4,
+    region: "SE ASIA",
+    beat: "Conflict",
+    badge: "REPORTED",
+    headline: "Myanmar wedding strike kills ~20",
+    body: "Group says airstrike hits displaced families' wedding at Moe Bye; 40+ hurt.",
+    statLead: "40+ wounded:",
+    statDetail: "Witnesses say displaced civilians & kids hit in southern Shan.",
+    timeStamp: "SAT 28 NOV",
+    timeIsUtc: false,
+    source: "The Guardian",
+    lat: 19.74,
+    lon: 97.02,
+    pinCity: "Moe Bye",
+    badgeDx: -4,
+    badgeDy: 13,
+    svg: svgSceneMyanmar(),
+  },
+  {
+    num: 5,
+    region: "E. EUR",
+    beat: "Conflict",
+    badge: "CLAIM",
+    headline: "Russia claims 1,246 drones downed",
+    body: "123 near Moscow; Moscow calls it a record. Strikes also hit Ukraine.",
+    statLead: "1,246 drones:",
+    statDetail: "Kyiv has not confirmed count; reports hits on Russian oil sites.",
+    timeStamp: "SAT 28 NOV",
+    timeIsUtc: false,
+    source: "CBS News",
+    lat: 55.75,
+    lon: 37.62,
+    pinCity: "Moscow",
+    badgeDx: -14,
+    badgeDy: -4,
+    svg: svgSceneRussia(),
+  },
+  {
+    num: 6,
+    region: "LATAM",
+    displayRegion: "S. ATLANTIC",
+    beat: "Economy",
+    badge: "OFFICIAL",
+    headline: "ITLOS rejects Falklands oil halt",
+    body: "Sea tribunal rejects Argentina bid to halt UK Sea Lion offshore oil project.",
+    statLead: "18-3 ruling:",
+    statDetail: "Cites UNCLOS sovereignty limit; Sea Lion drilling proceeds.",
+    timeStamp: "SAT 28 NOV",
+    timeIsUtc: false,
+    source: "ITLOS",
+    lat: -51.79,
+    lon: -59.0,
+    pinCity: "Falklands",
+    badgeDx: 12,
+    badgeDy: -8,
+    svg: svgSceneFalklands(),
+  },
+  {
+    num: 7,
+    region: "E. EUR",
+    beat: "Diplomacy",
+    badge: "CONFIRMED",
+    headline: "Tens of thousands rally in Tbilisi",
+    body: "Pro-EU march marks 2 yrs since Georgia shelved EU accession talks.",
+    statLead: "3 march columns:",
+    statDetail: "Opposition faces court ban bid; Zourabichvili backed rally.",
+    timeStamp: "SAT 28 NOV",
+    timeIsUtc: false,
+    source: "AFP · Arab News",
+    lat: 41.72,
+    lon: 44.79,
+    pinCity: "Tbilisi",
+    badgeDx: 10,
+    badgeDy: 4,
+    svg: svgSceneTbilisi(),
+  },
+  {
+    num: 8,
+    region: "W. EUR",
+    beat: "Disaster",
+    badge: "CONFIRMED",
+    headline: "1,200+ migrants arrive on Crete",
+    body: "Arrivals from Libya land on Crete & Gavdos; 2 dead in sea crossings.",
+    statLead: "41 rescued off Gavdos:",
+    statDetail: "Frontex & Greek crews aided boats; shelters strained.",
+    timeStamp: "SAT 28 NOV",
+    timeIsUtc: false,
+    source: "AP · AFP",
+    lat: 35.24,
+    lon: 24.89,
+    pinCity: "Crete",
+    badgeDx: -16,
+    badgeDy: 7,
+    svg: svgSceneCrete(),
+  },
+  {
+    num: 9,
+    region: "S.S. AFR",
+    beat: "Culture",
+    badge: "OFFICIAL",
+    headline: "South Africa holds state funeral",
+    body: "Mlambo-Ngcuka honoured in Eastern Cape; Ramaphosa gives eulogy.",
+    statLead: "Aged 71, 1st woman DP:",
+    statDetail: "Ex-UN Women chief buried with Category 2 state rites.",
+    timeStamp: "SAT 28 NOV",
+    timeIsUtc: false,
+    source: "The Presidency SA",
+    lat: -32.29,
+    lon: 26.42,
+    pinCity: "E. Cape",
+    badgeDx: 12,
+    badgeDy: 3,
+    svg: svgSceneSouthAfrica(),
+  },
+  {
+    num: 10,
+    region: "N. AMER",
+    beat: "Culture",
+    badge: "CONFIRMED",
+    headline: "Macy's 100th rolls 2 days late",
+    body: "First storm delay in 100 yrs; NYC 2.5-mile centennial route runs clear.",
+    statLead: "28 floats, 100 balloons:",
+    statDetail: "Clear skies after delay; Gaynor & LL Cool J on route.",
+    timeStamp: "13:30 UTC",
+    timeIsUtc: true,
+    source: "AP · CBS",
+    lat: 40.75,
+    lon: -73.98,
+    pinCity: "New York",
+    badgeDx: 10,
+    badgeDy: -10,
+    svg: svgSceneMacys(),
+  },
+];
+
+// 24 Digest Stories (12 Left #11..#22, 12 Right #23..#34) — Single crisp full outlet at 11.4px+
+const DIGEST_ROWS: DigestRowItem[] = [
+  { num: 11, region: "N. AFR", beat: "Politics", place: "Algeria", summary: "Local polls: 24M eligible; 34.5% turnout", outlet: "Africanews" },
+  { num: 12, region: "M. EAST", beat: "Conflict", place: "Saudi", summary: "Says Houthi Riyadh missile downed; strikes Sanaa", outlet: "Xinhua" },
+  { num: 13, region: "S. ASIA", beat: "Tech", place: "Tiangong", summary: "Pakistan PM calls Zeeshan Ali in orbit", outlet: "AP" },
+  { num: 14, region: "SE ASIA", beat: "Health", place: "Jakarta", summary: "Prabowo opens robotic cardiac tower", outlet: "Kompas" },
+  { num: 15, region: "SE ASIA", beat: "Trade", place: "Thailand", summary: "Plans Mon mining chemical export ban", outlet: "Bangkok Post" },
+  { num: 16, region: "S.S. AFR", beat: "Health", place: "Somalia", summary: "1.4M kids polio drive in 30 districts", outlet: "Somalia MoH" },
+  { num: 17, region: "W. EUR", beat: "Trade", place: "EU Trade", summary: "Proposes hybrid CO2 delay to 2030", outlet: "Reuters" },
+  { num: 18, region: "E. ASIA", beat: "Tech", place: "S. Korea", summary: "Starts 2.4GW AI data hub", outlet: "Korea Herald" },
+  { num: 19, region: "N. AMER", beat: "Disaster", place: "Los Angeles", summary: "M5.0 off Manhattan Beach; no tsunami", outlet: "USGS", utcBadge: "17:30 UTC", checkKey: "la" },
+  { num: 20, region: "LATAM", beat: "Climate", place: "Peru/Ecuador", summary: "El Niño floods Piura; red alert", outlet: "AP" },
+  { num: 21, region: "E. EUR", beat: "Politics", place: "Tirana", summary: "Protests turn violent; 30+ hurt", outlet: "Washington Post" },
+  { num: 22, region: "E. ASIA", beat: "Disaster", place: "Kamchatka", summary: "Deep M6.7 quake hits Russia", outlet: "USGS", utcBadge: "13:15 UTC", checkKey: "kamchatka" },
+  { num: 23, region: "M. EAST", beat: "Economy", place: "Iran", summary: "Rial hits record low ~2.99M/$1", outlet: "Reuters" },
+  { num: 24, region: "GLOBAL", beat: "Health", place: "WHO", summary: "Urges measles action in S. & SE Asia", outlet: "WHO" },
+  { num: 25, region: "SE ASIA", beat: "Climate", place: "SE Asia", summary: "KL floods; Thai 14-province alert", outlet: "Malay Mail" },
+  { num: 26, region: "SE ASIA", beat: "Trade", place: "Vietnam", summary: "Mekong summits back Smart Dry Port", outlet: "VietnamNet" },
+  { num: 27, region: "LATAM", beat: "Culture", place: "Palmeiras", summary: "Beat Estudiantes 1-0 (Sosa 52'), 4th", outlet: "CONMEBOL", utcBadge: "20:00 UTC", checkKey: "palmeiras" },
+  { num: 28, region: "N. AFR", beat: "Diplomacy", place: "Sudan", summary: "Army chief accuses 4 states on RSF", outlet: "Sudan Tribune" },
+  { num: 29, region: "LATAM", beat: "Diplomacy", place: "Albanese", summary: "Exits Costa Rica after 50h entry bar", outlet: "AP" },
+  { num: 30, region: "OCEANIA", beat: "Climate", place: "Flinders", summary: "Fire burns Sat: 16,134 ha; rain hits", outlet: "The Guardian" },
+  { num: 31, region: "OCEANIA", beat: "Culture", place: "All Blacks", summary: "Beat England 26-8 at Twickenham, 3rd", outlet: "CNA", utcBadge: "16:40 UTC", checkKey: "allBlacks" },
+  { num: 32, region: "E. EUR", beat: "Economy", place: "Kyiv", summary: "Sanctions 67 firms; bars grid leaks", outlet: "Ukrinform" },
+  { num: 33, region: "GLOBAL", beat: "Culture", place: "Chess", summary: "Gukesh & Sindarov level 2-2, Geneva", outlet: "The Guardian" },
+  { num: 34, region: "W. EUR", beat: "Tech", place: "UK DWP", summary: "Confirms cyberattack Sat; pay intact", outlet: "UK DWP" },
+];
+
+// ============================================================================
+// COORDINATE-PROJECTED WORLD MAP (10 SCENES = 10 PINS, LEADER LINES, 0 COLLISIONS)
+// ============================================================================
+
+interface MapAudit {
+  pinCount: number;
+  minDist: number;
+  minEdge: number;
+  collisions: number;
+  clipped: number;
+}
+
+function buildWorldMapSvg(): { svg: string; audit: MapAudit } {
+  const mw = 310;
+  const mh = 114;
+  const lonMin = -168;
+  const lonMax = 178;
+  const latMin = -58;
+  const latMax = 76;
+
+  const proj = (lon: number, lat: number): [number, number] => {
+    const x = ((lon - lonMin) / (lonMax - lonMin)) * (mw - 14) + 7;
+    const y = ((latMax - lat) / (latMax - latMin)) * (mh - 12) + 6;
+    return [x, y];
+  };
+
+  const poly = (pts: [number, number][]): string =>
+    pts
+      .map(([lon, lat]) => {
+        const [x, y] = proj(lon, lat);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
+
+  // Clean simplified landmasses
+  const landmasses: [number, number][][] = [
     // North America
-    [
-      [70, -162], [68, -135], [60, -95], [52, -56], [44, -64], [35, -75], [25, -80],
-      [29, -95], [19, -96], [14, -87], [9, -82], [15, -93], [22, -106], [32, -117],
-      [48, -124], [58, -136], [60, -150], [64, -165],
-    ],
+    [[-164,62],[-140,68],[-96,70],[-64,60],[-54,48],[-70,41],[-81,25],[-98,26],[-105,19],[-84,9],[-79,10],[-90,15],[-110,24],[-124,42],[-136,56],[-152,58]],
     // Greenland
-    [[82, -55], [81, -20], [68, -24], [60, -44], [72, -56]],
+    [[-52,61],[-42,60],[-20,72],[-30,76],[-54,74]],
     // South America
-    [
-      [11, -74], [10, -61], [2, -50], [-6, -35], [-22, -41], [-35, -54], [-54, -68],
-      [-48, -75], [-18, -71], [-5, -81], [5, -77],
-    ],
+    [[-79,9],[-62,10],[-50,0],[-35,-8],[-40,-22],[-56,-36],[-68,-54],[-74,-48],[-72,-18],[-81,-4]],
     // Europe
-    [
-      [36, -9], [43, -9], [48, -4], [51, 2], [58, 6], [70, 20], [70, 42], [60, 42],
-      [48, 42], [41, 29], [37, 24], [40, 18], [44, 12], [43, 3], [36, -5],
-    ],
-    // UK
-    [[58, -5], [58, 1], [51, 1], [50, -5]],
+    [[-9,37],[-9,43],[2,49],[8,54],[14,56],[10,60],[26,70],[44,68],[56,54],[42,44],[29,41],[22,38],[14,41],[6,43],[-4,36]],
+    // UK / Ireland
+    [[-6,50],[2,51],[0,58],[-6,57]],
     // Africa
-    [
-      [35, -6], [37, 10], [31, 32], [22, 37], [11, 51], [0, 42], [-15, 40], [-34, 26],
-      [-34, 18], [-18, 12], [-4, 10], [5, 2], [5, -8], [15, -17], [28, -12],
-    ],
+    [[-17,15],[-6,36],[11,37],[32,31],[43,12],[51,11],[40,-10],[35,-24],[20,-35],[12,-18],[9,4],[-8,5],[-17,12]],
     // Madagascar
-    [[-13, 49], [-25, 47], [-25, 44], [-14, 47]],
+    [[44,-25],[49,-14],[50,-18],[46,-25]],
     // Asia
-    [
-      [70, 42], [72, 95], [68, 145], [64, 174], [54, 158], [48, 140], [40, 129],
-      [30, 122], [21, 108], [10, 106], [1, 104], [7, 98], [16, 97], [22, 90],
-      [8, 77], [23, 68], [25, 57], [13, 45], [22, 39], [31, 34], [37, 27], [41, 41], [47, 42],
-    ],
+    [[27,41],[44,44],[58,56],[72,70],[112,72],[162,66],[160,55],[141,53],[130,40],[121,31],[114,22],[108,12],[100,14],[98,20],[88,22],[77,8],[67,24],[56,26],[48,30],[36,36]],
     // Japan
-    [[44, 144], [35, 140], [32, 130], [36, 136], [42, 140]],
-    // Taiwan + Philippines + Indonesia
-    [[25, 121], [22, 121], [22, 120], [25, 120]],
-    [[18, 121], [8, 125], [9, 122], [17, 119]],
-    [[5, 96], [-6, 106], [-8, 115], [-6, 115], [-2, 105], [4, 99]],
-    [[-1, 115], [3, 118], [-4, 116], [-3, 110]],
-    // Australia + Tasmania + New Zealand
-    [
-      [-12, 131], [-12, 142], [-25, 153], [-38, 149], [-38, 140], [-32, 132],
-      [-35, 116], [-22, 114], [-15, 124],
-    ],
-    [[-41, 145], [-43, 148], [-43, 145]],
-    [[-35, 173], [-46, 167], [-46, 170], [-37, 175]],
+    [[130,31],[141,38],[145,44],[140,41],[135,35]],
+    // Indonesia / Philippines
+    [[96,5],[106,-6],[118,-8],[115,-2],[104,1]],
+    [[120,18],[125,8],[123,7],[120,14]],
+    // Australia
+    [[114,-22],[130,-12],[142,-11],[153,-26],[149,-38],[138,-35],[115,-34]],
+    // New Zealand
+    [[167,-46],[174,-41],[178,-37],[172,-43]],
   ];
 
-  const landPaths = continents
-    .map((poly) => {
-      const pts = poly
-        .map(([lat, lon]) => {
-          const p = projectLatLon(lat, lon);
-          return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-        })
-        .join(" ");
-      return `<polygon points="${pts}" fill="#DFD4BE" stroke="#B7A88D" stroke-width="0.6"/>`;
-    })
+  const pins = [
+    { num: HERO_STORY.num, lat: HERO_STORY.lat, lon: HERO_STORY.lon, dx: HERO_STORY.badgeDx, dy: HERO_STORY.badgeDy },
+    ...GRID_CARDS.map((c) => ({ num: c.num, lat: c.lat, lon: c.lon, dx: c.badgeDx, dy: c.badgeDy })),
+  ];
+
+  const r = 6.2;
+  const placed = pins.map((p) => {
+    const [tx, ty] = proj(p.lon, p.lat);
+    const bx = Math.max(r + 8, Math.min(mw - r - 8, tx + p.dx));
+    const by = Math.max(r + 8, Math.min(mh - r - 8, ty + p.dy));
+    return { num: p.num, tx, ty, bx, by };
+  });
+
+  let minDist = Infinity;
+  let collisions = 0;
+  let minEdge = Infinity;
+  let clipped = 0;
+
+  for (let i = 0; i < placed.length; i++) {
+    const a = placed[i];
+    const edge = Math.min(a.bx - r, mw - (a.bx + r), a.by - r, mh - (a.by + r));
+    if (edge < minEdge) minEdge = edge;
+    if (edge < 0) clipped += 1;
+    for (let j = i + 1; j < placed.length; j++) {
+      const b = placed[j];
+      const d = Math.hypot(a.bx - b.bx, a.by - b.by);
+      if (d < minDist) minDist = d;
+      if (d < r * 2 + 1) collisions += 1;
+    }
+  }
+
+  const landSvg = landmasses
+    .map((pts) => `<polygon points="${poly(pts)}" fill="#D5CBB7" stroke="#AFA38E" stroke-width="0.6"/>`)
     .join("");
 
-  const pinsMarkup = SCENE_STORIES.map((s) => {
-    const dot = projectLatLon(s.lat, s.lon);
-    const px = dot.x + s.pinDx;
-    const py = dot.y + s.pinDy;
-    return `
-      <line x1="${dot.x.toFixed(1)}" y1="${dot.y.toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#7F1D1D" stroke-width="0.9"/>
-      <circle cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="1.9" fill="#1E293B"/>
-      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${PIN_R}" fill="#A61D1C" stroke="#FFFDF8" stroke-width="1"/>
-      <text x="${px.toFixed(1)}" y="${(py + 2.7).toFixed(1)}" text-anchor="middle" font-family="Noto Sans Local, sans-serif" font-size="7.6" font-weight="700" fill="#FFFFFF">${s.id}</text>
-    `;
-  }).join("");
+  const leadersSvg = placed
+    .map(
+      (p) =>
+        `<line x1="${p.tx.toFixed(1)}" y1="${p.ty.toFixed(1)}" x2="${p.bx.toFixed(1)}" y2="${p.by.toFixed(1)}" stroke="#475569" stroke-width="0.9"/>` +
+        `<circle cx="${p.tx.toFixed(1)}" cy="${p.ty.toFixed(1)}" r="2.0" fill="#0F172A"/>`
+    )
+    .join("");
 
-  return `<svg class="map-svg" viewBox="0 0 ${MAP_W} ${MAP_H}" width="${MAP_W}" height="${MAP_H}" xmlns="http://www.w3.org/2000/svg">
-    <rect width="${MAP_W}" height="${MAP_H}" fill="#EFF4F8"/>
-    <!-- Equator & grid lines -->
-    <line x1="0" y1="${projectLatLon(0, 0).y.toFixed(1)}" x2="${MAP_W}" y2="${projectLatLon(0, 0).y.toFixed(1)}" stroke="#CBD5E1" stroke-width="0.6" stroke-dasharray="3,3"/>
-    <line x1="0" y1="${projectLatLon(30, 0).y.toFixed(1)}" x2="${MAP_W}" y2="${projectLatLon(30, 0).y.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.5"/>
-    <line x1="0" y1="${projectLatLon(-30, 0).y.toFixed(1)}" x2="${MAP_W}" y2="${projectLatLon(-30, 0).y.toFixed(1)}" stroke="#E2E8F0" stroke-width="0.5"/>
-    ${landPaths}
-    ${pinsMarkup}
+  const badgesSvg = placed
+    .map(
+      (p) =>
+        `<circle cx="${p.bx.toFixed(1)}" cy="${p.by.toFixed(1)}" r="${r}" fill="#B91C1C" stroke="#FFFFFF" stroke-width="1.1"/>` +
+        `<text x="${p.bx.toFixed(1)}" y="${(p.by + 3.1).toFixed(1)}" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="8.4" font-weight="700" fill="#FFFFFF">${p.num}</text>`
+    )
+    .join("");
+
+  const eqY = proj(0, 0)[1].toFixed(1);
+  const svg = `<svg class="map-svg" viewBox="0 0 ${mw} ${mh}" width="${mw}" height="${mh}" xmlns="http://www.w3.org/2000/svg">
+    <rect width="${mw}" height="${mh}" fill="#EAF1F6"/>
+    <line x1="0" y1="${eqY}" x2="${mw}" y2="${eqY}" stroke="#CBD5E1" stroke-width="0.6" stroke-dasharray="3,3"/>
+    ${landSvg}
+    ${leadersSvg}
+    ${badgesSvg}
   </svg>`;
+
+  return {
+    svg,
+    audit: {
+      pinCount: placed.length,
+      minDist: Number(minDist.toFixed(1)),
+      minEdge: Number(minEdge.toFixed(1)),
+      collisions,
+      clipped,
+    },
+  };
 }
 
-export function buildBroadsheetHtml(repoDir: string, audit: EditionAudit): string {
-  const fontsDir = path.join(repoDir, "fonts");
-  const serifReg = pathToFileURL(path.join(fontsDir, "NotoSerif-Regular.ttf")).href;
-  const serifBold = pathToFileURL(path.join(fontsDir, "NotoSerif-Bold.ttf")).href;
-  const sansReg = pathToFileURL(path.join(fontsDir, "NotoSans-Regular.ttf")).href;
-  const sansBold = pathToFileURL(path.join(fontsDir, "NotoSans-Bold.ttf")).href;
+// ============================================================================
+// MATRIX & BADGE COMPUTATION
+// ============================================================================
 
-  const hero = SCENE_STORIES[0];
-  const gridStories = SCENE_STORIES.slice(1);
-  const leftDigest = DIGEST_STORIES.slice(0, 12);
-  const rightDigest = DIGEST_STORIES.slice(12);
+interface MatrixStats {
+  totalStories: number;
+  sceneCount: number;
+  digestCount: number;
+  regions: Record<RegionId, number>;
+  beats: Record<BeatId, number>;
+  maxBeatCount: number;
+  maxBeatPct: number;
+  badges: Record<BadgeTier, number>;
+}
 
-  // 22-seat Taiwan bar segments: KMT 11 · Indep. 1 · DPP 10
+function computeMatrix(): MatrixStats {
+  const regions = Object.fromEntries(REGION_LIST.map((r) => [r, 0])) as Record<RegionId, number>;
+  const beats = Object.fromEntries(BEAT_LIST.map((b) => [b, 0])) as Record<BeatId, number>;
+  const badges: Record<BadgeTier, number> = { OFFICIAL: 0, CONFIRMED: 0, REPORTED: 0, CLAIM: 0 };
+
+  regions[HERO_STORY.region] += 1;
+  beats[HERO_STORY.beat] += 1;
+  badges[HERO_STORY.badge] += 1;
+
+  for (const g of GRID_CARDS) {
+    regions[g.region] += 1;
+    beats[g.beat] += 1;
+    badges[g.badge] += 1;
+  }
+  for (const d of DIGEST_ROWS) {
+    regions[d.region] += 1;
+    beats[d.beat] += 1;
+  }
+
+  const totalStories = 1 + GRID_CARDS.length + DIGEST_ROWS.length;
+  const maxBeatCount = Math.max(...Object.values(beats));
+  const maxBeatPct = Number(((maxBeatCount / totalStories) * 100).toFixed(1));
+
+  // Enforce matrix invariants hard
+  for (const r of REGION_LIST) {
+    if (regions[r] < 2) throw new Error(`Matrix violation: region ${r} has ${regions[r]} < 2`);
+  }
+  for (const b of BEAT_LIST) {
+    if (beats[b] < 3) throw new Error(`Matrix violation: beat ${b} has ${beats[b]} < 3`);
+  }
+  if (maxBeatPct > 20.0) {
+    throw new Error(`Matrix violation: max beat ${maxBeatPct}% > 20.0%`);
+  }
+
+  return {
+    totalStories,
+    sceneCount: 1 + GRID_CARDS.length,
+    digestCount: DIGEST_ROWS.length,
+    regions,
+    beats,
+    maxBeatCount,
+    maxBeatPct,
+    badges,
+  };
+}
+
+// ============================================================================
+// HTML DOCUMENT BUILDER (LOCAL file:// FONTS, ZERO NETWORK, ZERO RANDOM)
+// ============================================================================
+
+function buildHtml(stats: MatrixStats, mapSvg: string): string {
+  const fontUrl = (name: string) => pathToFileURL(path.join(__dirname, "fonts", name)).href;
+
   const seatBlocks = [
-    ...Array.from({ length: 11 }, () => `<span class="seat-seg seat-kmt"></span>`),
-    `<span class="seat-seg seat-ind"></span>`,
-    ...Array.from({ length: 10 }, () => `<span class="seat-seg seat-dpp"></span>`),
+    ...Array.from({ length: 11 }, () => `<span class="sb kmt"></span>`),
+    `<span class="sb ind"></span>`,
+    ...Array.from({ length: 10 }, () => `<span class="sb dpp"></span>`),
   ].join("");
 
-  const utcHtml = UTC_TIMELINE.map(
-    (u, idx) =>
-      `${idx > 0 ? `<span class="utc-dot">·</span>` : ""}<span class="utc-item"><strong class="utc-t">${esc(u.time)}</strong> ${esc(u.label)}</span>`
-  ).join("");
-
-  const gridHtml = gridStories
-    .map((s) => {
-      const bc = BADGE_COLORS[s.badge];
-      return `
-      <article class="gcard" data-id="${s.id}">
-        <div class="gcard-art">${renderGridSceneSvg(s)}</div>
-        <div class="gcard-body">
-          <h3 class="gcard-hl" data-hl="${s.id}">
-            <span class="hl-line">${esc(s.hlLine1)}</span>
-            <span class="hl-line">${esc(s.hlLine2)}</span>
-          </h3>
-          <p class="gcard-dek">${esc(s.body)}</p>
-          <p class="gcard-stat"><strong class="stat-lead">${esc(s.statLead)}</strong> ${esc(s.statText)}</p>
-          <div class="gcard-foot">
-            <span class="gcard-meta"><strong class="${s.stampIsUtc ? "meta-utc" : "meta-sat"}">${esc(s.stamp)}</strong> · ${esc(s.source)}</span>
-            <span class="tier-pill" style="background:${bc.bg};color:${bc.fg}">${s.badge}</span>
-          </div>
+  const gridHtml = GRID_CARDS.map((card) => {
+    const bStyle = BADGE_STYLE[card.badge];
+    const timeCls = card.timeIsUtc ? "card-time utc" : "card-time";
+    return `<article class="g-card" data-num="${card.num}">
+      <div class="g-art">${card.svg}</div>
+      <div class="g-content">
+        <h3 class="g-hl" data-num="${card.num}">${escHtml(card.headline)}</h3>
+        <p class="g-body">${escHtml(card.body)}</p>
+        <p class="g-stat"><span class="stat-lead">${escHtml(card.statLead)}</span> ${escHtml(card.statDetail)}</p>
+        <div class="g-foot">
+          <div class="g-meta"><span class="${timeCls}">${escHtml(card.timeStamp)}</span><span class="meta-dot"> · </span><span class="g-src">${escHtml(card.source)}</span></div>
+          <span class="tier-pill" style="background:${bStyle.bg};color:${bStyle.fg}">${card.badge}</span>
         </div>
-      </article>`;
+      </div>
+    </article>`;
+  }).join("\n");
+
+  const renderDigestCol = (items: DigestRowItem[]) =>
+    items
+      .map((item) => {
+        const utcHtml = item.utcBadge
+          ? `<span class="d-utc" data-key="${item.checkKey || ""}">${escHtml(item.utcBadge)}</span>`
+          : "";
+        return `<li class="d-row" data-num="${item.num}" data-key="${item.checkKey || ""}">
+          <span class="d-num">${item.num}</span><span class="d-text"><strong class="d-place">${escHtml(item.place)}</strong> ${escHtml(item.summary)} <span class="d-out">${escHtml(item.outlet)}</span>${utcHtml}</span>
+        </li>`;
+      })
+      .join("\n");
+
+  const leftDigest = DIGEST_ROWS.slice(0, 12);
+  const rightDigest = DIGEST_ROWS.slice(12, 24);
+
+  const badgeLegendHtml = (["OFFICIAL", "CONFIRMED", "REPORTED", "CLAIM"] as BadgeTier[])
+    .map((tier) => {
+      const s = BADGE_STYLE[tier];
+      return `<span class="leg-item"><span class="leg-pill" style="background:${s.bg};color:${s.fg}">${tier}</span> <strong>${stats.badges[tier]}</strong> : ${s.desc}</span>`;
     })
     .join("");
 
-  const renderDigestCol = (items: readonly DigestStory[]) =>
-    items
-      .map(
-        (d) => `
-      <div class="drow" data-did="${d.id}">
-        <span class="d-num">${d.id}</span>
-        <span class="d-text"><strong class="d-place">${esc(d.place)}</strong> <span class="d-body">${esc(d.summary)}</span> <span class="d-src">${esc(d.source)}</span>${
-          d.utcTime ? `<span class="d-utc" data-utc-id="${d.id}">${esc(d.utcTime)}</span>` : ""
-        }</span>
-      </div>`
-      )
-      .join("");
-
-  const heroBadgeColor = BADGE_COLORS[hero.badge];
+  const heroBadge = BADGE_STYLE[HERO_STORY.badge];
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -1326,708 +1015,628 @@ export function buildBroadsheetHtml(repoDir: string, audit: EditionAudit): strin
 <meta charset="utf-8" />
 <style>
   @font-face {
-    font-family: "Noto Serif Local";
-    src: url("${serifReg}") format("truetype");
+    font-family: 'Noto Serif Local';
+    src: url('${fontUrl("NotoSerif-Regular.ttf")}') format('truetype');
     font-weight: 400;
     font-style: normal;
   }
   @font-face {
-    font-family: "Noto Serif Local";
-    src: url("${serifBold}") format("truetype");
+    font-family: 'Noto Serif Local';
+    src: url('${fontUrl("NotoSerif-Bold.ttf")}') format('truetype');
     font-weight: 700;
     font-style: normal;
   }
   @font-face {
-    font-family: "Noto Sans Local";
-    src: url("${sansReg}") format("truetype");
+    font-family: 'Noto Sans Local';
+    src: url('${fontUrl("NotoSans-Regular.ttf")}') format('truetype');
     font-weight: 400;
     font-style: normal;
   }
   @font-face {
-    font-family: "Noto Sans Local";
-    src: url("${sansBold}") format("truetype");
+    font-family: 'Noto Sans Local';
+    src: url('${fontUrl("NotoSans-Bold.ttf")}') format('truetype');
     font-weight: 700;
     font-style: normal;
   }
 
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 1024px;
     height: 1024px;
     overflow: hidden;
-    background: #FAF6EE;
-    color: #090F1A;
-    font-family: "Noto Sans Local", sans-serif;
+    background: #F6F2E8;
+    color: #070B14;
+    font-family: 'Noto Sans Local', sans-serif;
+    font-synthesis: none;
   }
-
   .page {
     width: 1024px;
     height: 1024px;
-    padding: 4px 8px 4px 8px;
+    padding: 5px 12px 4px 12px;
     display: flex;
     flex-direction: column;
-    background: #FAF6EE;
   }
 
   /* Band 1: Nameplate */
-  .nameplate-bar {
+  .nameplate {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    border-bottom: 2px solid #0E1A2B;
-    padding-bottom: 1px;
+    border-bottom: 2px solid #0F172A;
+    padding-bottom: 2px;
   }
-  .nameplate {
-    font-family: "Noto Serif Local", serif;
+  .brand {
+    font-family: 'Noto Serif Local', serif;
     font-size: 21.5px;
     font-weight: 700;
-    letter-spacing: 0.4px;
-    color: #0E1A2B;
-    line-height: 1.05;
+    letter-spacing: 0.02em;
+    color: #070B14;
+    line-height: 1.02;
   }
   .edition-meta {
-    font-size: 10.6px;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.45px;
+    letter-spacing: 0.04em;
     color: #1E293B;
   }
 
-  /* Band 2: Giant Centered Date */
+  /* Band 2: Giant Date + Crimson Deck */
   .date-band {
     display: flex;
     align-items: center;
     gap: 10px;
     margin-top: 2px;
   }
-  .date-rules {
+  .date-rule {
     flex: 1;
-    height: 5px;
-    border-top: 1.5px solid #0E1A2B;
-    border-bottom: 1px solid #8A7F6D;
+    height: 4px;
+    border-top: 1.5px solid #0F172A;
+    border-bottom: 1px solid #0F172A;
   }
   .date-title {
-    font-family: "Noto Serif Local", serif;
-    font-size: 32.0px;
+    font-family: 'Noto Serif Local', serif;
+    font-size: 32px;
     font-weight: 700;
-    line-height: 1.0;
-    letter-spacing: 0.5px;
-    color: #0E1A2B;
+    line-height: 1.02;
+    letter-spacing: 0.015em;
+    color: #070B14;
     white-space: nowrap;
   }
-
-  /* Band 3: Deck + UTC Timeline */
-  .deck-line {
+  .deck {
     text-align: center;
-    font-family: "Noto Serif Local", serif;
+    font-family: 'Noto Serif Local', serif;
     font-size: 12.6px;
     font-weight: 700;
-    color: #9A1B1A;
-    line-height: 1.2;
+    color: #991B1B;
+    line-height: 1.18;
     margin-top: 1px;
-    margin-bottom: 2px;
   }
+
+  /* Band 3: UTC Strip */
   .utc-strip {
     display: flex;
     align-items: center;
-    background: #EFE7D8;
-    border-top: 1px solid #C8BEA9;
-    border-bottom: 1px solid #C8BEA9;
-    height: 19px;
-    padding: 0 4px 0 0;
-    gap: 6px;
+    background: #EBE4D4;
+    border-top: 1px solid #C8C0B2;
+    border-bottom: 1px solid #C8C0B2;
+    margin-top: 3px;
+    height: 20px;
   }
-  .utc-pill {
-    background: #9A1B1A;
+  .utc-tag {
+    background: #991B1B;
     color: #FFFFFF;
-    font-size: 9.2px;
+    font-size: 9.6px;
     font-weight: 700;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.04em;
     padding: 0 7px;
-    height: 19px;
+    height: 100%;
     display: flex;
     align-items: center;
-    white-space: nowrap;
+    flex-shrink: 0;
   }
   .utc-items {
     flex: 1;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    font-size: 12.0px;
-    color: #0D1520;
+    justify-content: space-around;
+    padding: 0 6px;
+    font-size: 12px;
+    color: #0F172A;
     white-space: nowrap;
   }
-  .utc-t {
-    color: #9A1B1A;
-    font-weight: 700;
-  }
-  .utc-dot {
-    color: #8A7F6D;
-    font-weight: 700;
-  }
+  .utc-items b { color: #991B1B; font-weight: 700; }
+  .utc-sep { color: #94A3B8; font-weight: 700; }
 
-  /* Band 4: Hero + World Map */
+  /* Band 4: Hero + Coordinate Map */
   .hero-band {
-    display: flex;
-    gap: 6px;
-    margin-top: 3px;
-    height: 170px;
-  }
-  .hero-box {
-    width: 676px;
-    border: 1px solid #C8BEA9;
-    background: #FFFDF8;
-    display: flex;
-    padding: 3px 5px;
+    display: grid;
+    grid-template-columns: 672px 320px;
     gap: 8px;
-  }
-  .hero-art-wrap {
-    width: 280px;
-    height: 160px;
+    margin-top: 4px;
+    height: 162px;
     flex-shrink: 0;
-    align-self: center;
-    border: 1px solid #CBD5E1;
+  }
+  .hero-card {
+    background: #FFFDF8;
+    border: 1px solid #C8C0B2;
+    display: grid;
+    grid-template-columns: 256px 1fr;
+    gap: 10px;
+    padding: 1px 10px 1px 1px;
     overflow: hidden;
   }
-  .hero-art-svg {
-    display: block;
-    width: 280px;
-    height: 160px;
+  .hero-art {
+    width: 256px;
+    height: 158px;
+    overflow: hidden;
   }
+  .hero-art svg { display: block; width: 256px; height: 158px; }
   .hero-copy {
-    flex: 1;
-    min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    padding: 2px 0 2px 0;
+    min-width: 0;
+    overflow: hidden;
   }
-  .hero-top-meta {
+  .hero-kicker-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    line-height: 1.0;
+    flex-shrink: 0;
   }
   .hero-kicker {
-    font-size: 10.2px;
+    font-size: 9.8px;
     font-weight: 700;
-    color: #9A1B1A;
-    letter-spacing: 0.2px;
+    color: #991B1B;
+    letter-spacing: 0.02em;
   }
-  .hero-kicker .k-time {
-    color: #1E293B;
-  }
+  .hero-kicker span { color: #1E293B; }
   .hero-hl {
-    font-family: "Noto Serif Local", serif;
-    font-size: 42.0px;
+    font-family: 'Noto Serif Local', serif;
+    font-size: 43.2px;
     font-weight: 700;
-    line-height: 0.93;
-    letter-spacing: -0.45px;
-    color: #091322;
+    line-height: 0.90;
+    color: #070B14;
+    letter-spacing: -0.002em;
     margin: 0;
+    flex-shrink: 0;
   }
-  .hero-hl-line {
-    display: block;
+  .hero-hl .hl-line {
+    display: inline-block;
     white-space: nowrap;
+  }
+  #hero-l2 {
+    letter-spacing: 0.038em;
+    word-spacing: 0.10em;
   }
   .seat-meta {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    font-size: 9.5px;
+    font-size: 9.6px;
     font-weight: 700;
-    line-height: 1.0;
-  }
-  .seat-left {
     color: #1E293B;
-    letter-spacing: 0.25px;
+    line-height: 1.05;
+    flex-shrink: 0;
   }
-  .seat-right {
-    font-size: 10.2px;
-  }
-  .c-kmt { color: #1D4ED8; }
-  .c-ind { color: #475569; }
-  .c-dpp { color: #15803D; }
+  .seat-meta .kmt-t { color: #1D4ED8; }
+  .seat-meta .dpp-t { color: #15803D; }
   .seat-bar {
     display: grid;
     grid-template-columns: repeat(22, 1fr);
     gap: 2px;
-    height: 5px;
-    margin-top: 1px;
+    height: 5.5px;
+    flex-shrink: 0;
   }
-  .seat-seg {
-    display: block;
-    height: 5px;
-    border-radius: 1px;
-  }
-  .seat-kmt { background: #1D4ED8; }
-  .seat-ind { background: #64748B; }
-  .seat-dpp { background: #15803D; }
+  .sb { display: block; border-radius: 1px; }
+  .sb.kmt { background: #1D4ED8; }
+  .sb.ind { background: #64748B; }
+  .sb.dpp { background: #15803D; }
   .vote-bar {
     display: flex;
     height: 19px;
     border-radius: 2px;
     overflow: hidden;
-    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 19px;
+    flex-shrink: 0;
   }
   .vb-kmt {
     width: 54%;
-    background: #1B4279;
-    color: #FFFFFF;
-    font-size: 12.0px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
+    background: #1D4ED8;
     padding-left: 7px;
-    white-space: nowrap;
   }
   .vb-dpp {
     width: 46%;
-    background: #166B3F;
-    color: #FFFFFF;
-    font-size: 12.0px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
+    background: #15803D;
+    text-align: right;
     padding-right: 7px;
-    white-space: nowrap;
   }
   .hero-body {
-    font-size: 10.4px;
-    line-height: 1.12;
-    color: #090F1A;
+    font-size: 10.6px;
+    line-height: 1.15;
+    color: #0F172A;
     white-space: nowrap;
+    flex-shrink: 0;
   }
-  .hero-stat {
-    font-size: 10.4px;
-    line-height: 1.12;
-    color: #090F1A;
+  .hero-stat-row {
+    font-size: 10.2px;
+    line-height: 1.14;
+    color: #0F172A;
     white-space: nowrap;
+    flex-shrink: 0;
   }
-  .hero-src {
-    font-size: 9.4px;
-    font-weight: 700;
-    color: #334155;
-    line-height: 1.05;
-  }
+  .hero-stat-row .stat-lead { color: #991B1B; font-weight: 700; }
+  .hero-src { font-size: 9.4px; font-weight: 700; color: #334155; }
 
-  /* Map Box beside Hero */
-  .map-box {
-    width: 326px;
-    border: 1px solid #C8BEA9;
+  /* Map Card */
+  .map-card {
     background: #FFFDF8;
-    padding: 4px 5px 3px 5px;
+    border: 1px solid #C8C0B2;
+    padding: 3px 4px 2px 4px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    overflow: hidden;
   }
-  .map-head {
+  .map-hdr {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    line-height: 1.05;
+    border-bottom: 1px solid #D6CFC1;
+    padding-bottom: 1px;
   }
-  .map-title {
-    font-size: 10.4px;
-    font-weight: 700;
-    color: #9A1B1A;
-    letter-spacing: 0.35px;
-  }
-  .map-sub {
-    font-size: 8.6px;
-    font-weight: 700;
-    color: #334155;
-    letter-spacing: 0.25px;
-  }
-  .map-frame {
-    border: 1px solid #CBD5E1;
-    width: 314px;
-    height: 113px;
-    overflow: hidden;
-  }
-  .map-svg {
-    display: block;
-    width: 314px;
-    height: 113px;
-  }
+  .map-title { font-size: 10px; font-weight: 700; color: #991B1B; letter-spacing: 0.03em; }
+  .map-sub { font-size: 8.6px; font-weight: 700; color: #334155; }
+  .map-wrap { width: 310px; height: 114px; overflow: hidden; border: 0.8px solid #CBD5E1; flex-shrink: 0; }
+  .map-wrap svg { display: block; width: 310px; height: 114px; }
   .map-key {
-    font-size: 8.6px;
-    line-height: 1.18;
-    color: #1E293B;
+    font-size: 9.2px;
+    line-height: 1.22;
+    color: #0F172A;
+    padding-top: 1px;
   }
-  .map-key strong {
-    color: #9A1B1A;
-    font-weight: 700;
-  }
+  .map-key b { color: #991B1B; font-weight: 700; }
 
-  /* Section Divider Bar */
+  /* Band 5: World Picture Desk (3x3 = 9 Cards, 13.0px Hinted Body!) */
   .sec-bar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 3px;
+    justify-content: space-between;
+    margin-top: 4px;
     margin-bottom: 2px;
-    height: 12px;
-  }
-  .sec-title {
-    font-size: 9.6px;
-    font-weight: 700;
-    color: #9A1B1A;
-    letter-spacing: 0.5px;
-    white-space: nowrap;
-  }
-  .sec-rule {
-    flex: 1;
-    height: 1px;
-    background: #C8BEA9;
-  }
-  .sec-right {
-    font-size: 8.8px;
-    font-weight: 700;
-    color: #334155;
-    letter-spacing: 0.25px;
-    white-space: nowrap;
-  }
-
-  /* Band 5: Uniform 4x3 Grid (12 Picture Stories) */
-  .grid-desk {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    grid-template-rows: repeat(3, 143px);
-    gap: 4px 6px;
-  }
-  .gcard {
-    border: 1px solid #C8BEA9;
-    background: #FFFDF8;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .gcard-art {
-    width: 244px;
-    height: 37px;
-    border-bottom: 1px solid #DDD4C2;
+    border-bottom: 1.4px solid #991B1B;
+    padding-bottom: 1px;
     flex-shrink: 0;
   }
-  .card-art-svg {
-    display: block;
-    width: 244px;
-    height: 37px;
-  }
-  .gcard-body {
-    flex: 1;
-    padding: 2px 6px 3px 6px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .gcard-hl {
-    font-family: "Noto Serif Local", serif;
-    font-size: 18.4px;
+  .sec-title {
+    font-size: 10.2px;
     font-weight: 700;
-    line-height: 1.00;
-    letter-spacing: -0.25px;
-    color: #091322;
+    color: #991B1B;
+    letter-spacing: 0.05em;
   }
-  .hl-line {
-    display: block;
-    white-space: nowrap;
-  }
-  .gcard-dek {
-    font-size: 10.8px;
-    line-height: 1.12;
-    color: #090F1A;
-  }
-  .gcard-stat {
-    font-size: 10.7px;
-    line-height: 1.12;
-    color: #090F1A;
-  }
-  .stat-lead {
-    color: #9A1B1A;
-    font-weight: 700;
-  }
-  .gcard-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 0;
-  }
-  .gcard-meta {
+  .sec-note {
     font-size: 9.2px;
     font-weight: 700;
     color: #334155;
-    white-space: nowrap;
+    letter-spacing: 0.02em;
   }
-  .meta-utc {
-    color: #9A1B1A;
-    font-weight: 700;
-  }
-  .meta-sat {
-    color: #334155;
-    font-weight: 700;
-  }
-  .tier-pill {
-    font-size: 7.4px;
-    font-weight: 700;
-    letter-spacing: 0.35px;
-    padding: 1.2px 4.5px;
-    border-radius: 2px;
-    line-height: 1.05;
-    white-space: nowrap;
-  }
-
-  /* Band 6: 2-Column 24-Story Digest — FIX #1 (>=12.5px hinted, word-readable at 300px) & FIX #3 (anchored Kamchatka 13:15 UTC) */
-  .digest-wrap {
+  .grid-desk {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 12px;
-    flex: 1;
-    position: relative;
+    grid-template-columns: repeat(3, 328px);
+    grid-template-rows: repeat(3, 146px);
+    gap: 5px 8px;
+    flex-shrink: 0;
+  }
+  .g-card {
     background: #FFFDF8;
-    border-top: 1px solid #D9D0BE;
-    border-bottom: 1px solid #D9D0BE;
-    padding: 0 3px;
+    border: 1px solid #C8C0B2;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
-  .digest-wrap::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 2px;
-    bottom: 2px;
-    width: 1px;
-    background: #C8BEA9;
+  .g-art {
+    width: 326px;
+    height: 38px;
+    flex-shrink: 0;
+    border-bottom: 1px solid #1E293B;
+    overflow: hidden;
   }
-  .dcol {
+  .g-art svg { display: block; width: 326px; height: 38px; }
+  .g-content {
+    flex: 1;
+    padding: 3px 7px 2.5px 7px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-  }
-  .drow {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 17.4px;
-    border-bottom: 1px solid #EDE5D7;
-    padding: 0 1px;
-    white-space: nowrap;
     overflow: hidden;
   }
-  .drow:last-child {
-    border-bottom: none;
-  }
-  .d-num {
-    font-size: 12.6px;
+  .g-hl {
+    font-family: 'Noto Serif Local', serif;
+    font-size: 17.6px;
     font-weight: 700;
-    color: #9A1B1A;
-    width: 17px;
-    flex-shrink: 0;
-    text-align: right;
-  }
-  .d-text {
-    display: inline-flex;
-    align-items: baseline;
-    white-space: nowrap;
-    flex: 1;
-    min-width: 0;
-    gap: 3.5px;
-  }
-  .d-place {
-    font-size: 13.0px;
-    font-weight: 700;
+    line-height: 1.06;
     color: #070B14;
-    letter-spacing: 0;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
   }
-  .d-body {
-    font-size: 13.0px;
+  .g-body {
+    font-family: 'Noto Sans Local', sans-serif;
+    font-size: 13px;
     font-weight: 400;
+    line-height: 1.15;
     color: #070B14;
     letter-spacing: 0;
   }
-  .d-src {
-    font-size: 10.2px;
-    font-weight: 700;
-    color: #263547;
-    margin-left: 2px;
+  .g-stat {
+    font-family: 'Noto Sans Local', sans-serif;
+    font-size: 12.6px;
+    font-weight: 400;
+    line-height: 1.14;
+    color: #070B14;
+    letter-spacing: 0;
   }
-  /* Anchored UTC badge directly inline next to source (same row, never floats/orphans) */
-  .d-utc {
-    font-size: 11.2px;
-    font-weight: 700;
-    color: #8B1111;
-    background: #FFF7F7;
-    border: 0.9px solid #D49291;
-    border-radius: 2px;
-    padding: 0 3px;
-    line-height: 1.1;
-    margin-left: 10px;
-    white-space: nowrap;
-  }
-
-  /* Band 7: DATE CHECK + Light Colophon/Legend */
-  .date-check-box {
-    margin-top: 3px;
-    border-top: 1.5px solid #0E1A2B;
-    border-bottom: 1px solid #C8BEA9;
-    padding: 2.5px 0 2.5px 0;
-    font-size: 11.4px;
-    line-height: 1.24;
-    color: #111827;
-  }
-  .dc-tag {
-    display: inline-block;
-    background: #9A1B1A;
-    color: #FFFFFF;
-    font-size: 9.0px;
-    font-weight: 700;
-    letter-spacing: 0.35px;
-    padding: 0.5px 5px;
-    border-radius: 2px;
-    margin-right: 4px;
-    vertical-align: 0.5px;
-  }
-  .date-check-box strong {
-    color: #090F1A;
+  .g-stat .stat-lead {
+    color: #991B1B;
     font-weight: 700;
   }
-
-  .footer-bar {
+  .g-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-top: 2.5px;
-    font-size: 10.2px;
-    color: #1E293B;
-    line-height: 1.1;
+    border-top: 0.7px solid #E2DBD0;
+    padding-top: 1.5px;
+    gap: 4px;
   }
-  .footer-left strong {
-    color: #090F1A;
+  .g-meta {
+    font-size: 9.8px;
     font-weight: 700;
+    color: #1E293B;
+    white-space: nowrap;
+    overflow: hidden;
   }
-  .footer-serif {
-    font-family: "Noto Serif Local", serif;
+  .card-time { color: #334155; }
+  .card-time.utc { color: #991B1B; }
+  .meta-dot { color: #64748B; }
+  .g-src { color: #1E293B; }
+  .tier-pill {
+    font-size: 8.1px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 1.2px 5px;
+    border-radius: 2px;
+    line-height: 1.15;
+    flex-shrink: 0;
+  }
+
+  /* Band 6: Digest (24 More Stories, 12+12, 13.0px Hinted Body + 11.8px Single Outlets) */
+  .digest-wrap {
+    background: #FFFDF8;
+    border: 1px solid #C8C0B2;
+    padding: 3px 8px 4px 8px;
+    height: 215px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .d-col {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    height: 100%;
+  }
+  .d-col.right {
+    border-left: 1px solid #D6CFC1;
+    padding-left: 11px;
+  }
+  .d-row {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    height: 16.8px;
+    line-height: 16.8px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .d-num {
+    font-size: 12.2px;
+    font-weight: 700;
+    color: #991B1B;
+    min-width: 17px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .d-text {
+    font-size: 13px;
     font-weight: 400;
+    color: #070B14;
+    letter-spacing: 0;
   }
-  .footer-legend {
+  .d-place {
+    font-size: 13px;
+    font-weight: 700;
+    color: #070B14;
+  }
+  .d-out {
+    font-size: 11.8px;
+    font-weight: 700;
+    color: #1E293B;
+    margin-left: 2.5px;
+  }
+  .d-utc {
+    display: inline-block;
+    font-size: 10.8px;
+    font-weight: 700;
+    color: #8B1111;
+    background: #FFF5F5;
+    border: 1px solid #D49291;
+    border-radius: 2px;
+    padding: 0 4px;
+    line-height: 13px;
+    margin-left: 13px;
+    vertical-align: 0.5px;
+  }
+
+  /* Band 7: 1-Line DATE CHECK + Colophon Footer */
+  .datecheck-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 4px;
+    background: #FFFDF8;
+    border-top: 1.5px solid #0F172A;
+    border-bottom: 1px solid #C8C0B2;
+    padding: 0 6px;
+    height: 23px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .dc-pill {
+    background: #991B1B;
+    color: #FFFFFF;
+    font-size: 9.2px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 1.5px 5px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .dc-text {
+    font-size: 12.4px;
+    line-height: 1.15;
+    color: #070B14;
+    white-space: nowrap;
+  }
+  .dc-text b { font-weight: 700; color: #070B14; }
+  .dc-cutoff { font-weight: 700; color: #991B1B; }
+
+  .footer {
+    margin-top: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #0F172A;
+    height: 17px;
+    flex-shrink: 0;
+  }
+  .footer-left { font-weight: 700; }
+  .footer-left span { font-family: 'Noto Serif Local', serif; font-weight: 400; color: #334155; }
+  .footer-right {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 9.6px;
-    color: #1E293B;
+    font-size: 9.5px;
   }
-  .leg-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-  }
+  .leg-item { display: inline-flex; align-items: center; gap: 3px; }
   .leg-pill {
-    font-size: 7.4px;
+    font-size: 8px;
     font-weight: 700;
-    padding: 1px 4.5px;
+    padding: 1px 4px;
     border-radius: 2px;
-    color: #FFFFFF;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.03em;
   }
 </style>
 </head>
 <body>
 <div class="page">
-  <header class="nameplate-bar">
-    <div class="nameplate">THE SATURDAY WORLD</div>
-    <div class="edition-meta">${audit.totalStories} STORIES · ${ALL_REGIONS.length} REGIONS · ${audit.sceneCount} SCENES</div>
+  <header class="nameplate">
+    <div class="brand">THE SATURDAY WORLD</div>
+    <div class="edition-meta">${stats.totalStories} STORIES · ${REGION_LIST.length} REGIONS · ${stats.sceneCount} SCENES</div>
   </header>
 
-  <section class="date-band">
-    <div class="date-rules"></div>
+  <div class="date-band">
+    <div class="date-rule"></div>
     <h1 class="date-title">SATURDAY 28 NOVEMBER 2026</h1>
-    <div class="date-rules"></div>
-  </section>
+    <div class="date-rule"></div>
+  </div>
+  <div class="deck">KMT retains Taipei as nuclear revival passes · Afghan school blast kills 10 · Liberals end Labor rule in Victoria</div>
 
-  <div class="deck-line">KMT retains Taipei as nuclear revival passes · Afghan school blast kills 10 · Liberals end Labor rule in Victoria</div>
-
-  <section class="utc-strip">
-    <span class="utc-pill">SATURDAY UTC</span>
-    <div class="utc-items">${utcHtml}</div>
-  </section>
+  <div class="utc-strip">
+    <div class="utc-tag">SATURDAY UTC</div>
+    <div class="utc-items">
+      <span><b>~05:30</b> Kunar blast</span><span class="utc-sep">·</span>
+      <span><b>08:00</b> Taiwan polls close</span><span class="utc-sep">·</span>
+      <span><b>09:30</b> Victoria concession</span><span class="utc-sep">·</span>
+      <span><b>13:30</b> Macy's parade</span><span class="utc-sep">·</span>
+      <span><b>17:30</b> LA quake</span><span class="utc-sep">·</span>
+      <span><b>20:00</b> Libertadores kick-off</span>
+    </div>
+  </div>
 
   <section class="hero-band">
-    <div class="hero-box">
-      <div class="hero-art-wrap">${renderHeroSvg()}</div>
+    <article class="hero-card">
+      <div class="hero-art">${svgHeroTaiwan()}</div>
       <div class="hero-copy">
-        <div class="hero-top-meta">
-          <span class="hero-kicker">${hero.region} · ${hero.beat.toUpperCase()} · <span class="k-time">${esc(hero.stamp)}</span></span>
-          <span class="tier-pill" style="background:${heroBadgeColor.bg};color:${heroBadgeColor.fg}">${hero.badge}</span>
+        <div class="hero-kicker-row">
+          <div class="hero-kicker">E. ASIA · POLITICS · <span>${escHtml(HERO_STORY.utcLabel)}</span></div>
+          <span class="tier-pill" style="background:${heroBadge.bg};color:${heroBadge.fg}">${HERO_STORY.badge}</span>
         </div>
-        <h2 class="hero-hl" id="hero-hl">
-          <span class="hero-hl-line" id="hero-hl-1">${esc(hero.hlLine1)}</span>
-          <span class="hero-hl-line" id="hero-hl-2">${esc(hero.hlLine2)}</span>
+        <h2 class="hero-hl">
+          <span class="hl-line" id="hero-l1">${escHtml(HERO_STORY.headlineLine1)}</span><br/>
+          <span class="hl-line" id="hero-l2">${escHtml(HERO_STORY.headlineLine2)}</span>
         </h2>
-        <div>
-          <div class="seat-meta">
-            <span class="seat-left">22 RACES · UNOFFICIAL COUNT</span>
-            <span class="seat-right"><span class="c-kmt">KMT 11</span> · <span class="c-ind">Indep. 1</span> · <span class="c-dpp">DPP 10</span></span>
-          </div>
-          <div class="seat-bar">${seatBlocks}</div>
-          <div class="vote-bar">
-            <div class="vb-kmt">Chiang (KMT) 53.7%</div>
-            <div class="vb-dpp">Shen (DPP) 45.7%</div>
-          </div>
+        <div class="seat-meta">
+          <span>22 RACES · UNOFFICIAL COUNT</span>
+          <span><span class="kmt-t">KMT 11</span> · Indep. 1 · <span class="dpp-t">DPP 10</span></span>
         </div>
-        <div class="hero-body">${esc(hero.body)}</div>
-        <div class="hero-stat"><strong class="stat-lead">${esc(hero.statLead)}</strong> ${esc(hero.statText)}</div>
-        <div class="hero-src">— ${esc(hero.source)}</div>
+        <div class="seat-bar">${seatBlocks}</div>
+        <div class="vote-bar">
+          <div class="vb-kmt">Chiang (KMT) 53.7%</div>
+          <div class="vb-dpp">Shen (DPP) 45.7%</div>
+        </div>
+        <div class="hero-body">Prop. 22 nuclear revival passes (~62%); 33 PLA aircraft &amp; 8 ships tracked.</div>
+        <div class="hero-stat-row">
+          <span class="stat-lead">DPP doubles 2022 tally:</span> Flips Taichung; nuclear ban ends · <span class="hero-src">${escHtml(HERO_STORY.source)}</span>
+        </div>
       </div>
-    </div>
+    </article>
 
-    <aside class="map-box">
-      <div class="map-head">
+    <aside class="map-card">
+      <div class="map-hdr">
         <span class="map-title">WHERE IT HAPPENED</span>
-        <span class="map-sub">13 SCENES · COORD PINS</span>
+        <span class="map-sub">${stats.sceneCount} SCENES · COORD PINS</span>
       </div>
-      <div class="map-frame">${renderWorldMapSvg()}</div>
+      <div class="map-wrap">${mapSvg}</div>
       <div class="map-key">
-        <div><strong>1</strong> Taipei · <strong>2</strong> Kunar · <strong>3</strong> Melbourne · <strong>4</strong> Moe Bye · <strong>5</strong> Moscow</div>
-        <div><strong>6</strong> Riyadh · <strong>7</strong> Falklands · <strong>8</strong> L.A. · <strong>9</strong> Tbilisi · <strong>10</strong> Crete</div>
-        <div><strong>11</strong> Montevideo · <strong>12</strong> E. Cape · <strong>13</strong> New York</div>
+        <div><b>1</b> Taipei · <b>2</b> Kunar · <b>3</b> Melbourne · <b>4</b> Moe Bye · <b>5</b> Moscow</div>
+        <div><b>6</b> Falklands · <b>7</b> Tbilisi · <b>8</b> Crete · <b>9</b> E. Cape · <b>10</b> New York</div>
       </div>
     </aside>
   </section>
 
   <div class="sec-bar">
     <span class="sec-title">WORLD PICTURE DESK</span>
-    <span class="sec-rule"></span>
+    <span class="sec-note">9 ILLUSTRATED SCENES · ALL DATED SAT 28 NOV UTC</span>
   </div>
-
-  <section class="grid-desk">${gridHtml}</section>
+  <section class="grid-desk">
+    ${gridHtml}
+  </section>
 
   <div class="sec-bar">
-    <span class="sec-title">ALSO ON SATURDAY — ${audit.digestCount} MORE STORIES</span>
-    <span class="sec-rule"></span>
-    <span class="sec-right">ALL ${audit.totalStories} STORIES DATED SAT 28 NOV UTC · FULL OUTLETS CITED · VERIFIED UTC TIMES</span>
+    <span class="sec-title">ALSO ON SATURDAY — ${stats.digestCount} MORE STORIES</span>
+    <span class="sec-note">ALL ${stats.totalStories} STORIES DATED SAT 28 NOV UTC · PRIMARY OUTLETS CITED · VERIFIED UTC TIMES</span>
+  </div>
+  <section class="digest-wrap">
+    <ul class="d-col left">${renderDigestCol(leftDigest)}</ul>
+    <ul class="d-col right">${renderDigestCol(rightDigest)}</ul>
+  </section>
+
+  <div class="datecheck-bar">
+    <span class="dc-pill">DATE CHECK</span>
+    <div class="dc-text" id="dc-text"><b>14 non-Sat excluded:</b> Germany <b>(Fri 27)</b> · Pacific Archer <b>(Thu 26)</b> · Spain &amp; Davis Cup <b>(Sun 29)</b> · SpaceX <b>(Mon 30)</b> +9 pre-28. <span class="dc-cutoff">Cutoff: end Sat 28 Nov UTC.</span></div>
   </div>
 
-  <section class="digest-wrap">
-    <div class="dcol">${renderDigestCol(leftDigest)}</div>
-    <div class="dcol">${renderDigestCol(rightDigest)}</div>
-  </section>
-
-  <section class="date-check-box">
-    <span class="dc-tag">DATE CHECK</span><strong>14 non-Sat excluded</strong> — Pre-28: Pacific Archer strike <strong>(Thu 26)</strong> · Germany budget <strong>(Fri 27)</strong> · Peru Mi-17 crash <strong>(Fri 27)</strong> · Kenya cult verdict <strong>(Fri 27)</strong> · Uganda Ebola trial <strong>(Fri 27)</strong> · Kuwait strike <strong>(Thu 26)</strong> · Gaza strikes <strong>(Thu 26)</strong> · EU budget collapse <strong>(Thu 26)</strong> · Kyiv truce bid <strong>(Fri 27)</strong> · OPEC+ audit row <strong>(25–27 Nov)</strong> · Aaronson blog <strong>(24–25 Nov)</strong> · Later: SpaceX USSF-380 <strong>(02:26 UTC Mon 30)</strong> · Spain election <strong>(Sun 29)</strong> · Davis Cup final <strong>(Sun 29)</strong>. <strong>Cutoff: end Sat 28 Nov UTC.</strong>
-  </section>
-
-  <footer class="footer-bar">
-    <div class="footer-left"><strong>${audit.totalStories} stories · ${ALL_REGIONS.length} regions · ${ALL_BEATS.length} beats · ${audit.sceneCount} scenes</strong> <span class="footer-serif">· All art drawn for this edition</span></div>
-    <div class="footer-legend">
-      <span class="leg-item"><span class="leg-pill" style="background:${BADGE_COLORS.OFFICIAL.bg}">OFFICIAL</span><strong>${audit.badgeCounts.OFFICIAL}</strong> : govt/court</span>
-      <span class="leg-item"><span class="leg-pill" style="background:${BADGE_COLORS.CONFIRMED.bg}">CONFIRMED</span><strong>${audit.badgeCounts.CONFIRMED}</strong> : 2 sources</span>
-      <span class="leg-item"><span class="leg-pill" style="background:${BADGE_COLORS.REPORTED.bg}">REPORTED</span><strong>${audit.badgeCounts.REPORTED}</strong> : 1 source</span>
-      <span class="leg-item"><span class="leg-pill" style="background:${BADGE_COLORS.CLAIM.bg}">CLAIM</span><strong>${audit.badgeCounts.CLAIM}</strong> : hedged</span>
-    </div>
+  <footer class="footer">
+    <div class="footer-left">${stats.totalStories} stories · ${REGION_LIST.length} regions · ${BEAT_LIST.length} beats · ${stats.sceneCount} scenes · <span>All art drawn for this edition</span></div>
+    <div class="footer-right">${badgeLegendHtml}</div>
   </footer>
 </div>
 </body>
@@ -2035,195 +1644,7 @@ export function buildBroadsheetHtml(repoDir: string, audit: EditionAudit): strin
 }
 
 // ============================================================================
-// Pure Node stdlib PNG Decoder + Deterministic RGB8 Encoder (Color Type 2)
-// ============================================================================
-
-const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const CRC_TABLE = new Uint32Array(256);
-for (let i = 0; i < 256; i++) {
-  let c = i;
-  for (let k = 0; k < 8; k++) c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  CRC_TABLE[i] = c >>> 0;
-}
-
-function crc32(buf: Buffer): number {
-  let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-function makeChunk(tag: string, data: Buffer): Buffer {
-  const typeBuf = Buffer.from(tag, "ascii");
-  const lenBuf = Buffer.alloc(4);
-  lenBuf.writeUInt32BE(data.length, 0);
-  const crcBuf = Buffer.alloc(4);
-  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
-  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
-}
-
-function paethPredictor(a: number, b: number, c: number): number {
-  const p = a + b - c;
-  const pa = Math.abs(p - a);
-  const pb = Math.abs(p - b);
-  const pc = Math.abs(p - c);
-  if (pa <= pb && pa <= pc) return a;
-  if (pb <= pc) return b;
-  return c;
-}
-
-function decodePngToRgb(pngBuf: Buffer): { width: number; height: number; rgb: Uint8Array } {
-  if (!pngBuf.subarray(0, 8).equals(PNG_SIG)) throw new Error("Captured buffer is not a PNG");
-  let offset = 8;
-  let width = 0;
-  let height = 0;
-  let bitDepth = 0;
-  let colorType = 0;
-  const idats: Buffer[] = [];
-
-  while (offset < pngBuf.length) {
-    const len = pngBuf.readUInt32BE(offset);
-    const type = pngBuf.subarray(offset + 4, offset + 8).toString("ascii");
-    const data = pngBuf.subarray(offset + 8, offset + 8 + len);
-    if (type === "IHDR") {
-      width = data.readUInt32BE(0);
-      height = data.readUInt32BE(4);
-      bitDepth = data[8];
-      colorType = data[9];
-    } else if (type === "IDAT") {
-      idats.push(data);
-    } else if (type === "IEND") {
-      break;
-    }
-    offset += 12 + len;
-  }
-
-  if (bitDepth !== 8 || (colorType !== 2 && colorType !== 6)) {
-    throw new Error(`Unsupported decoded PNG format: bitDepth=${bitDepth} colorType=${colorType}`);
-  }
-
-  const bpp = colorType === 6 ? 4 : 3;
-  const stride = width * bpp;
-  const raw = zlib.inflateSync(Buffer.concat(idats));
-  if (raw.length !== height * (stride + 1)) {
-    throw new Error(`Unexpected inflated length ${raw.length}`);
-  }
-
-  const recon = new Uint8Array(height * stride);
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)];
-    const srcOff = y * (stride + 1) + 1;
-    const dstOff = y * stride;
-    const prevOff = (y - 1) * stride;
-    for (let x = 0; x < stride; x++) {
-      const f = raw[srcOff + x];
-      const a = x >= bpp ? recon[dstOff + x - bpp] : 0;
-      const b = y > 0 ? recon[prevOff + x] : 0;
-      const c = x >= bpp && y > 0 ? recon[prevOff + x - bpp] : 0;
-      let val = f;
-      if (filter === 1) val = (f + a) & 0xff;
-      else if (filter === 2) val = (f + b) & 0xff;
-      else if (filter === 3) val = (f + ((a + b) >> 1)) & 0xff;
-      else if (filter === 4) val = (f + paethPredictor(a, b, c)) & 0xff;
-      recon[dstOff + x] = val;
-    }
-  }
-
-  const rgb = new Uint8Array(width * height * 3);
-  if (bpp === 3) {
-    rgb.set(recon);
-  } else {
-    for (let i = 0, j = 0; i < recon.length; i += 4, j += 3) {
-      rgb[j] = recon[i];
-      rgb[j + 1] = recon[i + 1];
-      rgb[j + 2] = recon[i + 2];
-    }
-  }
-  return { width, height, rgb };
-}
-
-function encodeRgbPngBest(width: number, height: number, rgb: Uint8Array): Buffer {
-  const stride = width * 3;
-  const buildFiltered = (mode: number | "adaptive"): Buffer => {
-    const out = Buffer.alloc(height * (stride + 1));
-    const tmpRow = new Uint8Array(stride);
-    for (let y = 0; y < height; y++) {
-      const rowOff = y * stride;
-      const prevOff = (y - 1) * stride;
-      const outOff = y * (stride + 1);
-
-      const applyFilter = (ft: number, dest: Uint8Array, destStart: number): number => {
-        let score = 0;
-        for (let x = 0; x < stride; x++) {
-          const cur = rgb[rowOff + x];
-          const a = x >= 3 ? rgb[rowOff + x - 3] : 0;
-          const b = y > 0 ? rgb[prevOff + x] : 0;
-          const c = x >= 3 && y > 0 ? rgb[prevOff + x - 3] : 0;
-          let diff = cur;
-          if (ft === 1) diff = (cur - a) & 0xff;
-          else if (ft === 2) diff = (cur - b) & 0xff;
-          else if (ft === 3) diff = (cur - ((a + b) >> 1)) & 0xff;
-          else if (ft === 4) diff = (cur - paethPredictor(a, b, c)) & 0xff;
-          dest[destStart + x] = diff;
-          score += diff < 128 ? diff : 256 - diff;
-        }
-        return score;
-      };
-
-      if (mode === "adaptive") {
-        let bestF = 0;
-        let bestScore = Infinity;
-        for (let ft = 0; ft <= 4; ft++) {
-          const s = applyFilter(ft, tmpRow, 0);
-          if (s < bestScore) {
-            bestScore = s;
-            bestF = ft;
-          }
-        }
-        out[outOff] = bestF;
-        applyFilter(bestF, out, outOff + 1);
-      } else {
-        out[outOff] = mode;
-        applyFilter(mode, out, outOff + 1);
-      }
-    }
-    return out;
-  };
-
-  let bestIdat: Buffer | null = null;
-  const modes: Array<number | "adaptive"> = [0, 1, 2];
-  for (const m of modes) {
-    const filtered = buildFiltered(m);
-    const compressed = zlib.deflateSync(filtered, { level: 9, memLevel: 9 });
-    if (!bestIdat || compressed.length < bestIdat.length) {
-      bestIdat = compressed;
-    }
-  }
-
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 2; // RGB truecolor
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = 0;
-
-  return Buffer.concat([PNG_SIG, makeChunk("IHDR", ihdr), makeChunk("IDAT", bestIdat!), makeChunk("IEND", Buffer.alloc(0))]);
-}
-
-function quantizeRgb(rgb: Uint8Array, step: number): Uint8Array {
-  if (step <= 1) return rgb;
-  const half = step >> 1;
-  const out = new Uint8Array(rgb.length);
-  for (let i = 0; i < rgb.length; i++) {
-    const q = Math.floor((rgb[i] + half) / step) * step;
-    out[i] = q > 255 ? 255 : q;
-  }
-  return out;
-}
-
-// ============================================================================
-// Headless Chromium CDP Controller (Pure Node 24 WebSocket + spawn)
+// HEADLESS CHROMIUM CDP DRIVER (ZERO EXTERNAL DEPS)
 // ============================================================================
 
 function findChromeBinary(): string {
@@ -2239,293 +1660,316 @@ function findChromeBinary(): string {
   throw new Error("No Chromium binary found");
 }
 
-interface CdpClient {
-  send(method: string, params?: Record<string, unknown>, sessionId?: string): Promise<Record<string, unknown>>;
-  waitEvent(method: string, timeoutMs?: number): Promise<Record<string, unknown>>;
-  close(): void;
+function httpGetJson(url: string): Promise<any> {
+  return new Promise((resolve, reject) => {
+    http
+      .get(url, (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (d) => chunks.push(d));
+        res.on("end", () => {
+          try {
+            resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+          } catch (e) {
+            reject(e);
+          }
+        });
+      })
+      .on("error", reject);
+  });
 }
 
-async function connectCdp(wsUrl: string): Promise<CdpClient> {
-  const ws = new WebSocket(wsUrl);
-  await new Promise<void>((resolve, reject) => {
-    ws.addEventListener("open", () => resolve(), { once: true });
-    ws.addEventListener("error", (e) => reject(new Error(`CDP WS error: ${String(e)}`)), { once: true });
-  });
+class CdpSession {
+  private ws: WebSocket;
+  private nextId = 1;
+  private pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void }>();
+  private eventWaiters = new Map<string, Array<(p: any) => void>>();
 
-  let nextId = 1;
-  const pending = new Map<number, { resolve: (v: Record<string, unknown>) => void; reject: (e: Error) => void }>();
-  const eventWaiters = new Map<string, Array<(v: Record<string, unknown>) => void>>();
+  private constructor(ws: WebSocket) {
+    this.ws = ws;
+    ws.addEventListener("message", (ev) => {
+      const msg = JSON.parse(String(ev.data));
+      if (typeof msg.id === "number") {
+        const p = this.pending.get(msg.id);
+        if (p) {
+          this.pending.delete(msg.id);
+          if (msg.error) p.reject(new Error(`CDP error ${msg.error.code}: ${msg.error.message}`));
+          else p.resolve(msg.result);
+        }
+      } else if (msg.method) {
+        const list = this.eventWaiters.get(msg.method);
+        if (list && list.length > 0) {
+          this.eventWaiters.delete(msg.method);
+          for (const fn of list) fn(msg.params);
+        }
+      }
+    });
+  }
 
-  ws.addEventListener("message", (ev) => {
-    const msg = JSON.parse(String(ev.data)) as {
-      id?: number;
-      method?: string;
-      params?: Record<string, unknown>;
-      result?: Record<string, unknown>;
-      error?: { message: string };
-    };
-    if (typeof msg.id === "number") {
-      const p = pending.get(msg.id);
-      if (p) {
-        pending.delete(msg.id);
-        if (msg.error) p.reject(new Error(msg.error.message));
-        else p.resolve(msg.result ?? {});
-      }
-    } else if (msg.method) {
-      const list = eventWaiters.get(msg.method);
-      if (list && list.length > 0) {
-        eventWaiters.delete(msg.method);
-        for (const fn of list) fn(msg.params ?? {});
-      }
-    }
-  });
+  static connect(wsUrl: string): Promise<CdpSession> {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(wsUrl);
+      ws.addEventListener("open", () => resolve(new CdpSession(ws)));
+      ws.addEventListener("error", (e) => reject(new Error(`WebSocket connect error: ${String(e)}`)));
+    });
+  }
 
-  return {
-    send(method, params = {}, sessionId) {
-      const id = nextId++;
-      const payload: Record<string, unknown> = { id, method, params };
-      if (sessionId) payload.sessionId = sessionId;
-      return new Promise((resolve, reject) => {
-        pending.set(id, { resolve, reject });
-        ws.send(JSON.stringify(payload));
-      });
-    },
-    waitEvent(method, timeoutMs = 15000) {
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`Timeout waiting for CDP event ${method}`)), timeoutMs);
-        const list = eventWaiters.get(method) ?? [];
-        list.push((v) => {
-          clearTimeout(timer);
-          resolve(v);
-        });
-        eventWaiters.set(method, list);
-      });
-    },
-    close() {
-      try {
-        ws.close();
-      } catch {
-        // ignore
-      }
-    },
-  };
+  send(method: string, params: Record<string, unknown> = {}): Promise<any> {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  waitForEvent(method: string): Promise<any> {
+    return new Promise((resolve) => {
+      const list = this.eventWaiters.get(method) || [];
+      list.push(resolve);
+      this.eventWaiters.set(method, list);
+    });
+  }
+
+  close(): void {
+    this.ws.close();
+  }
 }
 
 interface DomAuditResult {
   fonts: string[];
-  heroInnerWidth: number;
-  heroLine1Width: number;
-  heroLine2Width: number;
-  heroLine1Pct: number;
-  heroLine2Pct: number;
-  heroFontPx: number;
-  heroLines: number;
+  heroColW: number;
+  heroL1W: number;
+  heroL2W: number;
+  heroL1Pct: number;
+  heroL2Pct: number;
+  heroHlPx: number;
   heroBodyPx: number;
   gridBodyPx: number;
   gridStatPx: number;
+  gridHlPx: number;
+  gridHlAudit: Array<{ num: number; w: number; maxW: number; pct: number; lines: number }>;
   digestBodyPx: number;
   digestPlacePx: number;
+  digestOutletPx: number;
   dateCheckPx: number;
-  gridHlFills: Array<{ id: number; pct: number; lines: number }>;
-  artAspectMaxErr: number;
-  kamchatkaGapPx: number;
-  kamchatkaSameRow: boolean;
-  allBlacksGapPx: number;
-  allBlacksSameRow: boolean;
+  dateCheckLines: number;
+  dateCheckW: number;
+  dateCheckMaxW: number;
+  utcGaps: Record<string, { gap: number; sameRow: boolean }>;
   digestOverflows: number[];
+  clipped: string[];
+  artMaxErr: number;
   footerBottom: number;
   pageOverflow: number;
-  clipped: string[];
-  bannedCount: number;
+  bannedHits: number;
 }
 
-async function renderWithChromium(htmlPath: string): Promise<{ rawPng: Buffer; domAudit: DomAuditResult }> {
+async function renderViaChromium(htmlPath: string): Promise<{ pngBuf: Buffer; dom: DomAuditResult }> {
   const chrome = findChromeBinary();
-  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "ni28-rev16-cdp-"));
+  const isHeadlessShell = chrome.includes("headless-shell");
+  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "ni28-prof-"));
 
-  const proc = spawn(
-    chrome,
-    [
-      "--headless=new",
-      "--no-sandbox",
-      "--disable-gpu",
-      "--disable-dev-shm-usage",
-      "--hide-scrollbars",
-      "--font-render-hinting=full",
-      "--disable-lcd-text",
-      "--disable-background-networking",
-      "--disable-default-apps",
-      "--disable-extensions",
-      "--no-first-run",
-      "--remote-debugging-port=0",
-      `--user-data-dir=${profileDir}`,
-      "about:blank",
-    ],
-    { stdio: ["ignore", "pipe", "pipe"] }
-  );
+  const args = [
+    ...(isHeadlessShell ? [] : ["--headless=new"]),
+    "--no-sandbox",
+    "--disable-gpu",
+    "--disable-dev-shm-usage",
+    "--hide-scrollbars",
+    "--font-render-hinting=full",
+    "--disable-lcd-text",
+    "--disable-background-networking",
+    "--disable-default-apps",
+    "--disable-extensions",
+    "--disable-sync",
+    "--no-first-run",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profileDir}`,
+    "about:blank",
+  ];
+
+  const proc = spawn(chrome, args, { stdio: ["ignore", "pipe", "pipe"] });
+  let stderrText = "";
 
   try {
-    const wsUrl = await new Promise<string>((resolve, reject) => {
-      let stderrBuf = "";
-      const timer = setTimeout(() => reject(new Error(`Chromium startup timeout: ${stderrBuf}`)), 20000);
-      proc.stderr.on("data", (chunk: Buffer) => {
-        stderrBuf += chunk.toString("utf8");
-        const m = stderrBuf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
-        if (m) {
-          clearTimeout(timer);
-          resolve(m[1]);
-        }
-      });
-      proc.once("exit", (code) => {
-        clearTimeout(timer);
-        reject(new Error(`Chromium exited early (${code}): ${stderrBuf}`));
-      });
+    const wsBrowserUrl = await new Promise<string>((resolve, reject) => {
+      const onChunk = (chunk: Buffer) => {
+        stderrText += chunk.toString("utf8");
+        const m = stderrText.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+        if (m) resolve(m[1]);
+      };
+      proc.stderr.on("data", onChunk);
+      proc.on("exit", (code) => reject(new Error(`Chrome exited early (${code}): ${stderrText}`)));
     });
 
-    const browserCdp = await connectCdp(wsUrl);
+    const parsed = new URL(wsBrowserUrl);
+    const listUrl = `http://${parsed.host}/json/list`;
+    let pageWs = "";
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const targets = await httpGetJson(listUrl);
+      const pageTarget = targets.find((t: any) => t.type === "page" && t.webSocketDebuggerUrl);
+      if (pageTarget) {
+        pageWs = pageTarget.webSocketDebuggerUrl;
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    if (!pageWs) throw new Error("Could not find page target in Chromium DevTools");
+
+    const cdp = await CdpSession.connect(pageWs);
     try {
-      const targetRes = await browserCdp.send("Target.createTarget", { url: "about:blank" });
-      const targetId = String(targetRes.targetId);
-      const attachRes = await browserCdp.send("Target.attachToTarget", { targetId, flatten: true });
-      const sid = String(attachRes.sessionId);
+      await cdp.send("Page.enable");
+      await cdp.send("Emulation.setDeviceMetricsOverride", {
+        width: PAGE_W,
+        height: PAGE_H,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
 
-      await browserCdp.send("Page.enable", {}, sid);
-      await browserCdp.send("Runtime.enable", {}, sid);
-      await browserCdp.send(
-        "Emulation.setDeviceMetricsOverride",
-        { width: 1024, height: 1024, deviceScaleFactor: 1, mobile: false },
-        sid
-      );
-
-      const loadDone = browserCdp.waitEvent("Page.loadEventFired", 15000);
-      await browserCdp.send("Page.navigate", { url: pathToFileURL(htmlPath).href }, sid);
+      const loadDone = cdp.waitForEvent("Page.loadEventFired");
+      await cdp.send("Page.navigate", { url: pathToFileURL(htmlPath).href });
       await loadDone;
 
-      // Wait for all 4 local TrueType fonts to finish loading & run DOM typography/layout audit
-      const evalRes = await browserCdp.send(
-        "Runtime.evaluate",
-        {
-          awaitPromise: true,
-          returnByValue: true,
-          expression: `(async () => {
-            await document.fonts.ready;
-            const fonts = [...document.fonts].map(f => f.family.replaceAll('"', '') + ':' + f.weight + ':' + f.status);
-            const heroCopy = document.querySelector('.hero-copy');
-            const hl1 = document.getElementById('hero-hl-1');
-            const hl2 = document.getElementById('hero-hl-2');
-            const heroHl = document.getElementById('hero-hl');
-            const heroInnerWidth = heroCopy.getBoundingClientRect().width;
-            const rangeWidth = (el) => {
-              const r = document.createRange();
-              r.selectNodeContents(el);
-              return r.getBoundingClientRect().width;
-            };
-            const heroLine1Width = rangeWidth(hl1);
-            const heroLine2Width = rangeWidth(hl2);
-            const heroFontPx = parseFloat(getComputedStyle(heroHl).fontSize);
-            const heroBodyPx = parseFloat(getComputedStyle(document.querySelector('.hero-body')).fontSize);
-            const gridBodyPx = parseFloat(getComputedStyle(document.querySelector('.gcard-dek')).fontSize);
-            const gridStatPx = parseFloat(getComputedStyle(document.querySelector('.gcard-stat')).fontSize);
-            const digestBodyPx = parseFloat(getComputedStyle(document.querySelector('.d-body')).fontSize);
-            const digestPlacePx = parseFloat(getComputedStyle(document.querySelector('.d-place')).fontSize);
-            const dateCheckPx = parseFloat(getComputedStyle(document.querySelector('.date-check-box')).fontSize);
+      const evalExpr = `(async () => {
+        await document.fonts.ready;
+        const fonts = [...document.fonts].map(f => f.family.replace(/['"]/g, '') + ':' + f.weight + ':' + f.status);
+        const heroCopy = document.querySelector('.hero-copy');
+        const heroColW = heroCopy.clientWidth;
+        const l1 = document.getElementById('hero-l1');
+        const l2 = document.getElementById('hero-l2');
+        const heroL1W = Number(l1.getBoundingClientRect().width.toFixed(1));
+        const heroL2W = Number(l2.getBoundingClientRect().width.toFixed(1));
+        const heroHlPx = parseFloat(getComputedStyle(document.querySelector('.hero-hl')).fontSize);
+        const heroBodyPx = parseFloat(getComputedStyle(document.querySelector('.hero-body')).fontSize);
+        const gridBodyPx = parseFloat(getComputedStyle(document.querySelector('.g-body')).fontSize);
+        const gridStatPx = parseFloat(getComputedStyle(document.querySelector('.g-stat')).fontSize);
+        const gridHlPx = parseFloat(getComputedStyle(document.querySelector('.g-hl')).fontSize);
+        const digestBodyPx = parseFloat(getComputedStyle(document.querySelector('.d-text')).fontSize);
+        const digestPlacePx = parseFloat(getComputedStyle(document.querySelector('.d-place')).fontSize);
+        const digestOutletPx = parseFloat(getComputedStyle(document.querySelector('.d-out')).fontSize);
 
-            const gridHlFills = [...document.querySelectorAll('.gcard-hl')].map(el => {
-              const id = Number(el.dataset.hl);
-              const boxW = el.parentElement.getBoundingClientRect().width - 12;
-              const lines = [...el.querySelectorAll('.hl-line')];
-              const maxW = Math.max(...lines.map(l => rangeWidth(l)));
-              return { id, pct: Number(((maxW / boxW) * 100).toFixed(1)), lines: lines.length };
-            });
+        const dcEl = document.getElementById('dc-text');
+        const dcBar = document.querySelector('.datecheck-bar');
+        const dcPill = document.querySelector('.dc-pill');
+        const dcRect = dcEl.getBoundingClientRect();
+        const dcRange = document.createRange();
+        dcRange.selectNodeContents(dcEl);
+        const dcYs = new Set([...dcRange.getClientRects()].filter(r => r.width > 1 && r.height > 1).map(r => Math.round(r.top)));
+        const dcLines = dcYs.size;
+        const dateCheckPx = parseFloat(getComputedStyle(dcEl).fontSize);
+        const dateCheckW = Number(dcRect.width.toFixed(1));
+        const dateCheckMaxW = Number((dcBar.clientWidth - dcPill.getBoundingClientRect().width - 20).toFixed(1));
 
-            let artAspectMaxErr = 0;
-            for (const svg of document.querySelectorAll('.card-art-svg')) {
-              const vb = svg.getAttribute('viewBox').split(' ').map(Number);
-              const rect = svg.getBoundingClientRect();
-              const err = Math.abs((rect.width / rect.height) - (vb[2] / vb[3]));
-              if (err > artAspectMaxErr) artAspectMaxErr = err;
-            }
+        const gridHlAudit = [...document.querySelectorAll('.g-hl')].map(el => {
+          const parent = el.parentElement;
+          const maxW = parent.clientWidth - 14;
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const rects = [...r.getClientRects()];
+          const w = rects.reduce((m, rc) => Math.max(m, rc.width), 0);
+          return {
+            num: Number(el.dataset.num),
+            w: Number(w.toFixed(1)),
+            maxW: Number(maxW.toFixed(1)),
+            pct: Number(((w / maxW) * 100).toFixed(1)),
+            lines: new Set(rects.map(rc => Math.round(rc.top))).size
+          };
+        });
 
-            const checkUtcRow = (did) => {
-              const row = document.querySelector('.drow[data-did="' + did + '"]');
-              const src = row.querySelector('.d-src');
-              const utc = row.querySelector('.d-utc');
-              const sr = src.getBoundingClientRect();
-              const ur = utc.getBoundingClientRect();
-              return {
-                gap: Number((ur.left - sr.right).toFixed(1)),
-                sameRow: Math.abs((ur.top + ur.height / 2) - (sr.top + sr.height / 2)) < 4,
-              };
-            };
-            const kam = checkUtcRow(25);
-            const ab = checkUtcRow(34);
+        const clipped = [];
+        for (const el of document.querySelectorAll('.hero-copy, .g-card, .g-content, .digest-wrap, .datecheck-bar, .map-card')) {
+          if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) {
+            clipped.push((el.className || el.tagName) + '#' + (el.dataset.num || '') + '(' + el.scrollWidth + 'x' + el.scrollHeight + '>' + el.clientWidth + 'x' + el.clientHeight + ')');
+          }
+        }
+        const voteBarH = document.querySelector('.vote-bar').getBoundingClientRect().height;
+        if (voteBarH < 18.5) clipped.push('vote-bar(h=' + voteBarH.toFixed(1) + ')');
+        const digWrapRect = document.querySelector('.digest-wrap').getBoundingClientRect();
+        for (const row of document.querySelectorAll('.d-row')) {
+          const rr = row.getBoundingClientRect();
+          if (rr.bottom > digWrapRect.bottom - 1) clipped.push('d-row-bot#' + row.dataset.num);
+        }
+        const digestOverflows = [];
+        for (const row of document.querySelectorAll('.d-row')) {
+          if (row.scrollWidth > row.clientWidth + 1) {
+            digestOverflows.push(Number(row.dataset.num));
+          }
+        }
 
-            const digestOverflows = [];
-            for (const row of document.querySelectorAll('.drow')) {
-              const rr = row.getBoundingClientRect();
-              const txt = row.querySelector('.d-text');
-              const lastChild = txt.lastElementChild;
-              if (lastChild && lastChild.getBoundingClientRect().right > rr.right + 0.5) {
-                digestOverflows.push(Number(row.dataset.did));
-              }
-            }
+        const utcGaps = {};
+        for (const badge of document.querySelectorAll('.d-utc')) {
+          const key = badge.dataset.key;
+          const row = badge.closest('.d-row');
+          const out = row.querySelector('.d-out');
+          const br = badge.getBoundingClientRect();
+          const or = out.getBoundingClientRect();
+          const gap = Number((br.left - or.right).toFixed(1));
+          const sameRow = Math.abs((br.top + br.height / 2) - (or.top + or.height / 2)) < 5;
+          utcGaps[key] = { gap, sameRow };
+        }
 
-            const clipped = [];
-            for (const el of document.querySelectorAll('.gcard, .drow, .hero-copy, .date-check-box')) {
-              if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) {
-                clipped.push(el.className + ':' + (el.dataset.id || el.dataset.did || 'box') + '(' + el.scrollWidth + '/' + el.clientWidth + ',' + el.scrollHeight + '/' + el.clientHeight + ')');
-              }
-            }
+        let artMaxErr = 0;
+        for (const svg of document.querySelectorAll('svg.scene-svg')) {
+          const vb = svg.viewBox.baseVal;
+          const rc = svg.getBoundingClientRect();
+          const err = Math.abs((rc.width / rc.height) - (vb.width / vb.height));
+          if (err > artMaxErr) artMaxErr = err;
+        }
 
-            const footerBottom = Math.round(document.querySelector('.footer-bar').getBoundingClientRect().bottom);
-            const pageOverflow = Math.max(0, Math.round(document.querySelector('.page').scrollHeight - 1024));
-            const bannedRe = new RegExp("jud" + "ge", "gi");
-            const bannedMatches = (document.body.innerText.match(bannedRe) || []).length;
+        const footer = document.querySelector('.footer');
+        const footerBottom = Number(footer.getBoundingClientRect().bottom.toFixed(1));
+        const page = document.querySelector('.page');
+        const pageOverflow = Math.max(0, page.scrollHeight - page.clientHeight, page.scrollWidth - page.clientWidth);
+        const forbidden = String.fromCharCode(74, 85, 68, 71, 69);
+        const textUp = (document.body.innerText || '').toUpperCase();
+        const bannedHits = textUp.split(forbidden).length - 1;
 
-            return {
-              fonts,
-              heroInnerWidth: Number(heroInnerWidth.toFixed(1)),
-              heroLine1Width: Number(heroLine1Width.toFixed(1)),
-              heroLine2Width: Number(heroLine2Width.toFixed(1)),
-              heroLine1Pct: Number(((heroLine1Width / heroInnerWidth) * 100).toFixed(1)),
-              heroLine2Pct: Number(((heroLine2Width / heroInnerWidth) * 100).toFixed(1)),
-              heroFontPx,
-              heroLines: heroHl.querySelectorAll('.hero-hl-line').length,
-              heroBodyPx,
-              gridBodyPx,
-              gridStatPx,
-              digestBodyPx,
-              digestPlacePx,
-              dateCheckPx,
-              gridHlFills,
-              artAspectMaxErr: Number(artAspectMaxErr.toFixed(4)),
-              kamchatkaGapPx: kam.gap,
-              kamchatkaSameRow: kam.sameRow,
-              allBlacksGapPx: ab.gap,
-              allBlacksSameRow: ab.sameRow,
-              digestOverflows,
-              footerBottom,
-              pageOverflow,
-              clipped,
-              bannedCount: bannedMatches,
-            };
-          })()`,
-        },
-        sid
-      );
+        return {
+          fonts,
+          heroColW,
+          heroL1W,
+          heroL2W,
+          heroL1Pct: Number(((heroL1W / heroColW) * 100).toFixed(1)),
+          heroL2Pct: Number(((heroL2W / heroColW) * 100).toFixed(1)),
+          heroHlPx,
+          heroBodyPx,
+          gridBodyPx,
+          gridStatPx,
+          gridHlPx,
+          gridHlAudit,
+          digestBodyPx,
+          digestPlacePx,
+          digestOutletPx,
+          dateCheckPx,
+          dateCheckLines: dcLines,
+          dateCheckW,
+          dateCheckMaxW,
+          utcGaps,
+          digestOverflows,
+          clipped,
+          artMaxErr: Number(artMaxErr.toFixed(4)),
+          footerBottom,
+          pageOverflow,
+          bannedHits
+        };
+      })()`;
 
-      const valObj = (evalRes.result as { value?: DomAuditResult } | undefined)?.value;
-      if (!valObj) throw new Error(`DOM audit failed: ${JSON.stringify(evalRes)}`);
+      const evalRes = await cdp.send("Runtime.evaluate", {
+        expression: evalExpr,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      if (evalRes.exceptionDetails) {
+        throw new Error(`DOM eval error: ${JSON.stringify(evalRes.exceptionDetails)}`);
+      }
+      const dom = evalRes.result.value as DomAuditResult;
 
-      const shot = await browserCdp.send(
-        "Page.captureScreenshot",
-        { format: "png", captureBeyondViewport: false },
-        sid
-      );
-      const rawPng = Buffer.from(String(shot.data), "base64");
-      return { rawPng, domAudit: valObj };
+      const shot = await cdp.send("Page.captureScreenshot", {
+        format: "png",
+        fromSurface: true,
+      });
+      const pngBuf = Buffer.from(shot.data, "base64");
+      return { pngBuf, dom };
     } finally {
-      browserCdp.close();
+      cdp.close();
     }
   } finally {
     proc.kill("SIGKILL");
@@ -2533,73 +1977,295 @@ async function renderWithChromium(htmlPath: string): Promise<{ rawPng: Buffer; d
   }
 }
 
-async function run(): Promise<void> {
-  const repoDir = path.dirname(fileURLToPath(import.meta.url));
-  const outPng = path.join(repoDir, "entry.png");
-  const audit = computeEditionAudit();
-  const html = buildBroadsheetHtml(repoDir, audit);
+// ============================================================================
+// PURE NODE STDLIB PNG DECODER & DETERMINISTIC RGB8 RE-ENCODER (COLOR TYPE 2)
+// ============================================================================
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ni28-rev16-html-"));
-  const htmlPath = path.join(tmpDir, "broadsheet.html");
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(buf: Buffer): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function makeChunk(type: string, data: Buffer): Buffer {
+  const out = Buffer.alloc(12 + data.length);
+  out.writeUInt32BE(data.length, 0);
+  out.write(type, 4, 4, "ascii");
+  data.copy(out, 8);
+  const crc = crc32(out.subarray(4, 8 + data.length));
+  out.writeUInt32BE(crc, 8 + data.length);
+  return out;
+}
+
+function paeth(a: number, b: number, c: number): number {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+function decodePngToRgb(png: Buffer): { width: number; height: number; rgb: Uint8Array } {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (!png.subarray(0, 8).equals(sig)) throw new Error("Invalid PNG magic from Chromium");
+
+  let off = 8;
+  let width = 0;
+  let height = 0;
+  let bitDepth = 0;
+  let colorType = 0;
+  const idats: Buffer[] = [];
+
+  while (off < png.length) {
+    const len = png.readUInt32BE(off);
+    const type = png.subarray(off + 4, off + 8).toString("ascii");
+    const body = png.subarray(off + 8, off + 8 + len);
+    if (type === "IHDR") {
+      width = body.readUInt32BE(0);
+      height = body.readUInt32BE(4);
+      bitDepth = body[8];
+      colorType = body[9];
+    } else if (type === "IDAT") {
+      idats.push(body);
+    } else if (type === "IEND") {
+      break;
+    }
+    off += 12 + len;
+  }
+
+  if (bitDepth !== 8 || (colorType !== 2 && colorType !== 6)) {
+    throw new Error(`Unsupported Chromium PNG format: bitDepth=${bitDepth}, colorType=${colorType}`);
+  }
+  const bpp = colorType === 6 ? 4 : 3;
+  const stride = width * bpp;
+  const raw = zlib.inflateSync(Buffer.concat(idats));
+  const recon = new Uint8Array(height * stride);
+
+  for (let y = 0; y < height; y++) {
+    const rowOff = y * (stride + 1);
+    const ftype = raw[rowOff];
+    const dstOff = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const val = raw[rowOff + 1 + x];
+      const a = x >= bpp ? recon[dstOff + x - bpp] : 0;
+      const b = y > 0 ? recon[dstOff - stride + x] : 0;
+      const c = x >= bpp && y > 0 ? recon[dstOff - stride + x - bpp] : 0;
+      let u = val;
+      if (ftype === 1) u = (val + a) & 0xff;
+      else if (ftype === 2) u = (val + b) & 0xff;
+      else if (ftype === 3) u = (val + ((a + b) >> 1)) & 0xff;
+      else if (ftype === 4) u = (val + paeth(a, b, c)) & 0xff;
+      recon[dstOff + x] = u;
+    }
+  }
+
+  const rgb = new Uint8Array(width * height * 3);
+  if (bpp === 3) {
+    rgb.set(recon);
+  } else {
+    for (let i = 0, j = 0; i < width * height; i++, j += 3) {
+      const k = i * 4;
+      rgb[j] = recon[k];
+      rgb[j + 1] = recon[k + 1];
+      rgb[j + 2] = recon[k + 2];
+    }
+  }
+  return { width, height, rgb };
+}
+
+function quantizeRgb(src: Uint8Array, step: number): Uint8Array {
+  if (step <= 1) return src;
+  const out = new Uint8Array(src.length);
+  for (let i = 0; i < src.length; i++) {
+    const v = src[i];
+    if (v <= 8 || v >= 247) {
+      out[i] = v;
+    } else {
+      const q = Math.round(v / step) * step;
+      out[i] = q > 255 ? 255 : q;
+    }
+  }
+  return out;
+}
+
+function encodeRgbPng(width: number, height: number, rgb: Uint8Array): { png: Buffer; filterName: string } {
+  const stride = width * 3;
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // 8-bit
+  ihdr[9] = 2; // Color Type 2: Truecolor RGB8
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const filterModes: Array<{ name: string; build: () => Buffer }> = [
+    {
+      name: "None",
+      build: () => {
+        const out = Buffer.alloc(height * (stride + 1));
+        for (let y = 0; y < height; y++) {
+          const ro = y * (stride + 1);
+          out[ro] = 0;
+          out.set(rgb.subarray(y * stride, (y + 1) * stride), ro + 1);
+        }
+        return out;
+      },
+    },
+    {
+      name: "Sub",
+      build: () => {
+        const out = Buffer.alloc(height * (stride + 1));
+        for (let y = 0; y < height; y++) {
+          const ro = y * (stride + 1);
+          const so = y * stride;
+          out[ro] = 1;
+          for (let x = 0; x < stride; x++) {
+            const a = x >= 3 ? rgb[so + x - 3] : 0;
+            out[ro + 1 + x] = (rgb[so + x] - a) & 0xff;
+          }
+        }
+        return out;
+      },
+    },
+    {
+      name: "Up",
+      build: () => {
+        const out = Buffer.alloc(height * (stride + 1));
+        for (let y = 0; y < height; y++) {
+          const ro = y * (stride + 1);
+          const so = y * stride;
+          out[ro] = 2;
+          for (let x = 0; x < stride; x++) {
+            const b = y > 0 ? rgb[so - stride + x] : 0;
+            out[ro + 1 + x] = (rgb[so + x] - b) & 0xff;
+          }
+        }
+        return out;
+      },
+    },
+    {
+      name: "Paeth",
+      build: () => {
+        const out = Buffer.alloc(height * (stride + 1));
+        for (let y = 0; y < height; y++) {
+          const ro = y * (stride + 1);
+          const so = y * stride;
+          out[ro] = 4;
+          for (let x = 0; x < stride; x++) {
+            const a = x >= 3 ? rgb[so + x - 3] : 0;
+            const b = y > 0 ? rgb[so - stride + x] : 0;
+            const c = x >= 3 && y > 0 ? rgb[so - stride + x - 3] : 0;
+            out[ro + 1 + x] = (rgb[so + x] - paeth(a, b, c)) & 0xff;
+          }
+        }
+        return out;
+      },
+    },
+  ];
+
+  let bestBuf: Buffer | null = null;
+  let bestName = "";
+  for (const mode of filterModes) {
+    const filtered = mode.build();
+    const idat = zlib.deflateSync(filtered, { level: 9, memLevel: 9 });
+    const full = Buffer.concat([sig, makeChunk("IHDR", ihdr), makeChunk("IDAT", idat), makeChunk("IEND", Buffer.alloc(0))]);
+    if (!bestBuf || full.length < bestBuf.length) {
+      bestBuf = full;
+      bestName = mode.name;
+    }
+  }
+  return { png: bestBuf!, filterName: bestName };
+}
+
+async function run(): Promise<void> {
+  const stats = computeMatrix();
+  const { svg: mapSvg, audit: mapAudit } = buildWorldMapSvg();
+  const html = buildHtml(stats, mapSvg);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ni28-rev17-"));
+  const htmlPath = path.join(tmpDir, "edition.html");
   fs.writeFileSync(htmlPath, html, "utf8");
 
-  let rawPng: Buffer;
-  let domAudit: DomAuditResult;
+  let pngBuf: Buffer;
+  let dom: DomAuditResult;
   try {
-    ({ rawPng, domAudit } = await renderWithChromium(htmlPath));
+    const res = await renderViaChromium(htmlPath);
+    pngBuf = res.pngBuf;
+    dom = res.dom;
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 
-  const decoded = decodePngToRgb(rawPng);
-  if (decoded.width !== 1024 || decoded.height !== 1024) {
-    throw new Error(`Unexpected dimensions ${decoded.width}x${decoded.height}`);
+  const decoded = decodePngToRgb(pngBuf);
+  if (decoded.width !== PAGE_W || decoded.height !== PAGE_H) {
+    throw new Error(`Unexpected screenshot dimensions: ${decoded.width}x${decoded.height}`);
   }
 
-  // Deterministically encode pure 8-bit RGB8 PNG (Color Type 2) targeting 210-265 KB
-  const MAX_TARGET_BYTES = 263_000;
-  let finalPng: Buffer | null = null;
-  let chosenStep = 1;
-  for (const step of [1, 4, 6, 8]) {
-    const q = quantizeRgb(decoded.rgb, step);
-    const enc = encodeRgbPngBest(1024, 1024, q);
-    finalPng = enc;
-    chosenStep = step;
-    if (enc.length <= MAX_TARGET_BYTES) break;
+  // Deterministic RGB8 re-encode targeting 210–265 KB (no indexed color, zero noise)
+  let chosenPng: Buffer | null = null;
+  let chosenFilter = "";
+  let chosenQ = 1;
+  for (const q of [1, 4, 6, 8, 10, 12]) {
+    const qRgb = quantizeRgb(decoded.rgb, q);
+    const enc = encodeRgbPng(decoded.width, decoded.height, qRgb);
+    chosenPng = enc.png;
+    chosenFilter = enc.filterName;
+    chosenQ = q;
+    if (enc.png.length <= TARGET_MAX_BYTES) break;
   }
 
-  fs.writeFileSync(outPng, finalPng!);
-  const sha256 = crypto.createHash("sha256").update(finalPng!).digest("hex");
+  const outPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(__dirname, "entry.png");
+  fs.writeFileSync(outPath, chosenPng!);
+  const sha = crypto.createHash("sha256").update(chosenPng!).digest("hex");
 
-  const regSummary = ALL_REGIONS.map((r) => `${r}=${audit.regionCounts[r]}`).join(" ");
-  const beatSummary = ALL_BEATS.map((b) => `${b}=${audit.beatCounts[b]}`).join(" ");
-  const gridFills = domAudit.gridHlFills.map((g) => `#${g.id}:${g.pct}%`).join(" ");
+  const regStr = REGION_LIST.map((r) => `${r}=${stats.regions[r]}`).join(" ");
+  const beatStr = BEAT_LIST.map((b) => `${b}=${stats.beats[b]}`).join(" ");
+  const hlStr = dom.gridHlAudit.map((h) => `#${h.num}:${h.pct}%(${h.lines}L)`).join(" ");
+  const utcStr = Object.entries(dom.utcGaps)
+    .map(([k, v]) => `${k}Gap=${v.gap}px(sameRow=${v.sameRow})`)
+    .join(" ");
 
-  console.log(`FONTS: ${domAudit.fonts.join(",")}`);
+  console.log(`FONTS: ${dom.fonts.join(",")}`);
   console.log(
-    `COUNTS: stories=${audit.totalStories} regions=${ALL_REGIONS.length} scenes=${audit.sceneCount} digest=${audit.digestCount} official=${audit.badgeCounts.OFFICIAL} confirmed=${audit.badgeCounts.CONFIRMED} reported=${audit.badgeCounts.REPORTED} claim=${audit.badgeCounts.CLAIM} clipped=${domAudit.clipped.length}`
+    `COUNTS: stories=${stats.totalStories} regions=${REGION_LIST.length} scenes=${stats.sceneCount} digest=${stats.digestCount} official=${stats.badges.OFFICIAL} confirmed=${stats.badges.CONFIRMED} reported=${stats.badges.REPORTED} claim=${stats.badges.CLAIM} clipped=${dom.clipped.length}`
   );
-  console.log(`MATRIX: beats=${ALL_BEATS.length} maxBeat=${audit.maxBeatPct}% bytes=${finalPng!.length} qStep=${chosenStep}`);
-  console.log(`REGIONS: ${regSummary}`);
-  console.log(`BEATS: ${beatSummary}`);
+  console.log(`REGIONS: ${regStr}`);
+  console.log(`BEATS: ${beatStr}`);
   console.log(
-    `MAP_AUDIT: pins=${audit.mapPins} minDist=${audit.mapMinDist}px minEdge=${audit.mapMinEdge}px collisions=${audit.mapCollisions} clipped=${audit.mapClipped}`
+    `MATRIX: beats=${BEAT_LIST.length} maxBeat=${stats.maxBeatPct}% bytes=${chosenPng!.length} filter=${chosenFilter} qStep=${chosenQ} sha256=${sha}`
   );
   console.log(
-    `TYPO_AUDIT: heroHl=${domAudit.heroLine1Width}px/${domAudit.heroInnerWidth}px(L1=${domAudit.heroLine1Pct}% L2=${domAudit.heroLine2Pct}% @${domAudit.heroFontPx}px ${domAudit.heroLines}L) heroBody=${domAudit.heroBodyPx}px gridBody=${domAudit.gridBodyPx}px gridStat=${domAudit.gridStatPx}px digestBody=${domAudit.digestBodyPx}px digestPlace=${domAudit.digestPlacePx}px dateCheck=${domAudit.dateCheckPx}px`
+    `MAP_AUDIT: pins=${mapAudit.pinCount} minDist=${mapAudit.minDist}px minEdge=${mapAudit.minEdge}px collisions=${mapAudit.collisions} clipped=${mapAudit.clipped}`
   );
-  console.log(`GRID_HL_FILL: ${gridFills}`);
-  console.log(`ART_ASPECT: maxErr=${domAudit.artAspectMaxErr}`);
   console.log(
-    `DOM_AUDIT: kamchatkaGap=${domAudit.kamchatkaGapPx}px(sameRow=${domAudit.kamchatkaSameRow}) allBlacksGap=${domAudit.allBlacksGapPx}px(sameRow=${domAudit.allBlacksSameRow}) digestOverflows=[${domAudit.digestOverflows.join(",")}] footerBottom=${domAudit.footerBottom}px pageOverflow=${domAudit.pageOverflow}px clipped=[${domAudit.clipped.join("; ")}] banned=${domAudit.bannedCount}`
+    `TYPO_AUDIT: heroHl=${dom.heroL1W}px/${dom.heroColW}px(L1=${dom.heroL1Pct}% L2=${dom.heroL2Pct}% @${dom.heroHlPx}px) heroBody=${dom.heroBodyPx}px gridHl=${dom.gridHlPx}px gridBody=${dom.gridBodyPx}px gridStat=${dom.gridStatPx}px digestBody=${dom.digestBodyPx}px digestPlace=${dom.digestPlacePx}px digestOutlet=${dom.digestOutletPx}px dateCheck=${dom.dateCheckPx}px(${dom.dateCheckLines}L ${dom.dateCheckW}px/${dom.dateCheckMaxW}px)`
   );
-  console.log(`SHA256: ${sha256}`);
+  console.log(`GRID_HL_FILL: ${hlStr}`);
+  console.log(`ART_ASPECT: maxErr=${dom.artMaxErr}`);
+  console.log(
+    `DOM_AUDIT: ${utcStr} digestOverflows=[${dom.digestOverflows.join(",")}] footerBottom=${dom.footerBottom}px pageOverflow=${dom.pageOverflow}px clipped=[${dom.clipped.join(",")}] banned=${dom.bannedHits}`
+  );
+
+  if (chosenPng!.length < TARGET_MIN_BYTES || chosenPng!.length > TARGET_MAX_BYTES) {
+    console.log(`SIZE_NOTE: ${chosenPng!.length} bytes (target window ${TARGET_MIN_BYTES}-${TARGET_MAX_BYTES})`);
+  }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
-if (isMain) {
-  run().catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
-}
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

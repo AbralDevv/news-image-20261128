@@ -11,17 +11,17 @@ A deterministic broadsheet edition summing up Saturday, 28 November 2026's world
 typography via `render.ts` (local headless Chromium CDP + pure Node stdlib deterministic RGB8 PNG re-encoder)
 and verified/published at evaluation time by `main.ts` (Node 22+ stdlib only: `node:fs`, `node:path`,
 `node:crypto`, `node:zlib`):
-**37 pure-Saturday live-verified stories, 12 regions (`2–5` each), 10 beats (`3–7` each, max `18.9%`), 7-band weekend broadsheet architecture (classic serif nameplate + giant `32px` centered date + dominant Taiwan mixed-case Hero with `42.0px` full-measure two-line headline at `97.4%` Line 1 / `87.4%` Line 2 column fill, 22-seat & two-tone vote bars beside a coordinate-projected 13-pin leader-line World Map + uniform 4×3 grid of 12 picture stories at native `1.000` art aspect + symmetric 2-column 24-story digest in hinted `13.0px` Noto Sans with crimson numbers `14–37`, anchored inline UTC badges, and column rules + 3-line `11.4px` `DATE CHECK` footer with bolded excluded dates), 13 unobstructed editorial SVG scenes, `13/13` scene headlines + `24/24` digest lines word-readable cold at `300×300`, 13 unique crimson hard-fact stat callouts, honest UTC/Saturday timestamps, `37/37` full source attribution in dark slate ink, and 13 scene tier badges (`3 OFFICIAL / 7 CONFIRMED / 1 REPORTED / 2 CLAIM`) matching the footer legend.**
+**34 pure-Saturday live-verified stories, 12 regions (`2–5` each), 10 beats (`3–5` each, max `14.7%`), 7-band weekend broadsheet architecture (classic serif nameplate + giant `32px` centered date + dominant Taiwan mixed-case Hero with `43.2px` full-measure two-line headline at `97.4%` Line 1 / `96.2%` Line 2 column fill, 22-seat & two-tone vote bars beside a coordinate-projected 10-pin leader-line World Map + uniform 3×3 grid of 9 picture stories at native `1.000` art aspect + symmetric 2-column 24-story digest in hinted `13.0px` Noto Sans with crimson numbers `11–34`, anchored inline UTC badges, and column rules + 1-line `12.4px` `DATE CHECK` footer with bolded excluded dates), 10 unobstructed editorial SVG scenes, `10/10` scene headlines + `9/9` grid bodies + `24/24` digest lines word-readable cold at `300×300`, 9 unique crimson hard-fact stat callouts, honest UTC/Saturday timestamps, `34/34` full source attribution in dark slate ink, and 10 scene tier badges (`2 OFFICIAL / 6 CONFIRMED / 1 REPORTED / 1 CLAIM`) matching the footer legend.**
 
-## What the image shows (rev16)
+## What the image shows (rev17)
 
-- **Classic Broadsheet Masthead (Bands 1–3):** Hinted Noto Serif Bold nameplate **`THE SATURDAY WORLD`** (`21.5px`, left) + `37 STORIES · 12 REGIONS · 13 SCENES` (right); giant centered **`SATURDAY 28 NOVEMBER 2026`** (`32.0px` Noto Serif Bold) with flanking double rules; crimson `12.6px` summary deck + `12.0px` 6-node `SATURDAY UTC` timeline (`~05:30` Kunar blast · `08:00` Taiwan polls close · `09:30` Victoria concession · `13:30` Macy's parade · `17:30` LA quake · `20:00` Libertadores kick-off)
-- **Dominant Taiwan Hero + Coordinate-Projected Leader-Line World Map (Band 4):** Left Hero pairs layered Taipei 101 + foreground hand-casting-ballot editorial art with full-measure two-line serif headline (`KMT keeps Taipei / as Taiwan votes`, `42.0px`, `366.3px/376px = 97.4%` Line 1 / `87.4%` Line 2), 22-seat bar (`22 RACES · UNOFFICIAL COUNT` · `KMT 11 · Indep. 1 · DPP 10`), bold two-tone vote bar (`Chiang (KMT) 53.7%` vs `Shen (DPP) 45.7%`, `12px` white), Prop. 22 nuclear revival + PLA summary, crimson callout `DPP doubles 2022 tally:`, `Focus Taiwan/CNA · AP`, `08:00 UTC (polls close)`, and `[CONFIRMED]`. Right panel houses an equirectangular world map projecting 13 exact coordinate dots connected via crisp leader lines to collision-free numbered badges (`1–13`, `minDist=25.5px`, `minEdge=8.8px`, `0` collisions, `0` overhangs) above a 3-line city key
-- **Uniform 4×3 Picture-Story Grid (12 Cards, Band 5):** Twelve broadsheet cards (`#2–#13`) covering Kunar (jagged multi-tongue blast flare inside smoke plume), Victoria (neoclassical Parliament House colonnade + Southern Cross ballot box), Myanmar (brightened warm pavilion with vivid festive bunting + jet), Russia (`Russia claims 1,246 / drones downed`), Saudi (`Saudi says Houthi / missile downed`), ITLOS (`S. ATLANTIC` display pill, counted under `LATAM`), Los Angeles, Tbilisi (complete unclipped 5-cross Georgian flag + EU 12-star flag), Crete (dinghy with 6 visible orange-vested passengers + Greek Coast Guard rescue cutter + round `20×20` lifebuoy), Copa Libertadores (`Palmeiras win 4th / Libertadores title`), South Africa state funeral (unobstructed 6-color SA flag at half-mast), and Macy's 100th parade (`Macy's 100th rolls / 2 days late in NYC` with a true circular `28×28` red `100` balloon) — each with unobstructed art at native `1.000` aspect, `18.4px` Noto Serif Bold 2-line headline (`60.7–81.6%` width), `10.8px` body, unique `10.7px` crimson stat callout, honest `HH:MM UTC` or `SAT 28 NOV` stamp, dark slate `#334155` source(s), and compact tier pill
-- **Symmetric 2-Column 24-Story Digest (`ALSO ON SATURDAY — 24 MORE STORIES`, Band 6):** Two-column rows (`14–25` left, `26–37` right) in hinted `13.0px` Noto Sans on crisp `#FFFDF8` paper with `#070B14` ink, crimson numbers, bold dark place leads, dark slate `#263547` spelled-out outlets, crisp column rules, zero clipping (`clipped=0`), zero overflows (`digestOverflows=[]`), preserved distinguishing detail for `#18` (`Mon mining` chemical export ban) and `#34` (`Beat England 26-8 at Twickenham, 3rd`, `13.5px` clearance to `16:40 UTC`), anchored inline `13:15 UTC` badge on `#25` Kamchatka (`13.5px` gap, same row), verified hard-news items for `#23` (`Peru/Ecuador` El Niño floods, `AP · The Guardian`) and `#35` (`Kyiv` sanctions 67 firms & grid media ban, `Ukrinform · The Guardian`), plus clarified `#14` (`34.5% turnout`) & `#32` (`50h entry bar`)
-- **Light 2-Part Footer (Band 7):** Three crisp lines of `11.4px` `DATE CHECK` (`14` non-Saturday exclusions with bolded dates + `Cutoff: end Sat 28 Nov UTC.`) above a single-line colophon paired with the exact programmatic 4-tier scene badge legend (`OFFICIAL 3: govt/court · CONFIRMED 7: 2 sources · REPORTED 1: 1 source · CLAIM 2: hedged`)
+- **Classic Broadsheet Masthead (Bands 1–3):** Hinted Noto Serif Bold nameplate **`THE SATURDAY WORLD`** (`21.5px`, left) + `34 STORIES · 12 REGIONS · 10 SCENES` (right); giant centered **`SATURDAY 28 NOVEMBER 2026`** (`32.0px` Noto Serif Bold) with flanking double rules; crimson `12.6px` summary deck + `12.0px` 6-node `SATURDAY UTC` timeline (`~05:30` Kunar blast · `08:00` Taiwan polls close · `09:30` Victoria concession · `13:30` Macy's parade · `17:30` LA quake · `20:00` Libertadores kick-off)
+- **Dominant Taiwan Hero + Coordinate-Projected Leader-Line World Map (Band 4):** Left Hero pairs layered Taipei 101 + foreground hand-casting-ballot editorial art with full-measure two-line serif headline (`KMT keeps Taipei / as Taiwan votes`, `43.2px`, `382.7px/393px = 97.4%` Line 1 / `96.2%` Line 2), 22-seat bar (`22 RACES · UNOFFICIAL COUNT` · `KMT 11 · Indep. 1 · DPP 10`), bold two-tone vote bar (`Chiang (KMT) 53.7%` vs `Shen (DPP) 45.7%`, `12px` white), Prop. 22 nuclear revival + PLA summary, crimson callout `DPP doubles 2022 tally:`, `Focus Taiwan/CNA · AP`, `08:00 UTC (polls close)`, and `[CONFIRMED]`. Right panel houses an equirectangular world map projecting 10 exact coordinate dots connected via crisp leader lines to collision-free numbered badges (`1–10`, `minDist=22.8px`, `minEdge=11.2px`, `0` collisions, `0` overhangs) above a 3-line city key
+- **Uniform 3×3 Picture-Story Grid (9 Cards, Band 5):** Nine broadsheet cards (`#2–#10`) covering Kunar (jagged multi-tongue blast flare inside smoke plume), Victoria (neoclassical Parliament House colonnade + Southern Cross ballot box), Myanmar (brightened warm pavilion with vivid festive bunting + jet), Russia (`Russia claims 1,246 / drones downed`), ITLOS (`S. ATLANTIC` display pill, counted under `LATAM`), Tbilisi (complete unclipped 5-cross Georgian flag + EU 12-star flag), Crete (dinghy with 6 visible orange-vested passengers + Greek Coast Guard rescue cutter + round lifebuoy), South Africa state funeral (unobstructed 6-color SA flag at half-mast), and Macy's 100th parade (`Macy's 100th rolls / 2 days late in NYC` with a true circular `12×12` yellow balloon + red centennial `100` disc) — each with unobstructed art at native `1.000` aspect, `17.6px` Noto Serif Bold 1-line headline (`75.6–97.5%` width), `13.0px` body, unique `12.6px` crimson stat callout, honest `HH:MM UTC` or `SAT 28 NOV` stamp, dark slate `#334155` source(s), and compact tier pill
+- **Symmetric 2-Column 24-Story Digest (`ALSO ON SATURDAY — 24 MORE STORIES`, Band 6):** Two-column rows (`11–22` left, `23–34` right) in hinted `13.0px` Noto Sans on crisp `#FFFDF8` paper with `#070B14` ink, crimson numbers, bold dark place leads, single spelled-out `11.8px` outlets, crisp column rules, zero clipping (`clipped=0`), zero overflows (`digestOverflows=[]`), preserved distinguishing detail for `#15` (`Mon mining` chemical export ban) and `#31` (`Beat England 26-8 at Twickenham, 3rd`, `20px` clearance to `16:40 UTC`), anchored inline `13:15 UTC` badge on `#22` Kamchatka (`13px` gap, same row), verified hard-news items for `#20` (`Peru/Ecuador` El Niño floods, `AP`) and `#32` (`Kyiv` sanctions 67 firms & grid leaks, `Ukrinform · The Guardian`), plus clarified `#11` (`34.5% turnout`) & `#29` (`50h entry bar`)
+- **Light 2-Part Footer (Band 7):** One crisp line of `12.4px` `DATE CHECK` (`14` non-Saturday exclusions with bolded dates + `Cutoff: end Sat 28 Nov UTC.`) above a single-line colophon paired with the exact programmatic 4-tier scene badge legend (`OFFICIAL 2: govt/court · CONFIRMED 6: 2 sources · REPORTED 1: 1 source · CLAIM 1: hedged`)
 
-## 37-story table (rev16)
+## 34-story table (rev17)
 
 | Slot | Region | Beat | Scene Badge | Source | Headline / Digest Summary |
 |---|---|---|---|---|---|
@@ -30,38 +30,35 @@ and verified/published at evaluation time by `main.ts` (Node 22+ stdlib only: `n
 | G2 (#3) | OCEANIA | Politics | CONFIRMED | The Guardian · ABC | Victoria Liberals end / 12-year Labor rule |
 | G3 (#4) | SE ASIA | Conflict | REPORTED | The Guardian | Myanmar wedding / strike kills ~20 |
 | G4 (#5) | E. EUR | Conflict | CLAIM | CBS News | Russia claims 1,246 / drones downed |
-| G5 (#6) | M. EAST | Conflict | CLAIM | Xinhua | Saudi says Houthi / missile downed |
-| G6 (#7) | LATAM (`S. ATLANTIC` pill) | Economy | OFFICIAL | ITLOS | Sea court rejects / Falklands oil halt |
-| G7 (#8) | N. AMER | Disaster | OFFICIAL | USGS | M5.0 quake shakes / Los Angeles |
-| G8 (#9) | E. EUR | Diplomacy | CONFIRMED | AFP · Arab News | Tbilisi rally draws / tens of thousands |
-| G9 (#10) | W. EUR | Disaster | CONFIRMED | AP · AFP | 1,200+ migrants / arrive on Crete |
-| G10 (#11) | LATAM | Culture | CONFIRMED | CONMEBOL · FIFA | Palmeiras win 4th / Libertadores title |
-| G11 (#12) | S.S. AFR | Culture | OFFICIAL | The Presidency SA | South Africa holds / state funeral |
-| G12 (#13) | N. AMER | Culture | CONFIRMED | AP · CBS | Macy's 100th rolls / 2 days late in NYC |
-| D14 | N. AFR | Politics | — (digest) | Africanews · APS | Algeria: Local polls: 24M eligible; 34.5% turnout |
-| D15 | M. EAST | Politics | — (digest) | The Guardian | Israel: Netanyahu offers Eisenkot 1st PM term |
-| D16 | S. ASIA | Tech | — (digest) | AP | Tiangong: Pakistan PM calls Zeeshan Ali in orbit |
-| D17 | SE ASIA | Health | — (digest) | Kompas · Antara | Jakarta: Prabowo opens robotic cardiac tower |
-| D18 | SE ASIA | Trade | — (digest) | Bangkok Post · The Nation | Thailand: Plans Mon mining chemical export ban |
-| D19 | S.S. AFR | Health | — (digest) | Somalia MoH | Somalia: 1.4M kids polio drive in 30 districts |
-| D20 | W. EUR | Trade | — (digest) | Reuters | EU Trade: Proposes hybrid CO2 delay to 2030 |
-| D21 | E. ASIA | Tech | — (digest) | Korea Herald · Chosun Ilbo | S. Korea: Starts 2.4GW AI data hub |
-| D22 | W. EUR | Politics | — (digest) | AFP | Paris: Thousands march against femicide |
-| D23 | LATAM | Climate | — (digest) | AP · The Guardian | Peru/Ecuador: El Niño floods Piura; red alert |
-| D24 | E. EUR | Politics | — (digest) | Washington Post · LA Times | Tirana: Protests turn violent; 30+ hurt |
-| D25 | E. ASIA | Disaster | — (digest) | USGS | Kamchatka: Deep M6.7 quake hits Russia (13:15 UTC) |
-| D26 | M. EAST | Economy | — (digest) | Reuters · Arab News | Iran: Rial hits record low ~2.99M/$1 |
-| D27 | GLOBAL | Health | — (digest) | WHO | WHO: Urges measles action in S. & SE Asia |
-| D28 | SE ASIA | Climate | — (digest) | Malay Mail · The Star | SE Asia: KL floods; Thai 14-province alert |
-| D29 | SE ASIA | Trade | — (digest) | VNA · VietnamNet | Vietnam: Mekong summits back Smart Dry Port |
-| D30 | S. ASIA | Politics | — (digest) | The Hindu · Indian Express | India: Gandhi slams delimitation bill |
-| D31 | N. AFR | Diplomacy | — (digest) | Sudan Tribune | Sudan: Army chief accuses 4 states on RSF |
-| D32 | LATAM | Diplomacy | — (digest) | AP · Al-Monitor | Albanese: Exits Costa Rica after 50h entry bar |
-| D33 | OCEANIA | Climate | — (digest) | AAP · The Guardian | Flinders: Fire burns Sat: 16,134 ha; rain hits |
-| D34 | OCEANIA | Culture | — (digest) | The Guardian · CNA | All Blacks: Beat England 26-8 at Twickenham, 3rd (16:40 UTC) |
-| D35 | E. EUR | Economy | — (digest) | Ukrinform · The Guardian | Kyiv: Sanctions 67 firms; bars grid leaks |
-| D36 | GLOBAL | Culture | — (digest) | The Guardian | Chess: Gukesh & Sindarov level 2-2, Geneva |
-| D37 | W. EUR | Tech | — (digest) | UK DWP · The Times | UK DWP: Confirms cyberattack Sat; pay intact |
+| G5 (#6) | LATAM (`S. ATLANTIC` pill) | Economy | OFFICIAL | ITLOS | Sea court rejects / Falklands oil halt |
+| G6 (#7) | E. EUR | Diplomacy | CONFIRMED | AFP · Arab News | Tbilisi rally draws / tens of thousands |
+| G7 (#8) | W. EUR | Disaster | CONFIRMED | AP · AFP | 1,200+ migrants / arrive on Crete |
+| G8 (#9) | S.S. AFR | Culture | OFFICIAL | The Presidency SA | South Africa holds / state funeral |
+| G9 (#10) | N. AMER | Culture | CONFIRMED | AP · CBS | Macy's 100th rolls / 2 days late in NYC |
+| D11 | N. AFR | Politics | — (digest) | Africanews | Algeria: Local polls: 24M eligible; 34.5% turnout |
+| D12 | M. EAST | Conflict | — (digest) | Xinhua | Saudi: Says Houthi Riyadh missile downed; strikes Sanaa |
+| D13 | S. ASIA | Tech | — (digest) | AP | Tiangong: Pakistan PM calls Zeeshan Ali in orbit |
+| D14 | SE ASIA | Health | — (digest) | Kompas | Jakarta: Prabowo opens robotic cardiac tower |
+| D15 | SE ASIA | Trade | — (digest) | Bangkok Post | Thailand: Plans Mon mining chemical export ban |
+| D16 | S.S. AFR | Health | — (digest) | Somalia MoH | Somalia: 1.4M kids polio drive in 30 districts |
+| D17 | W. EUR | Trade | — (digest) | Reuters | EU Trade: Proposes hybrid CO2 delay to 2030 |
+| D18 | E. ASIA | Tech | — (digest) | Korea Herald | S. Korea: Starts 2.4GW AI data hub |
+| D19 | N. AMER | Disaster | — (digest) | USGS | Los Angeles: M5.0 off Manhattan Beach; no tsunami (17:30 UTC) |
+| D20 | LATAM | Climate | — (digest) | AP | Peru/Ecuador: El Niño floods Piura; red alert |
+| D21 | E. EUR | Politics | — (digest) | Washington Post | Tirana: Protests turn violent; 30+ hurt |
+| D22 | E. ASIA | Disaster | — (digest) | USGS | Kamchatka: Deep M6.7 quake hits Russia (13:15 UTC) |
+| D23 | M. EAST | Economy | — (digest) | Reuters | Iran: Rial hits record low ~2.99M/$1 |
+| D24 | GLOBAL | Health | — (digest) | WHO | WHO: Urges measles action in S. & SE Asia |
+| D25 | SE ASIA | Climate | — (digest) | Malay Mail | SE Asia: KL floods; Thai 14-province alert |
+| D26 | SE ASIA | Trade | — (digest) | VietnamNet | Vietnam: Mekong summits back Smart Dry Port |
+| D27 | LATAM | Culture | — (digest) | CONMEBOL | Palmeiras: Sosa 52' beats Estudiantes 1-0 (4th) (20:00 UTC) |
+| D28 | N. AFR | Diplomacy | — (digest) | Sudan Tribune | Sudan: Army chief accuses 4 states on RSF |
+| D29 | LATAM | Diplomacy | — (digest) | AP | Albanese: Exits Costa Rica after 50h entry bar |
+| D30 | OCEANIA | Climate | — (digest) | The Guardian | Flinders: Fire burns Sat: 16,134 ha; rain hits |
+| D31 | OCEANIA | Culture | — (digest) | CNA | All Blacks: Beat England 26-8 at Twickenham, 3rd (16:40 UTC) |
+| D32 | E. EUR | Economy | — (digest) | Ukrinform · The Guardian | Kyiv: Sanctions 67 firms; bars grid leaks |
+| D33 | GLOBAL | Culture | — (digest) | The Guardian | Chess: Gukesh & Sindarov level 2-2, Geneva |
+| D34 | W. EUR | Tech | — (digest) | UK DWP | UK DWP: Confirms cyberattack Sat; pay intact |
 
 Full verification (sources, date-gate exclusions, rev16 audit): see `STATE.md`.
 Original v1 freeze spec: see `BLUEPRINT.md`.
@@ -78,10 +75,10 @@ node render.ts
 
 Bundled fonts in `fonts/`: `NotoSerif-Regular.ttf`, `NotoSerif-Bold.ttf`, `NotoSans-Regular.ttf`,
 `NotoSans-Bold.ttf` (SIL Open Font License 1.1 — see `fonts/OFL.txt`).
-Verified output: **255,125 bytes** (`249.1 KiB`), `1024×1024` Truecolor RGB8 (Color Type 2),
-`sha256=abfee84ae65e675c6ab5bf959b5aba0608ccc49c77dba5505af806c8360cd844`, `clipped=0`,
-triple-render & dual-verifier byte-identical, **13/13 scene headlines + 24/24 digest lines word-readable cold at native 300px**,
-13/13 coordinate map pins with leader lines (`minDist=25.5px`, `minEdge=8.8px`, `0` collisions, `0` overhangs).
+Verified output: **252,578 bytes** (`246.7 KiB`), `1024×1024` Truecolor RGB8 (Color Type 2),
+`sha256=a0594161626a3340bcac35bfe2ccf6f3338e90112ce025e1165c90f847418820`, `clipped=0`,
+triple-render & dual-verifier byte-identical, **10/10 scene headlines + 9/9 grid bodies + 24/24 digest lines word-readable cold at native 300px**,
+10/10 coordinate map pins with leader lines (`minDist=22.8px`, `minEdge=11.2px`, `0` collisions, `0` overhangs).
 
 ## License
 

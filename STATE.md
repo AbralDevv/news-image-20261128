@@ -104,4 +104,56 @@ Every story included in `BLUEPRINT.md` and `main.ts` was live-verified against T
 
 **Render-number audit (transcribed character-by-character from the rendered PNG vs §1.1):** ALL MATCH — Kunar `10` dead / `110` hurt ✅; `1,246` ✅; `33` ✅; `18-3` ✅; `$59.5K` ✅; `$13.1B` (+11.1%) ✅; `2.99M` ✅; `M6.7` (13:15 UTC) / `M5.0` (17:30 UTC) ✅; `26-8` ✅; `15,000+` ha ✅; `1.4M` ✅; `24M` ✅; `1,541` ✅; `850` ✅; `50h` ✅; `100TH` ✅; `22` ✅; `12` regions ✅; `17` scenes (3 BIG + 14 SMALL) ✅; `10` beats ✅. **Badge count from render** (STATUS BADGE AUDIT card + stdout): **20 OFF / 14 CONF / 3 RPT / 3 CLAIM / 0 UNV** ✅.
 
-**Commit:** (filled after push — see §3 below).
+**Commit (v1):** `52b5bb4c25c9d1b3cf433ba0bfeedfaf2f8ed981` (badges follow-up `87391e25071424d4f0dbfcaa465911723bccd45d`).
+
+---
+
+## 3. Rev2 Full Rewrite, Fact-Verification & Visual Audit (29 Nov 2026, akun4)
+
+### 3.1 Summary of All 11 Fixes Applied vs v1
+1. **Latin Vector Glyphs Repaired (Zero Cyrillic Arch Inversions):** Fixed inverted downward sweeps (`PI -> 0`) on `h`, `m`, `n`, `r`, and top loop of `&` so every arch sweeps cleanly upward (`PI -> 2*PI` for `h`/`m`/`n`, `PI -> 1.8*PI` for `r`, `0.85*PI -> 2.20*PI` for `&`), while preserving downward bowls/hooks on `u`, `U`, `J`, `g`, `j`. Refined `a`, `e`, `g`, `u` joins. Added `ALPHABET_STRIP=1` proof mode generating `alphabet-strip.png`.
+2. **Hero #1 Promoted to Hard News (`H1`, was `G1`):** Promoted Russia's `1,246` drones claim to **Hero #1** (`E. EUR`, `Conflict`, `CLAIM`) with brand-new panoramic night air-defense radar/intercept art (`hero_ukraine_drones`) and crimson callout plaque (`1,246 / DRONES CLAIM / MOSCOW [CLAIM]`). Removed the word `unverified`; subline reads `123 near Moscow; Moscow calls it a record. Overnight barrage; strikes also hit Ukraine.` Hero #2 = Kunar school blast (`H2`), Hero #3 = Taiwan 22-race votes (`H3`). Moved Macy's 100th Parade down to Featured Small Scene #1 (`S1`, brand-new `macys_parade` art). Updated `TOP 3 TODAY`, `THE DAY IN NUMBERS`, `UTC_TIMELINE`, and `BOTTOM_MODULES` accordingly.
+3. **All 5 Non-Saturday Leaks Eliminated:**
+   - **v1 `G15` Adobe Black Friday `$13.1B` (Friday data):** No verified actual Saturday sales tally existed (Adobe `$6.1B` was a forecast; Amex/NRF numbers were pre-event intent surveys). Replaced with **Saab €450M Ukraine Giraffe 1X radar contract** (`W2`, `W. EUR`, `Economy`, `OFFICIAL`, announced Sat 28 Nov). Removed `$13.1B` from Bottom Modules.
+   - **v1 `G16` SpaceX `USSF-380` (Sunday 04:39 UTC pending launch):** Window opened Sat 8:39 PM PT = Sun 04:39 UTC and had not launched Saturday UTC. Replaced with **South Korea 2.4GW Donghae AI data hub groundbreaking** (`W3`, `E. ASIA`, `Tech`, `OFFICIAL`, attended by Pres. Lee Jae Myung Sat 28 Nov).
+   - **v1 `G32` Copa Libertadores preview -> Confirmed Final Result (`W18`):** Updated to `Palmeiras beats Estudiantes 1-0 for Copa` / `Sosa 52' winner in Montevideo; 4th title` (`LATAM`, `Culture`, `CONFIRMED`). Added `20:00 Palmeiras wins 1-0` to UTC Timeline.
+   - **v1 `G36` OPEC+ Sunday preview -> Saturday-Reported Facts Only (`W22`):** Removed `before Sun` everywhere (brief + Bottom Modules). Updated to `Iraq, Kazakhstan dispute OPEC+ oil audits` / `Reuters Sat: both reject baselines; Q1 freeze seen` (`GLOBAL`, `Trade`, `REPORTED`).
+   - **v1 `G4` MSF Gaza strike (`S5`):** Explicit cumulative framing applied verbatim: `Sat outrage; 17 MSF staff dead in total as of Sat`.
+   - Additional cleanups: `S14` Bitcoin detail removed `Fri bounce` -> `Trades ~$59.5K on Sat amid liquidations`; `W23` Guardian AI warning tightened from `bank security` -> `Guardian Sat: Aaronson warns on encryption`.
+4. **Saudi Missile Headline Attribution (`S4`, was `G3`):** Updated verbatim to `Saudi says it downed Houthi Riyadh missile`, badge `CLAIM`.
+5. **Myanmar Wedding Airstrike Verified & Added (`S2`, NEW Scene):** Live-verified Sat 28 Nov 2026 across The Guardian, The Hindu, Arab News, CTV News, AFP, and Narinjara (junta airstrike on displaced wedding venue in Moe Bye / Pekon Township; witnesses report ~17–21 killed, 40+ hurt). Added as Featured Small Scene #2 (`SE ASIA`, `Conflict`, `REPORTED`) with brand-new scene art (`myanmar_wedding`). Dropped weakest v1 wire brief (`G25`, single-source Nippon.com Shanghai track-two expert forum) and moved `G9` (`China flies 33 aircraft near Taiwan`) to Wire Brief `W1` so scene count remains `17` (`3` BIG + `14` small) with zero duplicate Taiwan radar scenes.
+6. **Tile #4 Consistency:** Fixed `33 CHINA JETS` -> `33 PLA AIRCRAFT` (sublabel `Taiwan 22-race vote`), matching Hero #3 plaque `33 PLA AIRCRAFT`.
+7. **Numbers Strip Overlap Eliminated:** Expanded tile height `45 -> 52 px`, tuned numeral (`16.0 px`, `y+5.6`), L1 (`8.3 px`, `y+29.6`), and L2 (`7.3 px`, `y+41.4`) — verified **0 overlap** in zoomed crop (even `,` in `1,246` and `$` bar in `$59.5K` clear L1 cleanly).
+8. **Coverage by Beat Overlap Eliminated:** Expanded Band 5 cell height `63 -> 76 px` with `9.5 px` row pitch vs `6.9 px` font — verified **0 overlap** in zoomed crop.
+9. **300px Headline Legibility Upgraded (`3/17 -> 16/17`):** Re-architected Band 5 small-scene cards so the `40 × 40` scene sits beside a dedicated `143 × 41 px` bold headline box (`13.8 px`, `lineHeight 1.30`, `weight 1.72`) while the factual detail spans full card width (`186 px`) below. Verified **16/17** scene headlines clearly readable directly in `entry-300px.png` (target `>= 10/17`).
+10. **Documentation Consistency:** Confirmed `G22` (now `W9`, Netanyahu rotating PM offer) is `OFFICIAL` across `main.ts`, `STATE.md`, `BLUEPRINT.md`, and `README.md`.
+11. **Full Clean-Room Rewrite (`main.ts`):** Re-architected and restructured all sections (`SECTION A..H`), helper/class names (`RasterSurface`, `LATIN_FONT`, `fitTextInRect`, `compose*`, `encodeLosslessPng24`), plus dedicated visual-QA polish pass.
+
+### 3.2 Rev2 New & Modified Story Verification Table (All Verified Saturday 28 Nov 2026)
+
+| Rev2 ID | Replaces / Change | Region / Beat / Badge | Verified Saturday 28 Nov 2026 Fact | Named Tier-1 / Primary Sources |
+|---|---|---|---|---|
+| **H1** | Promoted from `G1`; removed `unverified` | `E. EUR` / `Conflict` / `CLAIM` | Russia MoD claims 1,246 Ukrainian drones downed overnight; 123 near Moscow; Moscow calls it a record; strikes also hit Ukraine | CBS News, CNA, RFE/RL (Sat 28 Nov 2026) |
+| **S1** | Demoted from `H1` -> Featured Scene | `N. AMER` / `Culture` / `OFFICIAL` | Macy's 100th Thanksgiving Day Parade rolls Saturday in NYC after first-ever storm delay (2.5-mile route) | CBS News, AP, Forbes, The Guardian (Sat 28 Nov 2026) |
+| **S2** | **NEW** (replaced dropped `G25`) | `SE ASIA` / `Conflict` / `REPORTED` | Myanmar junta airstrike hits wedding venue for displaced civilians in Moe Bye (Pekon Township); witnesses report ~20 killed (17–21) & 40+ hurt | The Guardian, The Hindu, Arab News, CTV News, AFP, Narinjara (Sat 28 Nov 2026) |
+| **S4** | Updated `G3` headline attribution | `M. EAST` / `Conflict` / `CLAIM` | `Saudi says it downed Houthi Riyadh missile`; retaliatory strikes hit Sanaa (13+ hurt) & Mokha coastal power plant | Xinhua, Times of Israel, The Hindu, Daily Sabah (Sat 28 Nov 2026) |
+| **S5** | Updated `G4` cumulative detail | `M. EAST` / `Health` / `REPORTED` | MSF condemns Gaza clinic strike killing 2 staff; `Sat outrage; 17 MSF staff dead in total as of Sat` | MSF, PBS, Al Jazeera, Al-Monitor (Sat 28 Nov 2026) |
+| **S14** | Scrubbed `Fri` phrase in `G14` | `GLOBAL` / `Economy` / `CONFIRMED` | Bitcoin slips below $60K on Sat (`~$59.5K`) amid liquidations | Eurasia Business News, Opening Bell Daily News (Sat 28 Nov 2026) |
+| **W1** | Moved `G9` Scene -> Wire Brief | `E. ASIA` / `Conflict` / `OFFICIAL` | Taiwan MND reports 33 Chinese aircraft & naval vessels operating near island during election day | Taiwan MND, PBS, The Independent (Sat 28 Nov 2026) |
+| **W2** | **NEW** (replaced `G15` Adobe Fri data) | `W. EUR` / `Economy` / `OFFICIAL` | Swedish defense firm Saab announces €450M ($492M) Ukrainian MoD contract for Giraffe 1X 3D air-defense radars (due 2027) | Saab (`saab.com`), Euronext, Investing.com (Sat 28 Nov 2026) |
+| **W3** | **NEW** (replaced `G16` SpaceX Sun UTC) | `E. ASIA` / `Tech` / `OFFICIAL` | South Korean Pres. Lee Jae Myung attends Sat groundbreaking of GS Group's 2.4GW AI data center campus in Donghae | Korea Herald, Chosun Ilbo (Sat 28 Nov 2026) |
+| **W9** | Confirmed `G22` badge = `OFFICIAL` | `M. EAST` / `Politics` / `OFFICIAL` | Netanyahu proposes rotating unity coalition letting rival Gadi Eisenkot serve first as PM | The Guardian, Washington Post, Jerusalem Post, The Hindu (Sat 28 Nov 2026) |
+| **W18** | Updated `G32` preview -> final score | `LATAM` / `Culture` / `CONFIRMED` | Palmeiras beats Estudiantes 1–0 at Estadio Centenario, Montevideo (Ramón Sosa 52') for 4th Copa Libertadores title | CONMEBOL, FIFA, LA Times, Washington Post (Sat 28 Nov 2026) |
+| **W22** | Scrubbed `before Sun` from `G36` | `GLOBAL` / `Trade` / `REPORTED` | Iraq and Kazakhstan dispute independent OPEC+ production-capacity audits; delegates lean toward Q1 2027 rollover | Reuters, Bloomberg, Kitco, Interfax.kz (Sat 28 Nov 2026) |
+| **W23** | Tightened `G37` detail wording | `GLOBAL` / `Tech` / `REPORTED` | Top cryptographers (Scott Aaronson) warn frontier AI labs may hold unreleased math breakthroughs threatening encryption | The Guardian (Sat 28 Nov 2026) |
+
+### 3.3 Rev2 Determinism, Counts & Three Image-Based Audits
+- **Dual render (`r1` vs `r2`):** Both exit 0, both **540,924 bytes (528.2 KiB, <= 1 MiB)**, `cmp` -> **BYTE-IDENTICAL: YES**.
+- **PNG SHA-256 (`entry.png`):** `61726def52ae5eab346a063caa8d099474f94fca1f32dcb19d2af25fa5231a6f` (`1024 × 1024` RGB8).
+- **Alphabet Strip SHA-256 (`alphabet-strip.png`):** `e528e58e0e6c1b53bb71ea7c2ad9f307bb49ee85cab2dd0fb102fe66b1b9e779` (`105,214 bytes`, `unsupported=0`).
+- **Programmatic Counts:** `stories=40 regions=12 scenes=17 (3 BIG + 14 SMALL) beats=10 maxBeat=17.5% official=20 confirmed=13 reported=4 claim=3 unverified=0 clipped=0 unsupported=0`.
+  - Regions: `N. AMER=2 W. EUR=5 E. EUR=4 M. EAST=5 E. ASIA=3 SE ASIA=5 S. ASIA=3 S.S. AFR=2 N. AFR=2 LATAM=3 OCEANIA=3 GLOBAL=3` (sum 40, all `>= 2`).
+  - Beats: `Politics=7 Culture=6 Conflict=4 Disaster=4 Tech=4 Diplomacy=3 Economy=3 Trade=3 Climate=3 Health=3` (sum 40, all `>= 3`, max `17.5% < 20%`).
+- **Audit (i) Glyphs (from `alphabet-strip.png` + 1024px crops):** **0 Cyrillic-like inversions** across all 95 glyphs (`h/m/n/r/&` verified upward-arching; `u/f/g/j` verified downward; 0 overlaps in Masthead, Numbers Strip, and Coverage by Beat).
+- **Audit (ii) Badge Recount (from rendered pills vs footer/box):** Counted individually from rendered image pills: `20 OFFICIAL` (`H2,H3,S1,S3,S6-S13,W1-W3,W8,W9,W12,W14,W16`), `13 CONFIRMED` (`S14,W4-W7,W10,W11,W13,W15,W18-W21`), `4 REPORTED` (`S2,S5,W22,W23`), `3 CLAIM` (`H1,S4,W17`) = `40` — **exact 40/40 match** with `STATUS BADGE AUDIT` box (`20 OFF • 13 CONF • 4 RPT • 3 CLM`) and Footer (`20 OFF / 13 CONF / 4 RPT / 3 CLM / 0 UNV`).
+- **Audit (iii) 300px Legibility (from `entry-300px.png`):** **16 / 17** scene headlines clearly readable (`H1–H3`, `S1–S3`, `S5–S14`; only `S4`'s 42-char verbatim mixed-case headline is borderline at 300px and crisp at 1024px), exceeding the `>= 10/17` target.

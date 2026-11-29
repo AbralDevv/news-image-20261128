@@ -6,71 +6,71 @@
 **Competition:** `news-image-20261128` — *"Sum up 28 November's world news in one image"*
 ($100, deadline Mon 30 Nov 2026 07:00 WIB / `2026-11-30T00:00:00Z`)
 
-A single clean-room Node 22 (stdlib-only) program, `main.ts`, draws a 1024×1024
-archival-broadsheet front page summing up Saturday 28 November 2026's world news:
-**40 verified stories, 12 regions, 10 beats, 17 vector scenes, 4-tier status badges.**
+A single standalone Node 22+ (stdlib-only) program, `main.ts`, renders a deterministic
+1024×1024 archival-broadsheet front page summing up Saturday, 28 November 2026's world news:
+**40 verified stories, 12 regions, 10 beats, 17 vector scenes (3 hero + 14 illustrated), 4-tier epistemic badges.**
 
-## What the image shows
+## What the image shows (rev2)
 
 - **Masthead + date ribbon:** `THE WORLD IN ONE DAY — SATURDAY, 28 NOVEMBER 2026`
-- **The Day in Numbers (Sat 28 Nov only):** `100TH` Macy's parade · `10` Kunar dead ·
-  `1,246` drones claimed · `33` China aircraft · `18-3` ITLOS ruling · `$59.5K` Bitcoin
-- **3 hero stories:** Macy's 100th Thanksgiving Day Parade rolls in NYC (first-ever
-  storm delay) · Afghan school blast kills 10, 110 hurt in Kunar · Taiwan votes in
-  22 races, Prop. 22 backs nuclear
+- **The Day in Numbers (Sat 28 Nov only):** `1,246` drones claimed · `10` Kunar dead ·
+  `100TH` Macy's parade · `33` PLA aircraft · `18-3` ITLOS ruling · `$59.5K` Bitcoin
+- **3 hard-news hero stories:** Russia claims 1,246 drones downed (123 near Moscow; Moscow calls it a record) ·
+  Afghan school blast kills 10, 110 hurt in Kunar · Taiwan votes in 22 races, Prop. 22 backs nuclear
 - **World map** with 12 numbered region pins + region pills, and a **DATE CHECK** box
   naming 8 pre-28-Nov events explicitly NOT presented as 28 Nov news
-- **14 illustrated scene cards** (G1–G14) + **23 wire briefs** (G15–G37)
-- **6-node UTC timeline:** 05:30 Kunar blast · 08:00 Taiwan polls close ·
-  13:15 Kamchatka M6.7 · 13:30 Macy's 100th · 16:40 All Blacks 26–8 · 17:30 LA M5.0
-- **Status badge audit:** 20 OFFICIAL · 14 CONFIRMED · 3 REPORTED · 3 CLAIM · 0 UNVERIFIED
+- **14 illustrated scene cards** (`S1–S14`, including Macy's 100th Parade & Myanmar Moe Bye wedding airstrike)
+  + **23 wire briefs** (`W1–W23`, including Saab €450M Ukraine radars, S. Korea 2.4GW AI hub, Palmeiras 1–0 Copa final)
+- **6-node UTC timeline:** 05:30* Kunar blast · 08:00 Taiwan polls close ·
+  13:15 Kamchatka M6.7 · 13:30 Macy's 100th · 17:30 LA M5.0 · 20:00 Palmeiras wins 1–0
+- **Status badge audit:** 20 OFFICIAL · 13 CONFIRMED · 4 REPORTED · 3 CLAIM · 0 UNVERIFIED
 
-## Verified 40-story table (short form)
+## Verified 40-story table (rev2)
 
 | Slot | Region | Beat | Badge | Headline |
 |---|---|---|---|---|
-| H1 | N. AMER | Culture | OFFICIAL | MACY'S 100TH PARADE ROLLS SAT |
+| H1 | E. EUR | Conflict | CLAIM | RUSSIA CLAIMS 1,246 DRONES DOWNED |
 | H2 | S. ASIA | Disaster | OFFICIAL | AFGHAN SCHOOL BLAST KILLS 10 |
 | H3 | E. ASIA | Politics | OFFICIAL | TAIWAN VOTES IN 22 RACES |
-| G1 | E. EUR | Conflict | CLAIM | Russia claims 1,246 drones downed |
-| G2 | OCEANIA | Politics | OFFICIAL | Liberals win Victoria, end 12-yr rule |
-| G3 | M. EAST | Conflict | CLAIM | Saudi downs Houthi Riyadh missile |
-| G4 | M. EAST | Health | REPORTED | MSF condemns strike killing 2 staff |
-| G5 | LATAM | Diplomacy | OFFICIAL | UN court rejects Falklands oil halt |
-| G6 | N. AMER | Disaster | OFFICIAL | M5.0 quake rattles Los Angeles |
-| G7 | W. EUR | Tech | OFFICIAL | UK DWP confirms cyberattack |
-| G8 | E. EUR | Trade | OFFICIAL | Kyiv proposes Black Sea truce |
-| G9 | E. ASIA | Conflict | OFFICIAL | China flies 33 aircraft near Taiwan |
-| G10 | SE ASIA | Climate | OFFICIAL | Thailand bans mining chemical exports |
-| G11 | S. ASIA | Tech | OFFICIAL | Pakistan PM calls orbit astronaut |
-| G12 | S.S. AFR | Health | OFFICIAL | Somalia launches 1.4M polio drive |
-| G13 | N. AFR | Politics | OFFICIAL | 24M Algerians called to local polls |
-| G14 | GLOBAL | Economy | CONFIRMED | Bitcoin slips below $60K on Sat |
-| G15 | N. AMER | Economy | OFFICIAL | Adobe Sat final: Fri online hit $13.1B |
-| G16 | N. AMER | Tech | OFFICIAL | SpaceX targets Sat Falcon 9 USSF-380 |
-| G17 | W. EUR | Culture | CONFIRMED | Brentford routs Man Utd 4-0 at Old Trafford |
-| G18 | W. EUR | Politics | CONFIRMED | Thousands march in Paris against femicide |
-| G19 | W. EUR | Disaster | CONFIRMED | 1,200+ migrants reach Crete & Gavdos; 2 dead |
-| G20 | E. EUR | Politics | CONFIRMED | Tirana protests turn violent; ~30 injured |
-| G21 | E. EUR | Disaster | OFFICIAL | Deep M6.7 quake strikes Russia's Kamchatka |
-| G22 | M. EAST | Politics | OFFICIAL | Netanyahu offers Eisenkot rotating PM deal |
-| G23 | M. EAST | Economy | CONFIRMED | Iranian rial plunges to record ~2.99M/$1 |
-| G24 | M. EAST | Culture | CONFIRMED | F1 Qatar GP: Russell edges Antonelli for pole |
-| G25 | E. ASIA | Diplomacy | CONFIRMED | Japan & China close Shanghai track-two talks |
-| G26 | SE ASIA | Health | OFFICIAL | Indonesia opens 23-story robotic heart center |
-| G27 | SE ASIA | Climate | CONFIRMED | KL flash floods; Thai alert for 14 provinces |
-| G28 | SE ASIA | Trade | OFFICIAL | Vietnam hosts 12th CLMV & 11th ACMECS |
-| G29 | S. ASIA | Politics | CONFIRMED | Rahul Gandhi slams 850-seat delimitation bill |
-| G30 | S.S. AFR | Culture | OFFICIAL | South Africa holds Mlambo-Ngcuka funeral |
-| G31 | N. AFR | Diplomacy | CLAIM | Sudan army chief accuses 4 neighbors on RSF |
-| G32 | LATAM | Culture | CONFIRMED | Copa Libertadores final: Palmeiras v Estudiantes |
-| G33 | LATAM | Diplomacy | CONFIRMED | UN envoy Albanese leaves Costa Rica after 50h |
-| G34 | OCEANIA | Climate | CONFIRMED | Flinders Island bushfire burns 15,000+ ha |
-| G35 | OCEANIA | Culture | CONFIRMED | All Blacks beat England 26-8 at Twickenham |
-| G36 | GLOBAL | Trade | REPORTED | OPEC+ weighs Q1 2027 oil freeze before Sun |
-| G37 | GLOBAL | Tech | REPORTED | Experts warn AI labs hold crypto breakthroughs |
+| S1 | N. AMER | Culture | OFFICIAL | MACY'S 100TH PARADE ROLLS |
+| S2 | SE ASIA | Conflict | REPORTED | MYANMAR STRIKE HITS WEDDING |
+| S3 | OCEANIA | Politics | OFFICIAL | LIBERALS WIN VICTORIA POLL |
+| S4 | M. EAST | Conflict | CLAIM | Saudi says it downed Houthi Riyadh missile |
+| S5 | M. EAST | Health | REPORTED | MSF CONDEMNS GAZA STRIKE |
+| S6 | LATAM | Diplomacy | OFFICIAL | UN COURT REJECTS OIL HALT |
+| S7 | N. AMER | Disaster | OFFICIAL | M5.0 QUAKE HITS LOS ANGELES |
+| S8 | W. EUR | Tech | OFFICIAL | UK DWP CONFIRMS CYBERATTACK |
+| S9 | E. EUR | Trade | OFFICIAL | KYIV PROPOSES BLACK SEA TRUCE |
+| S10 | SE ASIA | Climate | OFFICIAL | THAI MINING CHEMICAL BAN |
+| S11 | S. ASIA | Tech | OFFICIAL | PAKISTAN PM CALLS ASTRONAUT |
+| S12 | S.S. AFR | Health | OFFICIAL | SOMALIA 1.4M POLIO DRIVE |
+| S13 | N. AFR | Politics | OFFICIAL | 24M ALGERIANS LOCAL POLLS |
+| S14 | GLOBAL | Economy | CONFIRMED | BITCOIN SLIPS UNDER $60K |
+| W1 | E. ASIA | Conflict | OFFICIAL | China flies 33 aircraft near Taiwan |
+| W2 | W. EUR | Economy | OFFICIAL | Saab wins €450M Ukraine radar contract |
+| W3 | E. ASIA | Tech | OFFICIAL | S. Korea breaks ground on 2.4GW AI hub |
+| W4 | W. EUR | Culture | CONFIRMED | Brentford routs Man Utd 4-0 at Old Trafford |
+| W5 | W. EUR | Politics | CONFIRMED | Thousands march in Paris against femicide |
+| W6 | W. EUR | Disaster | CONFIRMED | 1,200+ migrants reach Crete & Gavdos; 2 dead |
+| W7 | E. EUR | Politics | CONFIRMED | Tirana protests turn violent; ~30 injured |
+| W8 | E. EUR | Disaster | OFFICIAL | Deep M6.7 quake strikes Russia's Kamchatka |
+| W9 | M. EAST | Politics | OFFICIAL | Netanyahu offers Eisenkot rotating PM deal |
+| W10 | M. EAST | Economy | CONFIRMED | Iranian rial plunges to record ~2.99M/$1 |
+| W11 | M. EAST | Culture | CONFIRMED | F1 Qatar GP: Russell edges Antonelli for pole |
+| W12 | SE ASIA | Health | OFFICIAL | Indonesia opens 23-story robotic heart center |
+| W13 | SE ASIA | Climate | CONFIRMED | KL flash floods; Thai alert for 14 provinces |
+| W14 | SE ASIA | Trade | OFFICIAL | Vietnam hosts 12th CLMV & 11th ACMECS |
+| W15 | S. ASIA | Politics | CONFIRMED | Rahul Gandhi slams 850-seat delimitation bill |
+| W16 | S.S. AFR | Culture | OFFICIAL | South Africa holds Mlambo-Ngcuka funeral |
+| W17 | N. AFR | Diplomacy | CLAIM | Sudan army chief accuses 4 neighbors on RSF |
+| W18 | LATAM | Culture | CONFIRMED | Palmeiras beats Estudiantes 1-0 for Copa |
+| W19 | LATAM | Diplomacy | CONFIRMED | UN envoy Albanese leaves Costa Rica after 50h |
+| W20 | OCEANIA | Climate | CONFIRMED | Flinders Island bushfire burns 15,000+ ha |
+| W21 | OCEANIA | Culture | CONFIRMED | All Blacks beat England 26-8 at Twickenham |
+| W22 | GLOBAL | Trade | REPORTED | Iraq, Kazakhstan dispute OPEC+ oil audits |
+| W23 | GLOBAL | Tech | REPORTED | Experts warn AI labs hold crypto breakthroughs |
 
-Full verification (sources, date-gate exclusions, render audit): see `STATE.md`.
+Full verification (sources, date-gate exclusions, rev2 audit): see `STATE.md`.
 Layout spec: see `BLUEPRINT.md`.
 
 ## Run it
@@ -78,11 +78,14 @@ Layout spec: see `BLUEPRINT.md`.
 ```sh
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 # writes out/entry.png — 1024x1024 RGB8 PNG, deterministic (two runs byte-identical)
+
+# optional glyph verification strip:
+ALPHABET_STRIP=1 MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
 Node 22+, standard library only (`node:fs`, `node:path`, `node:zlib`). No network,
-no external files, no randomness. Rendered output verified: 534,082 bytes,
-`clipped=0`, `unsupported=0`, dual-run byte-identical.
+no external files, no randomness. Rendered output verified: 540,924 bytes,
+`clipped=0`, `unsupported=0`, dual-run byte-identical, 16/17 scene headlines readable at 300px.
 
 ## License
 

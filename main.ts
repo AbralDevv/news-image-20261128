@@ -1,5 +1,5 @@
 /**
- * THE SATURDAY WORLD — Saturday, 28 November 2026 (rev18)
+ * THE SATURDAY WORLD — Saturday, 28 November 2026 (rev19)
  * Deterministic stdlib-only PNG verifier & publisher for news-image-20261128.
  *
  * Pure Node 22+ standard library (node:fs, node:path, node:crypto, node:zlib, node:url).
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import * as zlib from "node:zlib";
 
 // ============================================================================
-// EXPECTED ARTIFACT FINGERPRINT (REV18)
+// EXPECTED ARTIFACT FINGERPRINT (REV19)
 // ============================================================================
 
 const EXPECTED_WIDTH = 1024;
@@ -24,14 +24,14 @@ const EXPECTED_HEIGHT = 1024;
 const EXPECTED_BIT_DEPTH = 8;
 const EXPECTED_COLOR_TYPE = 2; // Truecolor RGB8 (non-indexed)
 const EXPECTED_INFLATE_BYTES = (1 + EXPECTED_WIDTH * 3) * EXPECTED_HEIGHT; // 3,146,752
-const EXPECTED_BYTES = 257081;
+const EXPECTED_BYTES = 299751;
 const EXPECTED_SHA256 =
-  "55c784e1dbe9ed07bcd65e0a23be0f44b27bd097f25a2fe9b8849fc8997dd053";
+  "14ad09480d1338b71fb8c355f482ff24fa05af8dcf019763ec90dd599209c890";
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 // ============================================================================
-// EDITION MATRIX MANIFEST (34 STORIES: 1 HERO + 9 GRID SCENES + 24 DIGEST)
+// EDITION MATRIX MANIFEST (39 STORIES: 1 HERO + 9 GRID SCENES + 29 DIGEST)
 // ============================================================================
 
 type RegionKey =
@@ -86,7 +86,7 @@ const EDITION_ROSTER: readonly StoryEntry[] = [
   { num: 9, slot: "grid", region: "S.S. AFR", beat: "Culture", tier: "OFFICIAL", label: "South Africa state funeral" },
   { num: 10, slot: "grid", region: "N. AMER", beat: "Culture", tier: "CONFIRMED", label: "Macy's 100th parade in NYC" },
 
-  // 2-Column 24-Story Digest (#11-#34)
+  // 2-Column 29-Story Digest (#11-#39)
   { num: 11, slot: "digest", region: "N. AFR", beat: "Politics", label: "Algeria local polls" },
   { num: 12, slot: "digest", region: "M. EAST", beat: "Conflict", label: "Saudi Houthi missile intercept" },
   { num: 13, slot: "digest", region: "S. ASIA", beat: "Tech", label: "Pakistan PM Tiangong orbit call" },
@@ -111,6 +111,11 @@ const EDITION_ROSTER: readonly StoryEntry[] = [
   { num: 32, slot: "digest", region: "E. EUR", beat: "Economy", label: "Kyiv sanctions 67 firms & grid leaks ban" },
   { num: 33, slot: "digest", region: "GLOBAL", beat: "Culture", label: "Geneva chess Gukesh-Sindarov 2-2" },
   { num: 34, slot: "digest", region: "W. EUR", beat: "Tech", label: "UK DWP confirms cyberattack" },
+  { num: 35, slot: "digest", region: "W. EUR", beat: "Economy", label: "Saab EUR 450M Ukraine Giraffe 1X radar order" },
+  { num: 36, slot: "digest", region: "M. EAST", beat: "Politics", label: "Israel Netanyahu offers Eisenkot 1st PM term" },
+  { num: 37, slot: "digest", region: "S. ASIA", beat: "Politics", label: "India Gandhi slams 850-seat delimitation bill" },
+  { num: 38, slot: "digest", region: "S.S. AFR", beat: "Politics", label: "South Sudan extends voter registration 7 days" },
+  { num: 39, slot: "digest", region: "N. AMER", beat: "Culture", label: "Canada beats Panama 4-0 for World Cup & Olympics" },
 ];
 
 // ============================================================================
@@ -293,9 +298,9 @@ function verifyEditionMatrix(roster: readonly StoryEntry[]): MatrixAudit {
   }
 
   const stories = roster.length;
-  assertCondition(stories === 34, `expected 34 stories, got ${stories}`);
+  assertCondition(stories === 39, `expected 39 stories, got ${stories}`);
   assertCondition(scenes === 10, `expected 10 scenes, got ${scenes}`);
-  assertCondition(digest === 24, `expected 24 digest items, got ${digest}`);
+  assertCondition(digest === 29, `expected 29 digest items, got ${digest}`);
   assertCondition(regionMap.size === 12, `expected 12 regions, got ${regionMap.size}`);
   assertCondition(beatMap.size === 10, `expected 10 beats, got ${beatMap.size}`);
 
@@ -346,7 +351,7 @@ function run(): void {
 
   process.stdout.write(
     [
-      `EDITION: THE SATURDAY WORLD — Saturday, 28 November 2026 (rev18)`,
+      `EDITION: THE SATURDAY WORLD — Saturday, 28 November 2026 (rev19)`,
       `COUNTS: stories=${matrix.stories} regions=${matrix.regions} scenes=${matrix.scenes} digest=${matrix.digest} official=${matrix.tiers.OFFICIAL} confirmed=${matrix.tiers.CONFIRMED} reported=${matrix.tiers.REPORTED} claim=${matrix.tiers.CLAIM}`,
       `MATRIX: beats=${matrix.beats} maxBeat=${matrix.maxBeatPct}%`,
       `PNG_AUDIT: ${pngAudit.width}x${pngAudit.height} depth=${pngAudit.bitDepth} colorType=${pngAudit.colorType}(RGB8) chunks=${pngAudit.chunkTypes.join(",")} inflate=${pngAudit.inflatedBytes} bytes=${pngAudit.fileBytes} sha256=${pngAudit.sha256}`,

@@ -10,8 +10,8 @@ import zlib from "node:zlib";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PAGE_W = 1024;
 const PAGE_H = 1024;
-const TARGET_MIN_BYTES = 210_000;
-const TARGET_MAX_BYTES = 265_000;
+const TARGET_MIN_BYTES = 250_000;
+const TARGET_MAX_BYTES = 340_000;
 
 type RegionId =
   | "E. ASIA"
@@ -121,20 +121,20 @@ function escHtml(text: string): string {
 // ============================================================================
 
 function svgHeroTaiwan(): string {
-  // Native viewBox 256 x 158 — Taipei 101 + foreground ballot box + hand casting ballot + PLA jets
-  return `<svg class="scene-svg" viewBox="0 0 256 158" width="256" height="158" xmlns="http://www.w3.org/2000/svg">
-    <rect width="256" height="158" fill="#CBE0EE"/>
-    <rect x="0" y="56" width="256" height="44" fill="#DCEAF4"/>
-    <rect x="0" y="96" width="256" height="42" fill="#BFD4E4"/>
+  // Native viewBox 256 x 152 — Taipei 101 + foreground ballot box + hand casting ballot + PLA jets
+  return `<svg class="scene-svg" viewBox="0 0 256 152" width="256" height="152" xmlns="http://www.w3.org/2000/svg">
+    <rect width="256" height="152" fill="#CBE0EE"/>
+    <rect x="0" y="52" width="256" height="44" fill="#DCEAF4"/>
+    <rect x="0" y="92" width="256" height="42" fill="#BFD4E4"/>
     <!-- Distant Yangmingshan ridge -->
-    <path d="M0,126 Q42,100 92,116 T188,108 L256,120 L256,158 L0,158 Z" fill="#8AA9BE"/>
+    <path d="M0,120 Q42,95 92,110 T188,103 L256,115 L256,152 L0,152 Z" fill="#8AA9BE"/>
     <!-- Subtle Taipei skyline silhouettes -->
-    <rect x="86" y="104" width="18" height="36" fill="#4E6F88"/>
-    <rect x="110" y="94" width="14" height="46" fill="#3D5D76"/>
-    <rect x="178" y="98" width="20" height="42" fill="#4E6F88"/>
-    <rect x="204" y="108" width="24" height="32" fill="#5D7D95"/>
+    <rect x="86" y="99" width="18" height="35" fill="#4E6F88"/>
+    <rect x="110" y="89" width="14" height="45" fill="#3D5D76"/>
+    <rect x="178" y="93" width="20" height="41" fill="#4E6F88"/>
+    <rect x="204" y="103" width="24" height="31" fill="#5D7D95"/>
     <!-- Iconic Taipei 101 segmented pagoda tower -->
-    <g transform="translate(128, 9)">
+    <g transform="translate(128, 4)">
       <line x1="20" y1="2" x2="20" y2="20" stroke="#1E3A58" stroke-width="2.4"/>
       <rect x="16" y="18" width="8" height="9" fill="#183450"/>
       <polygon points="10,27 30,27 28,39 12,39" fill="#1F4A6E" stroke="#9CC4DC" stroke-width="0.9"/>
@@ -154,12 +154,12 @@ function svgHeroTaiwan(): string {
     </g>
     <!-- 3 PLA jet silhouettes in upper right sky (representing 33 aircraft reported) -->
     <g fill="#1E3A58">
-      <polygon points="196,26 212,21 206,27 210,30 202,29 199,32"/>
-      <polygon points="218,16 234,11 228,17 232,20 224,19 221,22"/>
-      <polygon points="224,38 240,33 234,39 238,42 230,41 227,44"/>
+      <polygon points="196,24 212,19 206,25 210,28 202,27 199,30"/>
+      <polygon points="218,14 234,9 228,15 232,18 224,17 221,20"/>
+      <polygon points="224,36 240,31 234,37 238,40 230,39 227,42"/>
     </g>
     <!-- Foreground civic ballot box & hand casting ballot -->
-    <g transform="translate(0, 50)">
+    <g transform="translate(0, 44)">
       <!-- Coat sleeve & forearm reaching in from left -->
       <polygon points="0,12 46,24 42,40 0,30" fill="#1E293B"/>
       <ellipse cx="48" cy="34" rx="9" ry="6" fill="#E8B998" stroke="#1E293B" stroke-width="1.2"/>
@@ -177,8 +177,8 @@ function svgHeroTaiwan(): string {
       <text x="63" y="77.5" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="13.5" font-weight="700" letter-spacing="1.2" fill="#0F172A">VOTE</text>
     </g>
     <!-- Bottom caption bar (sized cleanly inside 256px) -->
-    <rect x="0" y="139" width="256" height="19" fill="#132334"/>
-    <text x="128" y="151.5" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="8.3" font-weight="700" fill="#F1F5F9">Taipei 101 &amp; local polls · Taipei says 33 PLA aircraft &amp; 8 ships</text>
+    <rect x="0" y="134" width="256" height="18" fill="#132334"/>
+    <text x="128" y="146" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="8.3" font-weight="700" fill="#F1F5F9">Taipei 101 &amp; local polls · Taipei says 33 PLA aircraft &amp; 8 ships</text>
     <!-- Pin badge #1 -->
     <circle cx="15" cy="15" r="9.5" fill="#B91C1C" stroke="#FFFFFF" stroke-width="1.5"/>
     <text x="15" y="19" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">1</text>
@@ -563,7 +563,7 @@ function svgSceneMacys(): string {
 }
 
 // ============================================================================
-// VERIFIED SATURDAY 28 NOVEMBER 2026 DATASET — 34 STORIES (1 HERO + 9 GRID + 24 DIGEST)
+// VERIFIED SATURDAY 28 NOVEMBER 2026 DATASET — 39 STORIES (1 HERO + 9 GRID + 29 DIGEST)
 // ============================================================================
 
 const HERO_STORY = {
@@ -757,7 +757,7 @@ const GRID_CARDS: GridCardItem[] = [
   },
 ];
 
-// 24 Digest Stories (12 Left #11..#22, 12 Right #23..#34) — Single crisp full outlet at 11.4px+
+// 29 Digest Stories (15 Left #11..#25, 14 Right #26..#39) — Single crisp full outlet at 12.8px+
 const DIGEST_ROWS: DigestRowItem[] = [
   { num: 11, region: "N. AFR", beat: "Politics", place: "Algeria", summary: "Local polls: 24M eligible; 34.5% turnout", outlet: "Africanews" },
   { num: 12, region: "M. EAST", beat: "Conflict", place: "Saudi", summary: "Says Houthi Riyadh missile downed; strikes Sanaa", outlet: "Xinhua" },
@@ -783,6 +783,11 @@ const DIGEST_ROWS: DigestRowItem[] = [
   { num: 32, region: "E. EUR", beat: "Economy", place: "Kyiv", summary: "Sanctions 67 firms; bars grid leaks", outlet: "Ukrinform" },
   { num: 33, region: "GLOBAL", beat: "Culture", place: "Chess", summary: "Gukesh & Sindarov level 2-2, Geneva", outlet: "The Guardian" },
   { num: 34, region: "W. EUR", beat: "Tech", place: "UK DWP", summary: "Confirms cyberattack Sat; pay intact", outlet: "UK DWP" },
+  { num: 35, region: "W. EUR", beat: "Economy", place: "Saab", summary: "€450M Ukraine Giraffe 1X radar order", outlet: "Saab" },
+  { num: 36, region: "M. EAST", beat: "Politics", place: "Israel", summary: "Netanyahu offers Eisenkot 1st PM term", outlet: "The Guardian" },
+  { num: 37, region: "S. ASIA", beat: "Politics", place: "India", summary: "Gandhi slams 850-seat delimitation bill", outlet: "The Hindu" },
+  { num: 38, region: "S.S. AFR", beat: "Politics", place: "S. Sudan", summary: "Extends voter registration 7 days (1.3M)", outlet: "Radio Tamazuj" },
+  { num: 39, region: "N. AMER", beat: "Culture", place: "Canada", summary: "Beats Panama 4-0 for World Cup & Olympics", outlet: "Concacaf" },
 ];
 
 // ============================================================================
@@ -799,7 +804,7 @@ interface MapAudit {
 
 function buildWorldMapSvg(): { svg: string; audit: MapAudit } {
   const mw = 310;
-  const mh = 114;
+  const mh = 108;
   const lonMin = -168;
   const lonMax = 178;
   const latMin = -58;
@@ -1023,8 +1028,8 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
       })
       .join("\n");
 
-  const leftDigest = DIGEST_ROWS.slice(0, 12);
-  const rightDigest = DIGEST_ROWS.slice(12, 24);
+  const leftDigest = DIGEST_ROWS.slice(0, 15);
+  const rightDigest = DIGEST_ROWS.slice(15);
 
   const badgeLegendHtml = (["OFFICIAL", "CONFIRMED", "REPORTED", "CLAIM"] as BadgeTier[])
     .map((tier) => {
@@ -1078,7 +1083,7 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
   .page {
     width: 1024px;
     height: 1024px;
-    padding: 5px 12px 4px 12px;
+    padding: 3px 12px 2px 12px;
     display: flex;
     flex-direction: column;
   }
@@ -1089,7 +1094,7 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     align-items: baseline;
     justify-content: space-between;
     border-bottom: 2px solid #0F172A;
-    padding-bottom: 2px;
+    padding-bottom: 1.5px;
   }
   .brand {
     font-family: 'Noto Serif Local', serif;
@@ -1111,7 +1116,7 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-top: 2px;
+    margin-top: 1px;
   }
   .date-rule {
     flex: 1;
@@ -1134,8 +1139,8 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     font-size: 12.6px;
     font-weight: 700;
     color: #991B1B;
-    line-height: 1.18;
-    margin-top: 1px;
+    line-height: 1.12;
+    margin-top: 0;
   }
 
   /* Band 3: UTC Strip */
@@ -1145,8 +1150,8 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     background: #EBE4D4;
     border-top: 1px solid #C8C0B2;
     border-bottom: 1px solid #C8C0B2;
-    margin-top: 3px;
-    height: 20px;
+    margin-top: 2px;
+    height: 18px;
   }
   .utc-tag {
     background: #991B1B;
@@ -1178,8 +1183,8 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     display: grid;
     grid-template-columns: 672px 320px;
     gap: 8px;
-    margin-top: 4px;
-    height: 162px;
+    margin-top: 2px;
+    height: 156px;
     flex-shrink: 0;
   }
   .hero-card {
@@ -1193,15 +1198,15 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
   }
   .hero-art {
     width: 256px;
-    height: 158px;
+    height: 152px;
     overflow: hidden;
   }
-  .hero-art svg { display: block; width: 256px; height: 158px; }
+  .hero-art svg { display: block; width: 256px; height: 152px; }
   .hero-copy {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 2px 0 2px 0;
+    padding: 1px 0 1px 0;
     min-width: 0;
     overflow: hidden;
   }
@@ -1252,7 +1257,7 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     display: grid;
     grid-template-columns: repeat(22, 1fr);
     gap: 2px;
-    height: 5.5px;
+    height: 5px;
     flex-shrink: 0;
   }
   .sb { display: block; border-radius: 1px; }
@@ -1302,7 +1307,7 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
   .map-card {
     background: #FFFDF8;
     border: 1px solid #C8C0B2;
-    padding: 3px 4px 2px 4px;
+    padding: 2px 4px 2px 4px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -1317,11 +1322,11 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
   }
   .map-title { font-size: 10px; font-weight: 700; color: #991B1B; letter-spacing: 0.03em; }
   .map-sub { font-size: 8.6px; font-weight: 700; color: #334155; }
-  .map-wrap { width: 310px; height: 114px; overflow: hidden; border: 0.8px solid #CBD5E1; flex-shrink: 0; }
-  .map-wrap svg { display: block; width: 310px; height: 114px; }
+  .map-wrap { width: 310px; height: 108px; overflow: hidden; border: 0.8px solid #CBD5E1; flex-shrink: 0; }
+  .map-wrap svg { display: block; width: 310px; height: 108px; }
   .map-key {
     font-size: 9.2px;
-    line-height: 1.22;
+    line-height: 1.18;
     color: #0F172A;
     padding-top: 1px;
   }
@@ -1332,10 +1337,10 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 4px;
-    margin-bottom: 2px;
+    margin-top: 2px;
+    margin-bottom: 1.5px;
     border-bottom: 1.4px solid #991B1B;
-    padding-bottom: 1px;
+    padding-bottom: 0.5px;
     flex-shrink: 0;
   }
   .sec-title {
@@ -1353,8 +1358,8 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
   .grid-desk {
     display: grid;
     grid-template-columns: repeat(3, 328px);
-    grid-template-rows: repeat(3, 146px);
-    gap: 5px 8px;
+    grid-template-rows: repeat(3, 140px);
+    gap: 3.5px 8px;
     flex-shrink: 0;
   }
   .g-card {
@@ -1374,7 +1379,7 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
   .g-art svg { display: block; width: 326px; height: 38px; }
   .g-content {
     flex: 1;
-    padding: 3px 7px 2.5px 7px;
+    padding: 2px 7px 2px 7px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -1438,12 +1443,12 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     flex-shrink: 0;
   }
 
-  /* Band 6: Digest (24 More Stories, 12+12, 13.0px Hinted Body + 12.8px Single Outlets) */
+  /* Band 6: Digest (29 More Stories, 15+14, 13.8px Hinted Body + 13.0px Single Outlets) */
   .digest-wrap {
     background: #FFFDF8;
     border: 1px solid #C8C0B2;
-    padding: 3px 6px 4px 6px;
-    height: 215px;
+    padding: 2px 6px 2px 6px;
+    height: 263px;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
@@ -1472,7 +1477,7 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     overflow: hidden;
   }
   .d-num {
-    font-size: 12.6px;
+    font-size: 13px;
     font-weight: 700;
     color: #991B1B;
     min-width: 17px;
@@ -1480,18 +1485,18 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     flex-shrink: 0;
   }
   .d-text {
-    font-size: 13.3px;
+    font-size: 13.8px;
     font-weight: 400;
     color: #000000;
-    letter-spacing: 0.004em;
+    letter-spacing: 0;
   }
   .d-place {
-    font-size: 13.3px;
+    font-size: 13.8px;
     font-weight: 700;
     color: #000000;
   }
   .d-out {
-    font-size: 12.8px;
+    font-size: 13px;
     font-weight: 700;
     color: #0F172A;
     margin-left: 3px;
@@ -1515,12 +1520,12 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     display: flex;
     align-items: center;
     gap: 7px;
-    margin-top: 4px;
+    margin-top: 2px;
     background: #FFFDF8;
     border-top: 1.5px solid #0F172A;
     border-bottom: 1px solid #C8C0B2;
     padding: 0 6px;
-    height: 23px;
+    height: 20px;
     overflow: hidden;
     flex-shrink: 0;
   }
@@ -1530,28 +1535,28 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     font-size: 9.2px;
     font-weight: 700;
     letter-spacing: 0.04em;
-    padding: 1.5px 5px;
+    padding: 1.2px 5px;
     border-radius: 2px;
     flex-shrink: 0;
   }
   .dc-text {
-    font-size: 11.5px;
-    line-height: 1.15;
+    font-size: 12px;
+    line-height: 1.12;
     color: #000000;
-    letter-spacing: -0.018em;
+    letter-spacing: 0;
     white-space: nowrap;
   }
   .dc-text b { font-weight: 700; color: #070B14; }
   .dc-cutoff { font-weight: 700; color: #991B1B; }
 
   .footer {
-    margin-top: 3px;
+    margin-top: 2px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-size: 10px;
     color: #0F172A;
-    height: 17px;
+    height: 15px;
     flex-shrink: 0;
   }
   .footer-left { font-weight: 700; }
@@ -1658,7 +1663,7 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
 
   <div class="datecheck-bar">
     <span class="dc-pill">DATE CHECK</span>
-    <div class="dc-text" id="dc-text"><b>14 excluded:</b> <b>Fri 27</b> Germany, Peru crash, Kenya verdict; <b>Thu 26</b> Pacific Archer, Kuwait, Gaza; <b>Sun 29</b> Spain, Davis Cup; <b>Mon 30</b> SpaceX; +5 pre-28. <span class="dc-cutoff">Cutoff: end Sat 28 Nov UTC.</span></div>
+    <div class="dc-text" id="dc-text"><b>14 excluded:</b> <b>Fri 27</b> Germany, Peru, Kenya; <b>Thu 26</b> Pacific Archer, Gaza; <b>Sun 29</b> Spain, Davis Cup; <b>Mon 30</b> SpaceX; +6 pre-28. <span class="dc-cutoff">Cutoff: end Sat 28 Nov UTC.</span></div>
   </div>
 
   <footer class="footer">
@@ -2223,7 +2228,7 @@ async function run(): Promise<void> {
   const { svg: mapSvg, audit: mapAudit } = buildWorldMapSvg();
   const html = buildHtml(stats, mapSvg);
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ni28-rev18-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ni28-rev19-"));
   const htmlPath = path.join(tmpDir, "edition.html");
   fs.writeFileSync(htmlPath, html, "utf8");
 

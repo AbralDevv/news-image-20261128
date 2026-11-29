@@ -84,7 +84,7 @@ ALPHABET_STRIP=1 MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
 Node 22+, standard library only (`node:fs`, `node:path`, `node:zlib`). No network,
-no external files, no randomness. Rendered output verified: 540,924 bytes,
+no external files, no randomness. Rendered output verified: 547,275 bytes,
 `clipped=0`, `unsupported=0`, dual-run byte-identical, 16/17 scene headlines readable at 300px.
 
 ## License

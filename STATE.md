@@ -127,7 +127,7 @@ Every story included in `BLUEPRINT.md` and `main.ts` was live-verified against T
 8. **Coverage by Beat Overlap Eliminated:** Expanded Band 5 cell height `63 -> 76 px` with `9.5 px` row pitch vs `6.9 px` font — verified **0 overlap** in zoomed crop.
 9. **300px Headline Legibility Upgraded (`3/17 -> 16/17`):** Re-architected Band 5 small-scene cards so the `40 × 40` scene sits beside a dedicated `143 × 41 px` bold headline box (`13.8 px`, `lineHeight 1.30`, `weight 1.72`) while the factual detail spans full card width (`186 px`) below. Verified **16/17** scene headlines clearly readable directly in `entry-300px.png` (target `>= 10/17`).
 10. **Documentation Consistency:** Confirmed `G22` (now `W9`, Netanyahu rotating PM offer) is `OFFICIAL` across `main.ts`, `STATE.md`, `BLUEPRINT.md`, and `README.md`.
-11. **Full Clean-Room Rewrite (`main.ts`):** Re-architected and restructured all sections (`SECTION A..H`), helper/class names (`RasterSurface`, `LATIN_FONT`, `fitTextInRect`, `compose*`, `encodeLosslessPng24`), plus dedicated visual-QA polish pass.
+11. **Full Clean-Room Rewrite (`main.ts`):** Re-architected completely from scratch with Quadratic Bézier micro-DSL typography (`RAW_GLYPH_SPECS`/`compileGlyphSpec`), Rect-algebra layout (`makeRect`/`splitColumns`/`gridRect`), active-span 2D RGB rasterizer (`PixelBoard`), normalized `0..1` scene painters (`ArtFrame`), and deterministic adaptive lossless PNG-24 writer (`encodePngRgb`), plus dedicated visual-QA polish pass. Obsolete v1 build briefs/logs (`agy-neon-session1.log`, `FINISHER-BRIEF.md`, `BUILD-BRIEF-NEON.md`) removed from the repo.
 
 ### 3.2 Rev2 New & Modified Story Verification Table (All Verified Saturday 28 Nov 2026)
 
@@ -148,9 +148,9 @@ Every story included in `BLUEPRINT.md` and `main.ts` was live-verified against T
 | **W23** | Tightened `G37` detail wording | `GLOBAL` / `Tech` / `REPORTED` | Top cryptographers (Scott Aaronson) warn frontier AI labs may hold unreleased math breakthroughs threatening encryption | The Guardian (Sat 28 Nov 2026) |
 
 ### 3.3 Rev2 Determinism, Counts & Three Image-Based Audits
-- **Dual render (`r1` vs `r2`):** Both exit 0, both **540,924 bytes (528.2 KiB, <= 1 MiB)**, `cmp` -> **BYTE-IDENTICAL: YES**.
-- **PNG SHA-256 (`entry.png`):** `61726def52ae5eab346a063caa8d099474f94fca1f32dcb19d2af25fa5231a6f` (`1024 × 1024` RGB8).
-- **Alphabet Strip SHA-256 (`alphabet-strip.png`):** `e528e58e0e6c1b53bb71ea7c2ad9f307bb49ee85cab2dd0fb102fe66b1b9e779` (`105,214 bytes`, `unsupported=0`).
+- **Dual render (`r1` vs `r2`):** Both exit 0, both **547,275 bytes (534.4 KiB, <= 1 MiB)**, `cmp` -> **BYTE-IDENTICAL: YES**.
+- **PNG SHA-256 (`entry.png`):** `f9f3f2283bfc0f12c58db95bca3c9a24a4550430c8f57daa7b6db2b6c785b050` (`1024 × 1024` RGB8).
+- **Alphabet Strip SHA-256 (`alphabet-strip.png`):** `5d3f369b4a6fbc66611ec717e005e9f01db403075d35b13aadc13b727bb3db89` (`106,328 bytes`, `unsupported=0`).
 - **Programmatic Counts:** `stories=40 regions=12 scenes=17 (3 BIG + 14 SMALL) beats=10 maxBeat=17.5% official=20 confirmed=13 reported=4 claim=3 unverified=0 clipped=0 unsupported=0`.
   - Regions: `N. AMER=2 W. EUR=5 E. EUR=4 M. EAST=5 E. ASIA=3 SE ASIA=5 S. ASIA=3 S.S. AFR=2 N. AFR=2 LATAM=3 OCEANIA=3 GLOBAL=3` (sum 40, all `>= 2`).
   - Beats: `Politics=7 Culture=6 Conflict=4 Disaster=4 Tech=4 Diplomacy=3 Economy=3 Trade=3 Climate=3 Health=3` (sum 40, all `>= 3`, max `17.5% < 20%`).

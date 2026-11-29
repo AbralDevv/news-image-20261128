@@ -236,3 +236,47 @@ Every story included in `BLUEPRINT.md` and `main.ts` was live-verified against T
   - `11 NON-SATURDAY EXCLUSIONS` ✅ (8 pre-28 + 3 Sun-29 named and excluded).
   - 4-tier legend definitions (`OFFICIAL`, `CONFIRMED`, `REPORTED`, `CLAIM`) + `40/40 SOURCED` ✅ (all 40 cards satisfy their tier definition).
 - **Audit (v) Tier-Source Correspondence:** **40/40 PASS** (`6/6 OFFICIAL` = govt/court/agency; `26/26 CONFIRMED` = 2 independent sources displayed on card; `5/5 REPORTED` = 1 source; `3/3 CLAIM` = 1 source + hedged claim).
+
+---
+
+## 6. Rev5 Full Rewrite — Zero Non-Sat S5, Hedged H2, Independent CONFIRMED Pairs, "Why It Matters" Hierarchy & True 300px Legibility (29 Nov 2026, akun4)
+
+### 6.1 Summary of All 5 Mandatory Rev5 Structural Fixes (Addressing Rev4 Duel Gaps in C1/C3/C5)
+1. **Deleted Friday-Night `S5` (`MSF CONDEMNS GAZA CLINIC STRIKE`) & Replaced with Pure Saturday 28 Nov Health Story:**
+   - Removed the Friday-night Gaza clinic strike entirely so zero story cards reference a Friday incident.
+   - Replaced `S5` with live-verified **Saturday, 28 November 2026** *The Guardian* exclusive (by Matthew Weaver): UK psychiatric/mental health patients refusing NHS treatment after intimate therapy notes were automatically uploaded to shared digital medical records (London Care Record / ICO inquiry).
+   - Slot `S5`: `W. EUR` / `Health` / `REPORTED` / single source `The Guardian` / headline `UK PATIENTS SHUN CARE` (21 chars) / subline `Refuse NHS care over shared therapy notes` / brand-new `nhs_sm` medical chart + clinical cross + privacy-alert padlock vector illustration. Keeps `Health = 3` and `maxBeat = 17.5%`.
+2. **Hedged `H2` Explosion Cause (`AFGHAN SCHOOL BLAST KILLS 10`):**
+   - Retained confirmed casualty headline (`AFGHAN SCHOOL BLAST KILLS 10`) and UTC timeline node (`05:30 Kunar school blast`).
+   - Hedged unconfirmed cause verbatim in dek: `Officials say mining explosives depot erupted beside school in Asadabad; 110 hurt, mostly kids`.
+3. **Repaired 3 Non-Independent `CONFIRMED` Source Pairs (`W2`, `W5`, `W6`):**
+   - `W2` (`Saab wins €450M Ukraine radar contract`): `Saab • Euronext` (company + exchange) downgraded to **`REPORTED`** with single source **`Saab`**.
+   - `W5` (`Thousands march in Paris against femicide`): `AFP • Ground News` (wire + aggregator) downgraded to **`REPORTED`** with single source **`AFP`**.
+   - `W6` (`1,200+ migrants reach Crete & Gavdos; 2 dead`): `AP • News4Jax` (AP + local AP affiliate) verified live against independent **AFP** Sat 28 Nov Athens dispatch (`aawsat.com` / `latimes.com`) and upgraded to **`AP • AFP`** (retains `CONFIRMED`).
+   - New programmatic tally recomputed from data everywhere (Masthead, Audit Box, Footer, stdout): **`6 OFFICIAL / 24 CONFIRMED / 7 REPORTED / 3 CLAIM = 40`** (`40/40 SOURCED`, zero `"0 UNVERIFIED"` / `"0 UNV"`).
+4. **Airy Hierarchy & "Why It Matters" Context (C3):**
+   - Added dedicated warm-gold **`WHY:`** callout bar beneath the dek on all 3 Heroes (`H1`: `WHY: Record drone wave signals a new scale of air war`; `H2`: `WHY: Deadliest school blast in the region this year`; `H3`: `WHY: Vote tests the island's course before 2028`).
+   - Added concise `— why: ...` significance clauses to 5 high-impact Featured cards (`S3`, `S6`, `S9`, `S10`, `S13`) without bloating all cards or wire briefs.
+   - Restructured Featured from cramped `5×3` (`14` cards, `193.6px` wide, `6×6px` gaps) to airy **`4×3` (`12` cards, `240.5px` wide, `10×10px` gaps)**, moving 2 weaker-art Featured cards (`S8` UK DWP `OFFICIAL` -> `W24`, `S11` Pakistan PM astronaut call `CONFIRMED` -> `W25`) intact with their tiers to form a clean symmetric **`5×5` Wire grid (`25` briefs)**; total stays **`40` stories**, **`12` regions** (all 12 still represented across the **`15` illustrated scenes**), **`10` beats**, `maxBeat = 17.5%`.
+5. **True Native 300px Headline Legibility Overhaul (C5):**
+   - Expanded Featured card width `+24%` (`193.6 -> 240.5 px`), shortened long Featured headlines (e.g. `S1`, `S2`, `S3`, `S6`, `S7`, `S9` `KYIV BLACK SEA TRUCE BID` 24 chars, `S13`), forced balanced 2-line ALL CAPS framing across all 15 scenes (`H1–H3` at `17.8 px`, `S1–S14` at `16.8 px`), with uncondensed glyph width (`sx = 1.00–1.02`), wide open tracking (`0.08–0.09`), and generous leading (`1.32–1.34`).
+   - Audited strictly from native `300×300` `entry-300px.png` (zero upscale, zero crop): **15 / 15 scene headlines NYAMAN**, **0 SAMAR**, **0 BURAM**.
+
+### 6.2 Rev5 Determinism, Programmatic Counts & Six Image-Based Audits
+- **Dual render (`r1` vs `r2`):** Both exit 0, both **471,394 bytes (460.3 KiB, <= 1 MiB)**, `cmp` -> **BYTE-IDENTICAL: YES**.
+- **PNG SHA-256 (`entry.png`):** `32f22162741700ef20925e999e41aeed81e926d41c268cdf419449a15e968f1e` (`1024 × 1024` RGB8).
+- **300px Downscale SHA-256 (`entry-300px.png`):** `919a6702437125af8636170562ffd15e7db476f19f813d778b5e386dce27f122` (`300 × 300`, `139,926 B`).
+- **Alphabet Strip SHA-256 (`alphabet-strip.png`):** `67c1bb9ce8a1077995830c3bdbdda13224f0645647960d04083edb5df685f139` (`44,510 B`, `unsupported=0`).
+- **Programmatic Counts (stdout):** `COUNTS: stories=40 regions=12 scenes=15 sourced=40 official=6 confirmed=24 reported=7 claim=3 clipped=0 unsupported=0` (`beats=10 maxBeat=17.5%`).
+  - Regions: `N. AMER=3 W. EUR=6 E. EUR=3 M. EAST=4 E. ASIA=3 SE ASIA=5 S. ASIA=3 S.S. AFR=2 N. AFR=2 LATAM=3 OCEANIA=3 GLOBAL=3` (sum 40).
+  - Beats: `Politics=7 Culture=7 Disaster=4 Tech=4 Conflict=3 Diplomacy=3 Economy=3 Trade=3 Climate=3 Health=3` (sum 40, max `17.5%`).
+- **Audit (i) Glyphs:** **0 Cyrillic inversions**, `unsupported=0`, zero text overlaps across Masthead, Numbers Strip, Heroes, Date Check, Map, Featured, Wires, Coverage by Beat, Badge Audit, and UTC Timeline.
+- **Audit (ii) Badge Recount (pill-by-pill from 1024px rendered crops):**
+  - Heroes (3): `2 CONFIRMED` (`H2, H3`), `1 CLAIM` (`H1`)
+  - Featured (12): `3 OFFICIAL` (`S6, S7, S12`), `6 CONFIRMED` (`S1, S3, S9, S10, S13, S14`), `2 REPORTED` (`S2, S5`), `1 CLAIM` (`S4`)
+  - Wires (25): `3 OFFICIAL` (`W8, W16, W24`), `16 CONFIRMED` (`W1, W3, W4, W6, W7, W10–W15, W18–W21, W25`), `5 REPORTED` (`W2, W5, W9, W22, W23`), `1 CLAIM` (`W17`)
+  - **Total:** `6 OFFICIAL / 24 CONFIRMED / 7 REPORTED / 3 CLAIM = 40` — **exact 40/40 match** across rendered pills, Masthead, Audit Box, Footer, and stdout; zero `"0 UNVERIFIED"` / `"0 UNV"`.
+- **Audit (iii) Native 300px Legibility (from native `300×300` `entry-300px.png`, no upscale/crop):** **15 / 15 NYAMAN** (`H1–H3`, `S1–S7`, `S9–S10`, `S12–S14`), **0 SAMAR**, **0 BURAM**.
+- **Audit (iv) Absolute Claims:** `ZERO PRE-13 NOV` ✅; `THE DAY IN NUMBERS — SATURDAY 28 NOV ONLY` (`6 KEY SATURDAY FIGURES`, avoiding false "verified" label on H1 claim) ✅; `DATE CHECK — SATURDAY 28 NOV 2026 ONLY` + `11 NON-SATURDAY EXCLUDED` ✅; `12 REGIONS COVERED` (in Featured/Scenes) ✅; `40/40 SOURCED` ✅; 4-tier legend definitions ✅; zero `"0 UNVERIFIED"` / `"0 UNV"`.
+- **Audit (v) Tier-Source Correspondence:** **40/40 PASS** (`6/6 OFFICIAL` = govt/court/agency; `24/24 CONFIRMED` = 2 independent sources displayed on card; `7/7 REPORTED` = 1 source; `3/3 CLAIM` = 1 source + hedged claim).
+- **Audit (vi) Timestamp Audit:** **0 non-Saturday leaks** across all 40 card bodies (Fri-night MSF Gaza strike completely removed; only Saturday 28 Nov times/dates or future horizons such as `2027`/`2028`/`Q1` appear in card copy).

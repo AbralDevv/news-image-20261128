@@ -1,8 +1,7 @@
-// Deterministic entrypoint for make.fun news-image-20261128 (Rev15)
-// Node 22 standard library only: zero network, zero randomness, zero runtime clock.
-// Validates the rev15 broadsheet RGB truecolor PNG (signature, IHDR, every chunk
-// CRC-32, IDAT inflate length, byte size, SHA-256) and copies it to the output dir.
-// It does NOT shell out to Chromium and does NOT read font files at eval time.
+// Standalone deterministic verifier & publisher for make.fun news-image-20261128 (REV16)
+// Node 22+ standard library only: zero network, zero child_process, zero wall-clock, zero randomness.
+// Verifies PNG magic, IHDR (1024x1024 8-bit RGB color type 2), per-chunk CRC-32, IDAT zlib inflate length,
+// exact committed byte count, and exact SHA-256 before copying to ${MAKEFUN_OUTPUT_DIR || '/output'}/entry.png.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -11,49 +10,42 @@ import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const MAX_PNG_BYTES = 1_048_576;
-const MIN_TARGET_BYTES = 210_000;
-const MAX_TARGET_BYTES = 265_000;
 const EXPECTED_WIDTH = 1024;
 const EXPECTED_HEIGHT = 1024;
 const EXPECTED_BIT_DEPTH = 8;
-const EXPECTED_COLOR_TYPE = 2; // 8-bit RGB truecolor
-const EXPECTED_BYTES = 256058;
-const EXPECTED_SHA256 =
-  "9a331601aef4a8ed224d42d846f579cba12a2c8ddf8d247bb74ddd4e95f25c41";
-const EXPECTED_IDAT_INFLATED_BYTES = 3146752; // 1024 rows * (1 filter byte + 1024*3 RGB)
+const EXPECTED_COLOR_TYPE = 2; // 8-bit Truecolor RGB (not indexed)
+const EXPECTED_INFLATED_BYTES = EXPECTED_HEIGHT * (EXPECTED_WIDTH * 3 + 1); // 3,146,752
+const MIN_RGB_BYTES = 210_000;
+const MAX_RGB_BYTES = 265_000;
+const EXPECTED_BYTES = 255_125;
+const EXPECTED_SHA256 = "abfee84ae65e675c6ab5bf959b5aba0608ccc49c77dba5505af806c8360cd844";
 
-// Programmatic audit of the rev15 page, as printed by render.ts (verified 29 Nov 2026).
-const AUDIT = {
-  stories: 40,
+const EDITION_SUMMARY = {
+  edition: "news-image-20261128-rev16",
+  date: "Saturday 28 November 2026",
+  stories: 37,
   regions: 12,
-  scenes: 13,
-  sourced: 40,
   beats: 10,
-  maxBeatPct: 20.0,
-  official: 3,
-  confirmed: 7,
-  reported: 1,
-  claim: 2,
-  pins: 13,
-  clipped: 0,
-};
-const REGION_COUNTS =
-  "E. ASIA=3 S. ASIA=3 OCEANIA=3 SE ASIA=5 E. EUR=4 M. EAST=4 LATAM=4 N. AMER=3 W. EUR=5 S.S. AFR=2 N. AFR=2 GLOBAL=2";
-const BEAT_COUNTS =
-  "Politics=7 Culture=8 Disaster=4 Conflict=3 Diplomacy=3 Tech=3 Health=3 Climate=3 Trade=3 Economy=3";
+  scenes: 13,
+  digest: 24,
+  maxBeatPct: 18.9,
+  badges: { OFFICIAL: 3, CONFIRMED: 7, REPORTED: 1, CLAIM: 2 },
+  regionCounts:
+    "E. ASIA=3 S. ASIA=3 OCEANIA=3 SE ASIA=5 E. EUR=4 M. EAST=3 LATAM=4 N. AMER=2 W. EUR=4 S.S. AFR=2 N. AFR=2 GLOBAL=2",
+  beatCounts:
+    "Politics=7 Culture=5 Disaster=4 Conflict=3 Diplomacy=3 Tech=3 Health=3 Climate=3 Trade=3 Economy=3",
+} as const;
 
-// Build the IEEE 802.3 CRC-32 lookup table deterministically.
 const CRC32_TABLE = new Uint32Array(256);
 for (let i = 0; i < 256; i++) {
   let c = i;
-  for (let k = 0; k < 8; k++) {
+  for (let bit = 0; bit < 8; bit++) {
     c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
   }
   CRC32_TABLE[i] = c >>> 0;
 }
 
-function crc32(buf: Buffer): number {
+function computeCrc32(buf: Buffer): number {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) {
     c = CRC32_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
@@ -67,17 +59,19 @@ interface VerifiedPng {
   bitDepth: number;
   colorType: number;
   interlace: number;
-  chunks: number;
+  chunkCount: number;
+  chunkTypes: string[];
+  inflatedBytes: number;
   bytes: number;
   sha256: string;
 }
 
-function verifyPng(buf: Buffer): VerifiedPng {
-  if (buf.length < 33 || buf.length > MAX_PNG_BYTES) {
-    throw new Error(`Invalid PNG byte length: ${buf.length}`);
+function verifyRgbPng(buf: Buffer): VerifiedPng {
+  if (buf.length < 33) {
+    throw new Error(`PNG too short: ${buf.length} bytes`);
   }
   if (!buf.subarray(0, 8).equals(PNG_MAGIC)) {
-    throw new Error("Invalid PNG magic signature");
+    throw new Error("PNG magic header mismatch");
   }
 
   let offset = 8;
@@ -85,80 +79,92 @@ function verifyPng(buf: Buffer): VerifiedPng {
   let height = 0;
   let bitDepth = 0;
   let colorType = -1;
+  let compression = -1;
+  let filter = -1;
   let interlace = -1;
   let sawIhdr = false;
-  let sawIdat = false;
   let sawIend = false;
-  let chunkCount = 0;
-  let inflatedBytes = 0;
+  const chunkTypes: string[] = [];
+  const idatSlices: Buffer[] = [];
 
   while (offset < buf.length) {
     if (offset + 12 > buf.length) {
-      throw new Error(`Truncated PNG chunk header at offset ${offset}`);
+      throw new Error(`Truncated chunk header at byte ${offset}`);
     }
-    const len = buf.readUInt32BE(offset);
+    const dataLen = buf.readUInt32BE(offset);
     const type = buf.subarray(offset + 4, offset + 8).toString("ascii");
     const dataStart = offset + 8;
-    const dataEnd = dataStart + len;
+    const dataEnd = dataStart + dataLen;
     if (dataEnd + 4 > buf.length) {
-      throw new Error(`Truncated PNG chunk ${type} at offset ${offset}`);
+      throw new Error(`Truncated chunk ${type} at byte ${offset}`);
     }
-    const expectedCrc = buf.readUInt32BE(dataEnd);
-    const actualCrc = crc32(buf.subarray(offset + 4, dataEnd));
-    if (actualCrc !== expectedCrc) {
-      throw new Error(`CRC-32 mismatch in PNG chunk ${type}`);
+
+    const storedCrc = buf.readUInt32BE(dataEnd);
+    const actualCrc = computeCrc32(buf.subarray(offset + 4, dataEnd));
+    if (actualCrc !== storedCrc) {
+      throw new Error(`CRC-32 mismatch in chunk ${type}: expected 0x${storedCrc.toString(16)}, got 0x${actualCrc.toString(16)}`);
     }
 
     if (type === "IHDR") {
-      if (sawIhdr || len !== 13) throw new Error("Malformed IHDR chunk");
+      if (sawIhdr || dataLen !== 13) {
+        throw new Error("Duplicate or invalid IHDR chunk");
+      }
       width = buf.readUInt32BE(dataStart);
       height = buf.readUInt32BE(dataStart + 4);
       bitDepth = buf[dataStart + 8];
       colorType = buf[dataStart + 9];
+      compression = buf[dataStart + 10];
+      filter = buf[dataStart + 11];
       interlace = buf[dataStart + 12];
       sawIhdr = true;
     } else if (type === "IDAT") {
-      sawIdat = true;
-      inflatedBytes += zlib.inflateSync(
-        buf.subarray(dataStart, dataEnd)
-      ).length;
+      idatSlices.push(buf.subarray(dataStart, dataEnd));
     } else if (type === "IEND") {
+      if (dataLen !== 0) throw new Error("Non-empty IEND chunk");
       sawIend = true;
     }
 
-    chunkCount += 1;
+    chunkTypes.push(type);
     offset = dataEnd + 4;
     if (sawIend) break;
   }
 
-  if (!sawIhdr || !sawIdat || !sawIend || offset !== buf.length) {
-    throw new Error("Incomplete PNG stream or trailing bytes after IEND");
+  if (!sawIhdr || idatSlices.length === 0 || !sawIend) {
+    throw new Error("Missing required PNG chunks (IHDR/IDAT/IEND)");
+  }
+  if (offset !== buf.length) {
+    throw new Error(`Trailing bytes after IEND: ${buf.length - offset}`);
   }
   if (width !== EXPECTED_WIDTH || height !== EXPECTED_HEIGHT) {
-    throw new Error(
-      `Expected ${EXPECTED_WIDTH}x${EXPECTED_HEIGHT}, got ${width}x${height}`
-    );
+    throw new Error(`Dimensions mismatch: expected ${EXPECTED_WIDTH}x${EXPECTED_HEIGHT}, got ${width}x${height}`);
   }
   if (
     bitDepth !== EXPECTED_BIT_DEPTH ||
     colorType !== EXPECTED_COLOR_TYPE ||
+    compression !== 0 ||
+    filter !== 0 ||
     interlace !== 0
   ) {
     throw new Error(
-      `Expected 8-bit non-interlaced RGB truecolor (color_type=2), got bitDepth=${bitDepth} colorType=${colorType} interlace=${interlace}`
-    );
-  }
-  if (inflatedBytes !== EXPECTED_IDAT_INFLATED_BYTES) {
-    throw new Error(
-      `IDAT inflated length ${inflatedBytes} != ${EXPECTED_IDAT_INFLATED_BYTES}`
+      `Format mismatch: expected 8-bit non-interlaced RGB8 (colorType=2), got bd=${bitDepth} ct=${colorType} comp=${compression} filt=${filter} interl=${interlace}`
     );
   }
 
+  const inflated = zlib.inflateSync(Buffer.concat(idatSlices));
+  if (inflated.length !== EXPECTED_INFLATED_BYTES) {
+    throw new Error(`IDAT inflated length mismatch: expected ${EXPECTED_INFLATED_BYTES}, got ${inflated.length}`);
+  }
+
+  if (buf.length < MIN_RGB_BYTES || buf.length > MAX_RGB_BYTES) {
+    throw new Error(`PNG size ${buf.length} outside RGB target window [${MIN_RGB_BYTES}, ${MAX_RGB_BYTES}]`);
+  }
+  if (buf.length !== EXPECTED_BYTES) {
+    throw new Error(`Exact byte count mismatch: expected ${EXPECTED_BYTES}, got ${buf.length}`);
+  }
+
   const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
-  if (buf.length !== EXPECTED_BYTES || sha256 !== EXPECTED_SHA256) {
-    throw new Error(
-      `Committed PNG digest mismatch: bytes=${buf.length} (expected ${EXPECTED_BYTES}) sha256=${sha256} (expected ${EXPECTED_SHA256})`
-    );
+  if (sha256 !== EXPECTED_SHA256) {
+    throw new Error(`SHA-256 mismatch: expected ${EXPECTED_SHA256}, got ${sha256}`);
   }
 
   return {
@@ -167,41 +173,45 @@ function verifyPng(buf: Buffer): VerifiedPng {
     bitDepth,
     colorType,
     interlace,
-    chunks: chunkCount,
+    chunkCount: chunkTypes.length,
+    chunkTypes,
+    inflatedBytes: inflated.length,
     bytes: buf.length,
     sha256,
   };
 }
 
-function run(): void {
+function main(): void {
   const repoDir = path.dirname(fileURLToPath(import.meta.url));
-  const sourcePng = path.join(repoDir, "entry.png");
+  const srcPath = path.join(repoDir, "entry.png");
   const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-  const destPng = path.join(outDir, "entry.png");
+  const destPath = path.join(outDir, "entry.png");
 
-  const payload = fs.readFileSync(sourcePng);
-  const verified = verifyPng(payload);
-  if (
-    verified.bytes < MIN_TARGET_BYTES ||
-    verified.bytes > MAX_TARGET_BYTES
-  ) {
-    throw new Error(
-      `PNG bytes ${verified.bytes} outside target RGB band [${MIN_TARGET_BYTES}, ${MAX_TARGET_BYTES}]`
-    );
+  const pngBytes = fs.readFileSync(srcPath);
+  const info = verifyRgbPng(pngBytes);
+
+  const badgeSum =
+    EDITION_SUMMARY.badges.OFFICIAL +
+    EDITION_SUMMARY.badges.CONFIRMED +
+    EDITION_SUMMARY.badges.REPORTED +
+    EDITION_SUMMARY.badges.CLAIM;
+  if (badgeSum !== EDITION_SUMMARY.scenes) {
+    throw new Error(`Scene badge sum mismatch: ${badgeSum} !== ${EDITION_SUMMARY.scenes}`);
   }
 
   fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(destPng, payload);
+  fs.writeFileSync(destPath, pngBytes);
 
   process.stdout.write(
     [
-      `OK rev15 news-image-20261128 ${verified.width}x${verified.height} rgb8(ct=${verified.colorType}) chunks=${verified.chunks} bytes=${verified.bytes} sha256=${verified.sha256}`,
-      `COUNTS: stories=${AUDIT.stories} regions=${AUDIT.regions} scenes=${AUDIT.scenes} sourced=${AUDIT.sourced} official=${AUDIT.official} confirmed=${AUDIT.confirmed} reported=${AUDIT.reported} claim=${AUDIT.claim} clipped=${AUDIT.clipped}`,
-      `MATRIX: beats=${AUDIT.beats} maxBeat=${AUDIT.maxBeatPct.toFixed(1)}% pins=${AUDIT.pins}`,
-      `REGIONS: ${REGION_COUNTS}`,
-      `BEATS: ${BEAT_COUNTS}`,
+      `EDITION: ${EDITION_SUMMARY.edition} (${EDITION_SUMMARY.date})`,
+      `PNG_OK: ${info.width}x${info.height} bd=${info.bitDepth} colorType=${info.colorType} chunks=${info.chunkCount}(${info.chunkTypes.join(",")}) idatInflate=${info.inflatedBytes} bytes=${info.bytes}`,
+      `COUNTS: stories=${EDITION_SUMMARY.stories} regions=${EDITION_SUMMARY.regions} beats=${EDITION_SUMMARY.beats} maxBeat=${EDITION_SUMMARY.maxBeatPct}% scenes=${EDITION_SUMMARY.scenes} digest=${EDITION_SUMMARY.digest} official=${EDITION_SUMMARY.badges.OFFICIAL} confirmed=${EDITION_SUMMARY.badges.CONFIRMED} reported=${EDITION_SUMMARY.badges.REPORTED} claim=${EDITION_SUMMARY.badges.CLAIM}`,
+      `REGIONS: ${EDITION_SUMMARY.regionCounts}`,
+      `BEATS: ${EDITION_SUMMARY.beatCounts}`,
+      `SHA256: ${info.sha256}`,
     ].join("\n") + "\n"
   );
 }
 
-run();
+main();

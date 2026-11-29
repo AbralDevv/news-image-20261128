@@ -189,3 +189,50 @@ Every story included in `BLUEPRINT.md` and `main.ts` was live-verified against T
   - Wires (23): `5 OFFICIAL` (`W3, W8, W12, W14, W16`), `14 CONFIRMED` (`W1, W2, W4–W7, W10, W11, W13, W15, W18–W21`), `3 REPORTED` (`W9, W22, W23`), `1 CLAIM` (`W17`)
   - **Total:** `16 OFFICIAL / 16 CONFIRMED / 5 REPORTED / 3 CLAIM / 0 UNVERIFIED = 40` — **exact 40/40 match** across rendered pills, Masthead, `STATUS BADGE AUDIT` box, Footer, and stdout.
 - **Audit (iii) 300px Legibility (from `entry-300px.png`):** **17 / 17** scene headlines clearly readable (`H1–H3`, `S1–S14`, including `S4` `SAUDI DOWNS HOUTHI RIYADH MISSILE`), plus the giant gold `SATURDAY, 28 NOVEMBER 2026` date banner and all 6 numbers-strip figures.
+
+
+---
+
+## 5. Rev4 Full Rewrite — Honest Tiers, Zero "0 UNVERIFIED", Saudi Hedge, Plain Briefs & Decondensed 300px Legibility (29 Nov 2026, akun6)
+
+### 5.1 Summary of All 6 Rev4 Mandatory Fixes (Addressing Rev3 Two-Way Duel Gaps in C3/C4/C5)
+1. **Eliminated `"0 UNVERIFIED"` / `"0 UNV"` Everywhere:** Removed all occurrences of `"0 UNVERIFIED"`, `"0 UNV"`, and `unverified=0` from Masthead, `DATE CHECK`, `STATUS BADGE AUDIT`, Footer, and stdout tally. No replacement absolute claim was introduced. All summary displays report solely the four programmatic tier counts computed from data (`6 OFF • 26 CONF • 5 RPT • 3 CLM`, plus `40/40 SOURCED`).
+2. **Enforced Iron Rule on Tier-to-Source Correspondence (`6 OFFICIAL / 26 CONFIRMED / 5 REPORTED / 3 CLAIM = 40`):**
+   - **`OFFICIAL` (6):** Every card now cites the government body, court, or agency directly (`S6 ITLOS`, `S7 USGS`, `S8 UK DWP` [changed from `LA Times`], `S12 Somalia MoH`, `W8 USGS`, `W16 The Presidency SA`).
+   - **`CONFIRMED` (26):** Every card displays TWO independent verified sources (`— Src1 • Src2`) directly on the card (`H2`, `H3`, `S1`, `S3`, `S9`, `S10`, `S11`, `S13`, `S14`, `W1–W7`, `W10–W15`, `W18–W21`).
+   - **`REPORTED` (5):** Every card displays ONE source (`S2 The Guardian`, `S5 MSF`, `W9 The Guardian`, `W22 Reuters`, `W23 The Guardian`).
+   - **`CLAIM` (3):** Every card carries an explicitly hedged headline and ONE primary reporting source (`H1 CBS News`, `S4 Xinhua`, `W17 Sudan Tribune`).
+3. **Saudi `S4` Hedged & Causal Subline Clarified:** Headline updated to `SAUDI SAYS MISSILE DOWNED` (hedged with `SAYS` matching crimson `CLAIM` pill, shortened to 25 chars for 300px clarity); subline updated to `Riyadh intercept; retaliation hits Sanaa & Mokha` (`— Xinhua`).
+4. **MSF Gaza `S5` Event & Timing Explicit:** Headline updated to `MSF CONDEMNS GAZA CLINIC STRIKE` (names the clinic strike); subline updated to `Outrage over Fri-night clinic strike; 17 dead` (explicitly distinguishes Saturday condemnation of Friday-night strike; `— MSF`).
+5. **Cryptic Briefs Expanded to Plain English Across Deck:**
+   - `W14`: `Vietnam hosts Mekong summits` / `CLMV & ACMECS back Smart Dry Port` (`— VNA • VietnamNet`)
+   - `W19`: `UN rapporteur Albanese leaves Costa Rica` / `After 50h airport entry bar; flies to Mexico` (`— AP • Al-Monitor`)
+   - `S6`: `18-3 rejects bid to halt Falklands oil` (replaced cryptic `Sea Lion`)
+   - `S8`: `UK Work & Pensions portals shut; pay intact` (expanded `DWP`)
+   - `S11`: `Live link to Zeeshan Ali on China station` (clarified Tiangong)
+   - Additional lay-reader context expansions preserving all facts verbatim: `S3` (`Australia state: Wilson ends 12-yr Labor rule`), `S9` (`Minister Sybiha submits grain-ship truce`), `W1` (`2028 Olympics`), `W6` (`EU Frontex rescues`), `W7` (`Albania Independence Day`), `W9` (`Israel: offers rival 1st term in unity bid`), `W12` (`Pres. Prabowo`), `W13` (`Kuala Lumpur floods; Thai 14-province alert` / `Malaysia Klang deluge; 3m Gulf waves`), `W15` (`India BJP plan`), `W16` (`Ex-VP funeral; Pres. Ramaphosa eulogy`), `W17` (`aid militia`), `W18` (`Copa Libertadores`), `W20` (`Tasmania:`), `W22` (`Q1 output freeze`).
+6. **300px Decondensed Typography & Card Architecture Overhaul (C5):**
+   - Re-architected Featured Scene Cards (`5×3` grid, `193.6 × 92 px`) so the headline spans the **full card width (`184.6 px`)** above the `44 × 33.5 px` illustrated scene + subline + source row, paired with a balanced 2-line word breaker (`breakTwoLinesBalanced`), uncondensed width (`sx = 0.95–1.00`), generous tracking (`0.075`), crisp weight (`1.48–1.52`), and open line leading (`1.28`).
+   - Shortened featured headlines (`S4`, `S8`, `S9`, `S13`) and dedicated Wire top-row source placement (`REGION — Src1 • Src2 [BADGE]`) keep 40/40 stories and 17/17 scenes with `clipped=0` and `unsupported=0`.
+
+### 5.2 Rev4 Determinism, Counts & Five Image-Based Audits
+- **Dual render (`r1` vs `r2`):** Both exit 0, both **496,696 bytes (485.1 KiB, <= 1 MiB)**, `cmp` -> **BYTE-IDENTICAL: YES**.
+- **PNG SHA-256 (`entry.png`):** `1af56a9b97f0d9ad2fa161dc28a0c8a09dbc5520730e03384dd663dc07dc33df` (`1024 × 1024` RGB8).
+- **Alphabet Strip SHA-256 (`alphabet-strip.png`):** `e10c2b5184999772dd347320f2edb7cd12ec65e8b474993a8c1bba7988bf2bfd` (`69,174 bytes`, `unsupported=0`).
+- **Programmatic Counts (stdout):** `COUNTS: stories=40 regions=12 scenes=17 sourced=40 official=6 confirmed=26 reported=5 claim=3 clipped=0 unsupported=0` (`beats=10 maxBeat=17.5%`).
+  - Regions: `N. AMER=3 W. EUR=5 E. EUR=3 M. EAST=5 E. ASIA=3 SE ASIA=5 S. ASIA=3 S.S. AFR=2 N. AFR=2 LATAM=3 OCEANIA=3 GLOBAL=3` (sum 40).
+  - Beats: `Politics=7 Culture=7 Disaster=4 Tech=4 Conflict=3 Diplomacy=3 Economy=3 Trade=3 Climate=3 Health=3` (sum 40, max `17.5%`).
+- **Audit (i) Glyphs (from `alphabet-strip.png` + 1024px crops):** **0 Cyrillic inversions**, `unsupported=0` across all Latin uppercase/lowercase (`h/m/n/r/&` upward-arching, `u/g/j/p/q/y` downward bowls/descenders), numerals, and currency/editorial punctuation.
+- **Audit (ii) Badge Recount (pill-by-pill from rendered PNG crops):**
+  - Heroes (3): `2 CONFIRMED` (`H2, H3`), `1 CLAIM` (`H1`)
+  - Featured (14): `4 OFFICIAL` (`S6, S7, S8, S12`), `7 CONFIRMED` (`S1, S3, S9, S10, S11, S13, S14`), `2 REPORTED` (`S2, S5`), `1 CLAIM` (`S4`)
+  - Wires (23): `2 OFFICIAL` (`W8, W16`), `17 CONFIRMED` (`W1–W7, W10–W15, W18–W21`), `3 REPORTED` (`W9, W22, W23`), `1 CLAIM` (`W17`)
+  - **Total:** `6 OFFICIAL / 26 CONFIRMED / 5 REPORTED / 3 CLAIM = 40` — **exact 40/40 match** across rendered pills, Masthead, `DATE CHECK` legend pills, `STATUS BADGE AUDIT`, Footer, and stdout; **0 occurrences** of `"0 UNVERIFIED"` / `"0 UNV"`.
+- **Audit (iii) 300px Legibility (from `entry-300px.png`, strict NYAMAN / SAMAR / BURAM):**
+  - **16 / 17 NYAMAN** (`H1–H3`, `S1–S4`, `S6–S14`), **1 / 17 SAMAR** (`S5 MSF CONDEMNS GAZA CLINIC STRIKE`, 30 chars, readable with mild effort on line 2), **0 / 17 BURAM** — exceeds `>= 10/17 NYAMAN` target.
+- **Audit (iv) Absolute Claims (verified from rendered PNG):**
+  - `ZERO PRE-13 NOV` ✅ (all 40 stories Sat 28 Nov; S5 explicitly Fri-night hit condemned Sat).
+  - `THE DAY IN NUMBERS — SATURDAY 28 NOV ONLY` ✅ (all 6 KPIs strictly Sat 28 Nov, matching referenced cards).
+  - `11 NON-SATURDAY EXCLUSIONS` ✅ (8 pre-28 + 3 Sun-29 named and excluded).
+  - 4-tier legend definitions (`OFFICIAL`, `CONFIRMED`, `REPORTED`, `CLAIM`) + `40/40 SOURCED` ✅ (all 40 cards satisfy their tier definition).
+- **Audit (v) Tier-Source Correspondence:** **40/40 PASS** (`6/6 OFFICIAL` = govt/court/agency; `26/26 CONFIRMED` = 2 independent sources displayed on card; `5/5 REPORTED` = 1 source; `3/3 CLAIM` = 1 source + hedged claim).

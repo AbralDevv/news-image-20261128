@@ -374,3 +374,43 @@ Every story included in `BLUEPRINT.md` and `main.ts` was live-verified against T
 - **Audit (v) Tier-Source Correspondence:** **40/40 PASS** (`7/7 OFFICIAL`, `23/23 CONFIRMED`, `7/7 REPORTED`, `3/3 CLAIM`).
 - **Audit (vi) Timestamp Audit:** **0 non-Saturday leaks** in card bodies (all Thu/Fri/Sun exclusions confined strictly to `DATE CHECK`).
 - **Audit (vii) Footer `BEATS` Overlap Audit:** **0 overlap** verified in `qa/bot.png` (dedicated full-width bar with dynamic label-width spacing).
+
+
+---
+
+## 9. Rev8 Full Rewrite — New Broadsheet Identity (`THE SATURDAY WORLD`), Filled-Contour Typography, Layered Editorial Art, 8 Date-Leak Fixes & Equirectangular Lat/Lon Map (29 Nov 2026, akun6)
+
+### 9.1 Summary of All Structural & Editorial Rev8 Improvements
+1. **Distinct Broadsheet Identity (`THE SATURDAY WORLD`):** Retired the navy-and-gold `THE WORLD IN ONE DAY` template and built an original print broadsheet identity on warm cream newsprint (`#F8F4EC`) with charcoal press ink, brick-red (`#A62B22`) accents, slate steel, and sage olive. Full-width 9-band rhythm: left nameplate + right brick-red date + single metadata bar → original 1-line deck + slim 6-node UTC strip → full-width dominant Taiwan Hero (`530×132px` art + right election column, zero top-right map) → thin 5-figure numbers strip (`53.7%` · `110` · `1,246` · `18-3` · `100th`) → 2 side-by-side panoramic Leads (Kunar + Macy's) → 2×6 magazine layout for 12 Picture Stories → 2-column 25-story Wire paired beside bottom-right Equirectangular World Map → compact 3-line footer (**removed** 12-region table, BEATS bar, and STATUS BADGE AUDIT box from canvas).
+2. **Filled-Contour Typography Engine (Zero Strokes):** Replaced stroke-based vector paths with closed-contour scanline-filled **Filled Broadsheet Serif** (thick stems, thin crossbars, bracketed serifs, ball terminals) and **Filled Sans** (clean neo-grotesque with pixel-grid alignment at 8–11px), rasterized via 4× vertical supersampling + exact analytical horizontal span coverage (`UNION(solids) \ UNION(holes)`). Verified in `alphabet-strip.png`: **0 Cyrillic inversions**, **0 broken lowercase curves**, `unsupported=0`, `clipped=0`.
+3. **15 Bespoke Layered Editorial Illustrations:** Rebuilt all 15 scenes with layered background/midground/foreground depth, multi-lobed billowing smoke/cloud polygons, tailored filled-silhouette human figures with ground shadows (zero stick figures), hollow red prohibition emblem (Thailand), curved palm fronds & coastal pier (L.A.), articulated surgical arm + ECG (Jakarta), suspension chains + flare (Falklands), EU 8-star flag + Georgian flag + Freedom Square facades (Tbilisi), and Art Deco Manhattan spires + shaded 100 balloon (Macy's).
+4. **Mathematically Projected Equirectangular World Map:** Projected both accurate world coastline polygons (including Crete, Taiwan, Tasmania, New Zealand, Falklands) and all 15 pins (`1–15`) through shared `projectLatLon(lat, lon)` (`lon [-135..179]`, `lat [-58..72]`), repairing rev7's misplaced L.A., Crete, and Moe Bye pins (plus Melbourne `-37.81, 144.96` southern latitude) with zero overlap.
+5. **All 8 Date-Leak & Epistemic Fixes (Live-Verified Saturday 28 November 2026):**
+   - **(a) `S8` (#11, pin 11 Tbilisi):** Replaced Fri-27 Kyiv Black Sea truce bid (moved to `DATE CHECK`) with live-verified **Tens of Thousands Rally in Tbilisi** (`E. EUR` / `Politics` / `CONFIRMED` / `AFP • Arab News`, published Sat 28 Nov 2026 — 2nd anniversary of shelved EU accession talks; WHY verified live: `5 opposition parties face court ban bid; rally demands new polls.`).
+   - **(b) `W22` (Small Business Saturday):** Replaced 25–27 Nov OPEC+ audit row (moved to `DATE CHECK`) with live-verified **Small Business Saturday** (`N. AMER` / `Economy` / `CONFIRMED` / `Amex • SBA`, Sat 28 Nov 2026 — 2026 Amex Shop Small Impact Study: `88%` of US consumers likely to shop small, highest since 2012).
+   - **(c) `W20` (Flinders Island bushfire):** Reframed to explicit Saturday update (`OCEANIA` / `Climate` / `CONFIRMED` / `AAP • The Guardian`, AAP Sat 28 Nov 2026 *"Storm risk compounds challenge"* + ABC/Tasmania update: `Flinders fire burns Sat: 16,134 ha; rain hampers crews`).
+   - **(d) `W24` (UK DWP cyberattack):** Reframed to explicit Saturday confirmation (`W. EUR` / `Tech` / `OFFICIAL` / `UK DWP • The Times`, Glasgow Times / LA Times Sat 28 Nov 2026: `UK DWP confirms deliberate cyberattack Sat; pay ok`).
+   - **(e) `W23` (World Chess Championship):** Dropped 24–25 Nov Aaronson encryption blog (moved to `DATE CHECK`) and replaced with live-verified Sat 28 Nov **Chess world title match level 2-2** (`GLOBAL` / `Culture` / `REPORTED` / `The Guardian`, Sat 28 Nov 2026 — Gukesh Dommaraju & Javokhir Sindarov draw Game 4 in 34 moves in Geneva suburbs).
+   - **(f) `DATE CHECK` USSF-380 Timestamp:** Corrected from `04:39 UTC` to verified **`02:26 UTC Mon 30`** (`2026-11-30T02:26:00Z`) and expanded exclusions list to **14 non-Saturday items** (11 pre-28 + 3 later) plus pre-13 Nov assurance and UTC edition cutoff.
+   - **(g) `W2` (EU Hybrid CO2 Rule Delay):** Replaced vendor-only Saab €450M press release with live-verified Sat 28 Nov **EU delays hybrid CO2 rule to 2030 for 80km+ PHEVs** (`W. EUR` / `Trade` / `REPORTED` / `Reuters`, published Sat 28 Nov 2026 — European Commission freezes PHEV "utility factor" at 2025 level until Jan 1, 2030 for plug-in hybrids with ≥80 km electric range).
+   - **(h) `S4` (Saudi Missile Claim):** Kept hedged headline (`Saudi Says Missile Downed`, `CLAIM`, `Xinhua`) and hedged body explicitly: `Riyadh intercept; Xinhua: retaliation hits Sanaa & Mokha plant.` Also verified zero `"33.7%"` anywhere in `H1` Taiwan.
+
+### 9.2 Rev8 Determinism, Programmatic Counts & Eight Image-Based Audits
+- **Dual render (`r1` vs `r2`):** Both exit 0, both **`215,232 bytes` (`210.2 KiB`, `≤ 300 KB`, `≤ 1 MiB`)**, `cmp -s` → **`BYTE_IDENTICAL=YES`**, **`STDOUT_IDENTICAL=YES`**.
+- **PNG Header Verification:** `1024 × 1024`, bit depth `8`, **Color Type `2` (Truecolor RGB8 — NOT indexed)**, PIL verify OK.
+- **Render SHA-256 (`entry.png`):** `3f4ba9f228b8ccc9217a3903b1ae7ac8ed805eeb2bafaf2b4b7f69b704a5b7c9`
+- **Native 300px SHA-256 (`entry-300px.png`):** `23dd7d2ebf3a8812225065be69cb9fdc8fe4ada8c617294256f560f929ac05c2`
+- **Alphabet Strip SHA-256 (`alphabet-strip.png`, `32,840 B`):** `80cb8b66ceff52b57b77faf110b6812925aeaba675d183fd3848b624f3c8a132` (`unsupported=0`)
+- **Exact Programmatic Stdout:**
+  - `COUNTS: stories=40 regions=12 scenes=15 sourced=40 official=7 confirmed=24 reported=6 claim=3 clipped=0 unsupported=0`
+  - `MATRIX: beats=10 maxBeat=20.0% bytes=215232`
+  - `REGIONS: N. AMER=4 W. EUR=5 E. EUR=3 M. EAST=4 E. ASIA=3 SE ASIA=5 S. ASIA=4 S.S. AFR=2 N. AFR=2 LATAM=3 OCEANIA=3 GLOBAL=2` (sum `40`, every region `2–5`)
+  - `BEATS: Politics=8 Culture=8 Disaster=4 Tech=3 Conflict=3 Diplomacy=3 Economy=3 Trade=2 Climate=3 Health=3` (sum `40`, max `20.0%`)
+- **Audit (i) Glyphs:** **0 Cyrillic inversions**, **0 broken strokes** across both Filled Serif and Filled Sans in `alphabet-strip.png`; `clipped=0`, `unsupported=0`.
+- **Audit (ii) Badge Recount (pill-by-pill from 1024px QA crops):** Hero `0/1/0/0` + Leads `0/2/0/0` + Featured `3/6/1/2` + Wire Col1 `2/8/3/0` + Wire Col2 `2/7/2/1` = **`7 OFFICIAL / 24 CONFIRMED / 6 REPORTED / 3 CLAIM = 40`** — exact 40/40 match with Colophon and stdout.
+- **Audit (iii) Native 300px Legibility (from native `300×300` `entry-300px.png`, no upscale/crop):** **`15 / 15 NYAMAN`**, `0 SAMAR`, `0 BURAM`, plus giant `THE SATURDAY WORLD`, `Saturday, 28 November 2026`, and all 5 figures in the numbers strip.
+- **Audit (iv) Absolute Claims & Forbidden Words:** Zero `"0 UNVERIFIED"` / `"0 UNV"`, zero `"33.7%"`, zero `"MAX 17.5%"`; all canvas numbers match card data and programmatic tally.
+- **Audit (v) Tier-Source Correspondence:** **40/40 PASS** (`7/7 OFFICIAL`, `24/24 CONFIRMED`, `6/6 REPORTED`, `3/3 CLAIM`).
+- **Audit (vi) Timestamp Audit:** **0 non-Saturday leaks** across all 40 card bodies; all 14 non-Saturday exclusions confined to `DATE CHECK`.
+- **Audit (vii) Footer / Layout Overlap Audit:** **0 overlap** across all 9 bands and compact 3-line footer (`qa/bot.png`); zero compliance tables on canvas.
+- **Audit (viii) Map Pin Accuracy (`qa/map.png`):** **15/15 pins** plotted from real lat/lon through shared equirectangular projection (LA on Southern California coast, Crete in Eastern Mediterranean north of Africa, Moe Bye in Myanmar, Melbourne on SE Australia, Tbilisi in Georgia) — zero geographic misplacements, zero pin collisions.

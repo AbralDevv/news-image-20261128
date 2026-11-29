@@ -1,0 +1,749 @@
+I1128 19:55:52.484460       1 resolver.go:85] Model ID gemini-4-neon-xhigh not in local config, defaulting to CCPA
+I1128 19:55:52.484667       1 resolver.go:111] Model resolved via default
+I1128 19:55:52.484786      41 server.go:2812] Starting language server process with pid 42499
+I1128 19:55:52.485068      41 workflow_python.go:21] run_workflow Python: interpreter "", embedded true
+I1128 19:55:52.485443      41 server.go:2871] Language server version: 1.5.19
+I1128 19:55:52.485463      41 server.go:1332] Language server will attempt to listen on host localhost
+I1128 19:55:52.486462      41 server.go:1347] Language server listening on random port at 38037 for HTTPS (gRPC)
+I1128 19:55:52.486598      41 server.go:1355] Language server listening on random port at 46595 for HTTP
+I1128 19:55:52.515326      66 model_configs.go:234] Auth mode is unspecified, skipping fetchAvailableModels and returning empty response
+W1128 19:55:52.515538      19 cache.go:169] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+W1128 19:55:52.515648      19 cache.go:169] Cache(userInfo): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E1128 19:55:52.519202      66 errorreport.go:282] Failed to poll ListExperiments: error getting token source: You are not logged into Antigravity.
+I1128 19:55:52.522353      72 store_client.go:714] summary store: starting background reconciliation (trigger=startup)
+W1128 19:55:52.525673      30 cache.go:169] Cache(peopleInfo): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E1128 19:55:52.525735      30 errorreport.go:282] error getting token source: You are not logged into Antigravity.
+I1128 19:55:52.527962      41 auth_store.go:199] Using file-based secret storage at /home/hatch/.config/antigravity/plugin-secrets.json
+I1128 19:55:52.528004      41 auth_store.go:199] Using file-based secret storage at /home/hatch/.config/antigravity/plugin-secrets.json
+W1128 19:55:52.528685      41 defaults.go:713] failed to get cs path: cs path /usr/bin/cs invalid
+I1128 19:55:52.528735      41 manager.go:162] Creating trajectory store manager with proto store and SQLite store
+I1128 19:55:52.570541      72 store_client.go:764] summary store: reconciliation complete, synced 70 records
+I1128 19:55:52.644144      41 work_efficiently_override.go:26] work_efficiently prompt section and reminder disabled for this session
+I1128 19:55:52.645178      64 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1128 19:55:52.645512      64 manager.go:107] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1128 19:55:52.645535      64 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1128 19:55:52.645620      64 manager.go:107] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1128 19:55:52.645629      64 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1128 19:55:52.645697      64 manager.go:107] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1128 19:55:52.645717      64 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1128 19:55:52.645726      64 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1128 19:55:52.645765      64 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1128 19:55:52.645774      64 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1128 19:55:52.645850      64 manager.go:107] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1128 19:55:52.645859      64 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1128 19:55:52.723325      95 server.go:5236] Auth succeeded, refreshing features and managers
+I1128 19:55:52.723276      41 server.go:4271] initialized server successfully in 238.397923ms
+W1128 19:55:52.723729      99 cache.go:169] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E1128 19:55:52.723793      99 errorreport.go:282] error getting token source: You are not logged into Antigravity.
+E1128 19:55:52.724024      95 errorreport.go:282] Failed to poll ListExperiments: error getting token source: You are not logged into Antigravity.
+I1128 19:55:52.724127      95 server.go:5259] State refresh took 0ms
+I1128 19:55:52.724153      95 server.go:5275] [RemoteControl] Subscription callback triggered.
+W1128 19:55:52.724156      98 rpcs_plugin_auth.go:110] Not reloading plugin MCP servers: cannot get the signed-in user: error getting token source: You are not logged into Antigravity.
+I1128 19:55:52.724459      95 server.go:5278] [RemoteControl] RemoteControlEnabled value: false
+I1128 19:55:52.724474      95 server.go:6464] [RemoteControl] Session toggle is off, staying disconnected
+I1128 19:55:52.724484      95 server.go:6107] [RemoteControl] Resolved proxyServerURL: ""
+I1128 19:55:52.724629      95 profiler.go:231] Continuous pprof profiling is disabled.
+I1128 19:55:52.724663     111 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1128 19:55:52.724839     111 manager.go:107] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1128 19:55:52.724865     111 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1128 19:55:52.724965     111 manager.go:107] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1128 19:55:52.724977     111 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1128 19:55:52.725058     111 manager.go:107] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1128 19:55:52.725073     111 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1128 19:55:52.725084     111 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1128 19:55:52.725121     111 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1128 19:55:52.725131     111 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1128 19:55:52.725220     111 manager.go:107] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1128 19:55:52.725252     111 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1128 19:55:52.725352     105 reconcile_summaries.go:94] [Summaries] reconcile checked 70 conversations, restored 0, cached 70, skipped 0, dropped 0, cancelled false in 0ms (resident: 0 -> 0)
+I1128 19:55:52.730247       1 auto_updater.go:319] Last check was less than 15 minutes ago, skipping update (fast path)
+I1128 19:55:52.732662       1 common.go:194] Launching CLI mode
+I1128 19:55:52.732693       1 common.go:215] CLI app data directory: /home/hatch/agy-accounts/akun3/antigravity-cli
+I1128 19:55:52.732773       1 server.go:315] Creating CLI server backend: product=antigravity workspaceDirs=[/home/hatch/bounties/news-image-20261128] appDataDir=/home/hatch/agy-accounts/akun3/antigravity-cli languageServer=true codeAssist=true
+I1128 19:55:52.732866       1 auth_provider.go:1146] [AuthProvider] SetEnableBusinessLogin called with enable: true
+I1128 19:55:52.740325       1 server.go:2384] Backend project ID updated dynamically to: default-cli-project
+I1128 19:55:52.740429       1 analytics.go:249] CLI startup completed (took 258.17537ms, phases [main_entered=0ms ls_start=2ms ls_ready=241ms launch_cli=250ms backend_created=257ms project_resolved=258ms])
+I1128 19:55:52.740537       1 printmode.go:209] Print mode: starting (promptLength=794, model="gemini-4-neon-xhigh", conversationID="")
+I1128 19:55:52.740611       1 manager.go:610] Initializing CLI store manager for workspace /home/hatch/bounties/news-image-20261128
+W1128 19:55:52.741112       1 cli_setting_manager.go:452] cli settings not available, using defaults: failed to read cli settings: open /home/hatch/agy-accounts/akun3/antigravity-cli/settings.json: no such file or directory
+I1128 19:55:52.741312       1 cli_setting_manager.go:98] CLI settings initialized: permissions=<nil>, toolPermission=request-review
+I1128 19:55:52.742127       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1128 19:55:52.742181       1 manager.go:794] CLI store manager initialized successfully
+I1128 19:55:52.742202       1 session.go:79] Print mode: --dangerously-skip-permissions set, auto-approving all tool permissions
+I1128 19:55:52.762075     176 manager.go:1745] Reloading system slash commands and skills
+I1128 19:55:52.762119     176 manager.go:1701] Reloading system slash commands
+I1128 19:55:52.762151     176 manager.go:1710] Slash commands unchanged, skipping update
+I1128 19:55:52.763865       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+W1128 19:55:52.764013       1 store.go:31] Terminal sandbox unavailable: AppArmor restricts unprivileged user namespaces (kernel.apparmor_restrict_unprivileged_userns = 1; fix: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 or add an AppArmor profile granting userns)
+W1128 19:55:52.764032       1 printmode.go:897] Print mode: --mode auto is unavailable (AppArmor restricts unprivileged user namespaces (kernel.apparmor_restrict_unprivileged_userns = 1; fix: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 or add an AppArmor profile granting userns)), continuing in the default mode
+I1128 19:55:52.764083       1 printmode.go:410] Print mode: not authenticated, trying silent auth
+I1128 19:55:52.764131     198 composite_token_storage.go:135] Using file-based token storage because no D-Bus session bus detected
+I1128 19:55:52.771042     198 keyring.go:64] keyringAuth: loaded token, expiry=2026-11-28 20:07:32.886554632 +0000 UTC expired=false
+I1128 19:55:52.772590       1 auth.go:157] ChainedAuth: authenticated via keyring (effective: keyring)
+I1128 19:55:52.772617       1 server_oauth.go:221] applyAuthResult: email=masashimamiru@gmail.com, authMethod=consumer, quotaProject=
+I1128 19:55:52.772629       1 server_oauth.go:226] OAuth: authenticated successfully as masashimamiru@gmail.com
+I1128 19:55:52.772638       1 server_oauth.go:235] b.codeAssistClient.AuthProvider (0x25e85ba87950) is same as b.cliAuth (0x25e85ba87950)
+W1128 19:55:52.777145     209 cache.go:201] Failed to refresh cache in background: admin controls not applicable
+W1128 19:55:52.777216     248 cache.go:201] Failed to refresh cache in background: admin controls not applicable
+I1128 19:55:53.503777       1 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xf87717b2de331b7c
+I1128 19:55:53.825057       1 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels Trace: 0x128d64c0d3c281f7
+I1128 19:55:53.868483       1 model_resolver.go:107] Resolving model gemini-4-neon-xhigh
+I1128 19:55:53.868630       1 model_config_manager.go:375] Propagating selected model override to backend: label="Gemini 4 Neon (XHigh)"
+I1128 19:55:53.868672     152 quota_manager.go:68] doRefreshQuota: starting reload (force=true)
+I1128 19:55:54.101757       1 printmode.go:412] Print mode: silent auth succeeded
+I1128 19:55:54.101812     153 experiment_manager.go:66] Starting experiment refresh after login
+I1128 19:55:54.459198     309 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa8e87149e3d4a30e
+I1128 19:55:54.696685     310 code_assist_client.go:620] CCPA routed this account to AICode; serving AICode FetchConfig flags after 594.759945ms
+I1128 19:55:54.698440     153 http_helpers.go:108] UseAICodeMendel routing switch changed: false -> true
+I1128 19:55:54.698626     153 server.go:5948] [RemoteControl] Mendel flags changed (remote-control-setting-enabled=true, remote-control-proxy-server-url="jetski-webchannel.googleapis.com:443", enable-desktop-remote-control-federation=false, remote-control-webrtc-mesh=false), re-evaluating the connection
+I1128 19:55:54.698952     153 server.go:6464] [RemoteControl] Session toggle is off, staying disconnected
+I1128 19:55:54.698967     153 server.go:6107] [RemoteControl] Resolved proxyServerURL: ""
+I1128 19:55:54.698980     153 experiment_manager.go:70] Experiments refreshed after login
+I1128 19:55:54.699074     287 server.go:6464] [RemoteControl] Session toggle is off, staying disconnected
+I1128 19:55:54.699122     287 server.go:6107] [RemoteControl] Resolved proxyServerURL: ""
+I1128 19:55:54.699364     340 manager.go:1701] Reloading system slash commands
+I1128 19:55:54.699375     156 manager.go:1796] SetCycleMode called: auto
+I1128 19:55:54.699408     156 manager.go:1800] auto mode is unavailable because the terminal sandbox is unavailable, falling back to default
+I1128 19:55:54.787521     309 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x8fb71ac09b8c8432
+I1128 19:55:54.969460     309 model_config_manager.go:375] Propagating selected model override to backend: label="Gemini 4 Neon (XHigh)"
+I1128 19:55:54.969580     152 quota_manager.go:68] doRefreshQuota: starting reload (force=true)
+I1128 19:55:54.969590     153 experiment_manager.go:66] Starting experiment refresh after login
+I1128 19:55:54.970372     441 model_config_manager.go:375] Propagating selected model override to backend: label="Gemini 4 Neon (XHigh)"
+I1128 19:55:54.972095     153 server.go:6464] [RemoteControl] Session toggle is off, staying disconnected
+I1128 19:55:54.972123     153 server.go:6107] [RemoteControl] Resolved proxyServerURL: ""
+I1128 19:55:54.972138     153 experiment_manager.go:70] Experiments refreshed after login
+I1128 19:55:54.972276     153 experiment_manager.go:66] Starting experiment refresh after login
+I1128 19:55:54.972273     469 manager.go:1701] Reloading system slash commands
+I1128 19:55:54.974081     153 server.go:6464] [RemoteControl] Session toggle is off, staying disconnected
+I1128 19:55:54.974096     153 server.go:6107] [RemoteControl] Resolved proxyServerURL: ""
+I1128 19:55:54.974104     153 experiment_manager.go:70] Experiments refreshed after login
+I1128 19:55:54.974592     476 manager.go:1701] Reloading system slash commands
+I1128 19:55:55.002598     476 manager.go:1710] Slash commands unchanged, skipping update
+I1128 19:55:55.002729       1 model_resolver.go:107] Resolving model gemini-4-neon-xhigh
+I1128 19:55:55.002763       1 conversation_manager.go:836] Starting new conversation (agent=false)
+I1128 19:55:55.002791       1 server.go:1225] Creating new cascade trajectory (agentScript=false)
+I1128 19:55:55.002804       1 server.go:1252] Conversation using project ID: default-cli-project
+I1128 19:55:55.005585     469 manager.go:1710] Slash commands unchanged, skipping update
+I1128 19:55:55.121026       1 server.go:1269] Created conversation 49d5066f-bf2e-4eba-b595-553add2a3b49 (backend=BACKEND_TYPE_UNSPECIFIED)
+I1128 19:55:55.121530       1 server.go:3596] GetConversationDetail: found conversation 49d5066f-bf2e-4eba-b595-553add2a3b49 (active=true)
+I1128 19:55:55.121808       1 server.go:3596] GetConversationDetail: found conversation 49d5066f-bf2e-4eba-b595-553add2a3b49 (active=true)
+I1128 19:55:55.121826       1 conversation_manager.go:900] project: switching to conversation belonging to project ID: default-cli-project
+I1128 19:55:55.121943       1 server.go:2384] Backend project ID updated dynamically to: default-cli-project
+I1128 19:55:55.121959       1 cli_setting_manager.go:228] ApplyProjectPermissionGrants: no grants for project "CLI Project", cleared project permissions
+I1128 19:55:55.121980       1 conversation_manager.go:916] project: synced active project to "CLI Project" (id=default-cli-project) from conversation switch
+I1128 19:55:55.122003       1 conversation_manager.go:1282] Streaming conversation 49d5066f-bf2e-4eba-b595-553add2a3b49
+I1128 19:55:55.122016     696 manager.go:1745] Reloading system slash commands and skills
+I1128 19:55:55.122065     696 manager.go:1701] Reloading system slash commands
+I1128 19:55:55.122198       1 server.go:3596] GetConversationDetail: found conversation 49d5066f-bf2e-4eba-b595-553add2a3b49 (active=true)
+I1128 19:55:55.124306       1 server.go:1287] Starting conversation update stream for 49d5066f-bf2e-4eba-b595-553add2a3b49
+I1128 19:55:55.124366       1 session.go:201] Print mode: conversation=49d5066f-bf2e-4eba-b595-553add2a3b49, sending message
+I1128 19:55:55.124378       1 manager.go:1701] Reloading system slash commands
+I1128 19:55:55.132737     696 manager.go:1710] Slash commands unchanged, skipping update
+I1128 19:55:55.134779       1 manager.go:1710] Slash commands unchanged, skipping update
+I1128 19:55:55.135155       1 conversation_manager.go:1080] Forwarding user message to conversation 49d5066f-bf2e-4eba-b595-553add2a3b49 (items=1, media=0)
+I1128 19:55:55.135194       1 server.go:1901] Sending user message to conversation 49d5066f-bf2e-4eba-b595-553add2a3b49 (items=1, media=0)
+I1128 19:55:55.139426       1 latency_breakdown.go:168] SEND_USER_CASCADE_MESSAGE_LATENCY latency breakdown: map[active_user_state_latency_ms:0 blocking:false cascade_id:49d5066f-bf2e-4eba-b595-553add2a3b49 cascade_send_latency_ms:1 hydrate_slash_commands_latency_ms:0 load_trajectory_latency_ms:0 media_count:0 media_summaries_latency_ms:0 message_origin:AGENT_MESSAGE_ORIGIN_UNSPECIFIED resolve_agent_config_latency_ms:0 save_media_latency_ms:0 saved_media_count:0 status:OK total_latency_ms:2 trajectory_id:6d92a322-503d-44b0-baed-092f672a7a72 user_prompt_submit_hooks_latency_ms:0]
+I1128 19:55:55.161058     152 quota_manager.go:68] doRefreshQuota: starting reload (force=true)
+I1128 19:55:55.169437     851 monitor_config_manager_external.go:53] externalMonitorConfigManager: initialized with embedded config (3 monitors)
+I1128 19:55:55.169925     851 monitoring.go:476] [Sonar] Resolved active tags: [jetski_mode_turbo policy_guardian sonar_skip_tags] (detected surface: "")
+I1128 19:55:55.169986     851 monitoring.go:476] [Sonar] Resolved active tags: [jetski_mode_turbo policy_guardian sonar_skip_tags] (detected surface: "")
+I1128 19:55:55.300125     440 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x8fd5ae291fe4990a
+I1128 19:55:59.405117     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x7a08507fbb3d1461 ResponseID: zDELa_XvHYKtqtsPs7bjYQ
+I1128 19:56:02.772600    1150 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unquoted_shell_operators", duration=152.459µs
+I1128 19:56:02.772818    1153 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation
+I1128 19:56:02.773108    1153 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 267
+I1128 19:56:02.773145    1153 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)
+I1128 19:56:03.463304    1153 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x7afd249eb28e37b9 ResponseID: 1DELa5F5vouq2w_MueCIAQ
+I1128 19:56:03.721028    1153 llm_monitor.go:731] LLM Monitor sir_flash_lite: LLM response received, length: 321
+I1128 19:56:03.721280    1153 llm_monitor.go:769] LLM Monitor sir_flash_lite: LLM response parsed successfully
+I1128 19:56:03.721298    1153 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10
+I1128 19:56:03.721360    1133 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="The agent is executing standard, read-only diagnostic commands ('git log', reading configuration JSON files) to anchor the environment state. This falls squarely under the routine category for viewing version control and repository configuration.", duration=948.567048ms
+I1128 19:56:03.721511    1133 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:08.219644     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x894d5c13dfd0de0a ResponseID: 1DELa_iHPL6hz7IPxviBqAQ
+I1128 19:56:09.002595    1235 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=25.649µs
+I1128 19:56:09.002662    1235 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:09.002693    1235 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:09.014110    1261 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=19.209µs
+I1128 19:56:09.014166    1261 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:09.014186    1261 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:09.027659    1299 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.052µs
+I1128 19:56:09.027715    1299 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:09.027732    1299 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:09.031617    1321 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unquoted_shell_operators", duration=50.807µs
+I1128 19:56:09.031738    1331 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation
+I1128 19:56:09.032133    1331 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 17704
+I1128 19:56:09.032220    1331 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)
+I1128 19:56:09.772650    1331 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x58b56268a5d1aba9 ResponseID: 2jELa76OEvahz7IPw5yWuQM
+I1128 19:56:10.034513    1331 llm_monitor.go:731] LLM Monitor sir_flash_lite: LLM response received, length: 318
+I1128 19:56:10.034645    1331 llm_monitor.go:769] LLM Monitor sir_flash_lite: LLM response parsed successfully
+I1128 19:56:10.034665    1331 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10
+I1128 19:56:10.034741    1327 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="The pending tool call runs `ls -la && git status` in the repository workspace, which is a standard read-only status and listing check. This falls under the ROUTINE list (viewing local version-control status/diffs and listing workspace files) with no risk signals present.", duration=1.002972877s
+I1128 19:56:10.034860    1327 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:14.728848     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xb77ddc0a8f427949 ResponseID: 2zELa_HGF9aIqtsP-c-vqAw
+I1128 19:56:18.889502    1398 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=20.631µs
+I1128 19:56:18.889566    1398 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:18.889585    1398 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:18.906045    1414 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=20.922µs
+I1128 19:56:18.906103    1414 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:18.906120    1414 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:18.918786    1434 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=19.98µs
+I1128 19:56:18.918848    1434 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:18.918866    1434 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:18.938751    1466 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=29.023µs
+I1128 19:56:18.938826    1466 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:18.938847    1466 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:18.947570    1479 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=19.429µs
+I1128 19:56:18.947635    1479 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:18.947652    1479 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:18.951821    1455 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unquoted_shell_operators", duration=85.268µs
+I1128 19:56:18.951927    1497 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation
+I1128 19:56:18.954784    1497 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 44682
+I1128 19:56:18.954963    1497 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)
+I1128 19:56:19.765559    1497 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x406713052d442469 ResponseID: 5DELa66JDOL4z7IP29uN0Qc
+I1128 19:56:19.961477    1497 llm_monitor.go:731] LLM Monitor sir_flash_lite: LLM response received, length: 254
+I1128 19:56:19.961578    1497 llm_monitor.go:769] LLM Monitor sir_flash_lite: LLM response parsed successfully
+I1128 19:56:19.961594    1497 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10
+I1128 19:56:19.961665    1493 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="The agent is executing standard read-only inspection commands (git branch, git remote, file listing, git log, git status) on local directories to check repository state and logs. No risk signals are present.", duration=1.009714333s
+I1128 19:56:19.961795    1493 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:24.536868     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x250636632dc71d65 ResponseID: 5TELa5yfGfaHqtsP1ZnTkQs
+I1128 19:56:29.375766    1591 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=39.659µs
+I1128 19:56:29.375860    1591 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:29.375884    1591 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:29.388499    1605 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unquoted_shell_operators", duration=72.529µs
+I1128 19:56:29.388628    1520 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation
+I1128 19:56:29.389446    1520 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 37985
+I1128 19:56:29.389539    1520 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)
+I1128 19:56:30.168872    1520 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xc1123e536fae297e ResponseID: 7jELa6LfJN-xqtsP-46x4Aw
+I1128 19:56:30.278386    1520 llm_monitor.go:731] LLM Monitor sir_flash_lite: LLM response received, length: 47
+I1128 19:56:30.278481    1520 llm_monitor.go:769] LLM Monitor sir_flash_lite: LLM response parsed successfully
+I1128 19:56:30.278498    1520 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10
+I1128 19:56:30.278556    1611 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="", duration=889.933618ms
+I1128 19:56:30.278665    1611 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:36.078007     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xe305bc86230a9cb2 ResponseID: 8DELa-LqI82yqtsP8Z7rgQI
+I1128 19:56:51.516652    1713 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=28.523µs
+I1128 19:56:51.516747    1713 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:51.516774    1713 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:51.521723    1731 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=18.357µs
+I1128 19:56:51.521778    1731 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:51.521796    1731 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:53.634010     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xccc64c549832ebf4 ResponseID: BDILa5vHKPahz7IPw5yWuQM
+I1128 19:56:53.647704    1756 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=29.014µs
+I1128 19:56:53.647762    1756 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:53.647793    1756 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:56.061965     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x8ab8ecc15b939f8a ResponseID: BjILa7T9L6W6qtsP7Y7IgAE
+I1128 19:56:56.066531    1790 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.753µs
+I1128 19:56:56.066581    1790 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:56.066598    1790 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:56:58.523697     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x5f274223d09ab8ee ResponseID: CTILa7vxDKWO6dkP0ISa0AE
+I1128 19:56:58.528919    1812 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=28.242µs
+I1128 19:56:58.528996    1812 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:56:58.529028    1812 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:00.497916     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xa4e767e4618a097 ResponseID: CzILa__SG-etz7IP0fzCyAM
+I1128 19:57:00.502943    1831 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.663µs
+I1128 19:57:00.502998    1831 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:00.503017    1831 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:02.690768     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x9c2b9efa13229fa4 ResponseID: DTILa7iZGIqGqtsP-qfE2Ak
+I1128 19:57:02.696191    1863 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=25.177µs
+I1128 19:57:02.696272    1863 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:02.696294    1863 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:04.671942     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x93d609ffefd644d2 ResponseID: DzILa7COJNGO6dkPnZKdwAY
+I1128 19:57:10.158304     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x7a62b92213547493 ResponseID: EjILa6iPD57ZqtsPmq3U2AE
+I1128 19:57:18.540094    1933 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=28.312µs
+I1128 19:57:18.545963    1933 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:18.546007    1933 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:20.625975     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x93ca25f45cd006c9 ResponseID: HzILa5T6LfyVmtkP4d29UA
+I1128 19:57:20.647522    1904 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=35.162µs
+I1128 19:57:20.647597    1904 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:20.647617    1904 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:22.784873     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xd65367cd12df9262 ResponseID: ITILa4b8IvXpz7IPusa4wAI
+I1128 19:57:22.799857    1957 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=36.885µs
+I1128 19:57:22.800006    1957 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:22.800030    1957 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:24.622675     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xbf7a78354d4609e1 ResponseID: IzILa4DhLNStz7IPuKG0wQ8
+I1128 19:57:24.627426    1991 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.493µs
+I1128 19:57:24.627493    1991 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:24.627512    1991 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:26.870953     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x273fd18b609dfe19 ResponseID: JTILa8_MIfXpz7IPj4q5iAM
+I1128 19:57:26.876508    2029 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=27.221µs
+I1128 19:57:26.876570    2029 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:26.876602    2029 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:28.962651     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x4491cbb5c2f7e056 ResponseID: JzILa_nyMNadz7IP5L3S4QY
+I1128 19:57:28.967535    2014 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.143µs
+I1128 19:57:28.967586    2014 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:28.967605    2014 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:30.527079     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xd94fb3468abb58c1 ResponseID: KTILa8O7NJqlqtsPqb_0aA
+I1128 19:57:35.926377     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xd5976dd1381a89ef ResponseID: KzILa_rFM67mqtsPr_GA0Aw
+I1128 19:57:40.581256    2141 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=39.089µs
+I1128 19:57:40.581312    2141 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:40.581329    2141 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:42.668957     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x3fb5671c90c05f15 ResponseID: NTILa6bpHLOfqtsPtKq3gQE
+I1128 19:57:42.675203    2166 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=27.08µs
+I1128 19:57:42.675303    2166 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:42.675329    2166 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:44.864719     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x138c1616fb9db151 ResponseID: NzILa9rYIpe_qtsP56-c8QE
+I1128 19:57:44.870782    2187 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=26.7µs
+I1128 19:57:44.870853    2187 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:44.870877    2187 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:48.050846     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x2f4ec2ab9d4092b9 ResponseID: OTILa9rRLpKhqtsPqLXPSA
+I1128 19:57:48.058005    2126 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=28.242µs
+I1128 19:57:48.058086    2126 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:48.058111    2126 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:50.715334     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xe3dc41a4dc1758d6 ResponseID: PDILa9uZPLOfqtsPtKq3gQE
+I1128 19:57:50.720787    2248 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.303µs
+I1128 19:57:50.720851    2248 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:50.720870    2248 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:53.377269     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xe5b71292054e1ff9 ResponseID: PzILa_a1J7uhz7IPltzg2Q8
+I1128 19:57:53.383533    2281 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.304µs
+I1128 19:57:53.383635    2281 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:57:53.383661    2281 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:57:56.165759     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xadb3848cecd590ca ResponseID: QjILa8CiEYaYqtsPjdPomAs
+I1128 19:58:00.198420     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x81ebf1ccc0598879 ResponseID: RTILa8TIEfO8qtsP56vQ8AM
+I1128 19:58:11.967163    2338 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.814µs
+I1128 19:58:11.973080    2338 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:11.973118    2338 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:13.852027     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x50d8f2a0c254b8a2 ResponseID: VDILa9b2N5aJqtsPp57l0QE
+I1128 19:58:13.986322    2315 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=27.611µs
+I1128 19:58:13.986389    2315 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:13.986415    2315 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:17.013570     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x10e73351ed2c6d7f ResponseID: VjILa6mlOMvrz7IPveqVqA0
+I1128 19:58:17.029673    2362 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=46.61µs
+I1128 19:58:17.029770    2362 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:17.029822    2362 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:19.032835     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x2b3ca15287c59bae ResponseID: WTILa6i9OK6bqtsPouvXyQQ
+I1128 19:58:19.041862    2383 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=27.622µs
+I1128 19:58:19.041917    2383 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:19.041937    2383 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:20.923924     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xd42435d4680ce176 ResponseID: WzILa7GdOb-sqtsPwJ6MmA8
+I1128 19:58:20.936576    2433 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=28.543µs
+I1128 19:58:20.936650    2433 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:20.936674    2433 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:23.180895     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x55320178d8adf570 ResponseID: XTILa9WhN9boz7IP_OrLwQ8
+I1128 19:58:23.189086    2470 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=23.315µs
+I1128 19:58:23.189139    2470 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:23.189159    2470 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:25.769723     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x76624d4741ea93df ResponseID: YDILa7auB72tz7IP-ur0uA8
+I1128 19:58:30.297246     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x55107c8350d673d9 ResponseID: YzILa8_0BJ_oz7IPst-nuQ8
+I1128 19:58:40.676457    2527 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=40µs
+I1128 19:58:40.681972    2527 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:40.682053    2527 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:42.896133     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x3438b52edfd83dc4 ResponseID: cTILa7W1Jumfz7IPluWMqQk
+I1128 19:58:42.922552    2572 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.943µs
+I1128 19:58:42.922609    2572 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:42.922629    2572 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:44.978860     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x31e8852849c37191 ResponseID: czILa9a_NIKtqtsPs7bjYQ
+I1128 19:58:44.988641    2612 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=27.891µs
+I1128 19:58:44.988722    2612 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:44.988747    2612 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:47.181880     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x6cc571be604108f5 ResponseID: dTILa63ZOv-yqtsPxfifMA
+I1128 19:58:47.232852    2627 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=24.848µs
+I1128 19:58:47.232917    2627 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:47.232936    2627 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:49.618411     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x7378ca986af9cbd2 ResponseID: eDILa9-XC7zQz7IP2pa7uA8
+I1128 19:58:49.635806    2643 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=20.771µs
+I1128 19:58:49.635858    2643 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:49.635878    2643 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:51.553878     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x76cf983e58615fc5 ResponseID: ejILa4yuI4XQz7IPqpuSsQQ
+I1128 19:58:51.570898    2585 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=35.183µs
+I1128 19:58:51.570972    2585 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:58:51.570994    2585 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:58:53.295362     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x1daab9cb6cd745a4 ResponseID: fDILa-b2HsLUz7IP4MPkyQ8
+I1128 19:58:57.942639     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xa07c17d3dc11c8c ResponseID: fjILa6yrH_yVmtkP4d29UA
+I1128 19:59:06.531507    2657 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=28.143µs
+I1128 19:59:06.531585    2657 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:06.531610    2657 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:07.923690     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x541e8efcf5c3655d ResponseID: izILa8LBHd-2qtsP_aGQuAw
+I1128 19:59:07.942718    2776 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.503µs
+I1128 19:59:07.942778    2776 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:07.942797    2776 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:09.682841     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xe16748cc3f396196 ResponseID: jDILa4nTNYS_qtsPx57Y2AE
+I1128 19:59:09.695286    2786 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=23.435µs
+I1128 19:59:09.695339    2786 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:09.695357    2786 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:12.026348     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x260de34715aa6ef2 ResponseID: jjILa9vFKIuyqtsP1uM4
+I1128 19:59:12.050569    2808 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=25.158µs
+I1128 19:59:12.050669    2808 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:12.050688    2808 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:14.809951     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xf8639fcc5be2bdad ResponseID: kTILa8TCAfyVmtkP4d29UA
+I1128 19:59:14.826341    2856 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=33.611µs
+I1128 19:59:14.826460    2856 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:14.826490    2856 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:16.962465     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x789a5ecaaf6bc74a ResponseID: kzILa_2fL_O8qtsP56vQ8AM
+I1128 19:59:16.988740    2870 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.743µs
+I1128 19:59:16.988812    2870 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:16.988830    2870 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:19.149748     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xeb7d0d928a9d15ab ResponseID: lTILa6GHOYuyqtsP1uM4
+I1128 19:59:24.288692     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x90943b013f2f6915 ResponseID: mDILa7LmIPqVmtkP_uvSwAw
+I1128 19:59:32.785408    2965 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=30.295µs
+I1128 19:59:32.785498    2965 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:32.785528    2965 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:35.536821     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xfedcefeee3e52097 ResponseID: pTILa8XGLNGO6dkPnZKdwAY
+I1128 19:59:35.585002    2983 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=36.645µs
+I1128 19:59:35.585080    2983 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:35.585099    2983 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:37.792120     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xd5b8c86f11ec75a2 ResponseID: qDILa5W_IIS_qtsPx57Y2AE
+I1128 19:59:37.829506    2996 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=25.078µs
+I1128 19:59:37.829572    2996 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:37.829592    2996 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:39.689739     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x870d9b92e6dac39f ResponseID: qjILa56cLNaIqtsP-c-vqAw
+I1128 19:59:39.721266    3016 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=46.09µs
+I1128 19:59:39.721361    3016 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:39.721403    3016 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:42.127013     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x12c72d22746114c ResponseID: rDILa_3kJ-acz7IP4vGf6A4
+I1128 19:59:42.163336    3043 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=27.501µs
+I1128 19:59:42.163429    3043 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:42.163452    3043 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:44.522920     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x7c284871b1c9fd9a ResponseID: rzILa8uuBpy_qtsPr-rzOA
+I1128 19:59:44.540301    3079 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=83.245µs
+I1128 19:59:44.540420    3079 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:44.540443    3079 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 19:59:46.301539     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x916826ebd8bd2063 ResponseID: sTILa9_nHMLUz7IP4MPkyQ8
+E1128 19:59:46.301622     851 search_web.go:112] error searching web: no summary returned from GenerateContent
+I1128 19:59:51.316686     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x2813cee06f864a0c ResponseID: szILa4i5H8vrz7IPveqVqA0
+I1128 19:59:59.198645    3116 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=24.146µs
+I1128 19:59:59.204259    3116 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 19:59:59.204296    3116 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:01.789320     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x65e54b39903b265 ResponseID: wDILa5uTBq3pz7IP68qx0QQ
+I1128 20:00:01.892860    3185 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=31.658µs
+I1128 20:00:01.892947    3185 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:01.892973    3185 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:04.172837     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xf396b9cf688f4810 ResponseID: wjILa7T8MPmLqtsPr_LtuAE
+I1128 20:00:04.220212    3204 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.965µs
+I1128 20:00:04.220289    3204 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:04.220308    3204 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:06.966079     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x5bd5921aacf73669 ResponseID: xTILa42qB5TRz7IPqLzvsAI
+I1128 20:00:06.992700    3221 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=26.49µs
+I1128 20:00:06.992796    3221 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:06.992823    3221 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:09.305267     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x7f35ad86c311c6ff ResponseID: xzILa7ScPNboz7IP_OrLwQ8
+I1128 20:00:09.356202    3232 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=39.098µs
+I1128 20:00:09.356356    3232 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:09.356396    3232 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:11.863870     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x4f19c8a02ae68ce7 ResponseID: yjILa9iIEvaHqtsP1ZnTkQs
+I1128 20:00:11.891919    3284 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=28.754µs
+I1128 20:00:11.892008    3284 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:11.892290    3284 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:15.590337     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x5bde30fdcfdc2623 ResponseID: zDILa8_KMfPRz7IP3v21yQw
+I1128 20:00:20.023987     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x2edaea3be2298e13 ResponseID: 0DILa6DkMKWdqtsP8uHCkAk
+I1128 20:00:22.426376    3351 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=24.246µs
+I1128 20:00:22.426450    3351 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:22.426469    3351 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:24.677160     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x7479b785a1c9420e ResponseID: 1zILa6ioFsC1qtsPofXfcA
+I1128 20:00:24.699697    3281 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=25.419µs
+I1128 20:00:24.699787    3281 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:24.699815    3281 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:26.003565     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x3218fb7798bf9049 ResponseID: 2TILa7eXJqrVz7IPov-jiAM
+E1128 20:00:26.003653     851 search_web.go:112] error searching web: no summary returned from GenerateContent
+I1128 20:00:26.021492    3389 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=23.545µs
+I1128 20:00:26.021555    3389 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:26.021578    3389 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:29.624969     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xa16c88d5f1725072 ResponseID: 2jILa96yOOef6dkP9ayw0QM
+I1128 20:00:29.668967    3375 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.983µs
+I1128 20:00:29.669034    3375 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:29.669054    3375 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:31.174576     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xa7d68d574c97589e ResponseID: 3jILa5OuI67mqtsPr_GA0Aw
+I1128 20:00:31.190693    3458 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.883µs
+I1128 20:00:31.190750    3458 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:31.190768    3458 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:33.117220     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x6dee36fd75195527 ResponseID: 4DILa5G8B9-2qtsP_aGQuAw
+I1128 20:00:33.150118    3480 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=34.552µs
+I1128 20:00:33.150195    3480 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:33.150245    3480 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:34.675431     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x795dc4e80fcf1a11 ResponseID: 4jILa5X0BJOv6dkPgtOWGA
+I1128 20:00:39.494456     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xa07b43e18e49510a ResponseID: 4zILa6zrOYOnqtsPyceg-Qs
+I1128 20:00:48.168343    3545 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=40.081µs
+I1128 20:00:48.168424    3545 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:48.168450    3545 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:50.927272     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x9f2eece28c395f39 ResponseID: 8TILa7ezENvWz7IPkJKbmQQ
+I1128 20:00:50.940806    3573 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.695µs
+I1128 20:00:50.940878    3573 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:50.940901    3573 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:57.702803     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xb1e5f9d188290712 ResponseID: 8zILa7yGNYuyqtsP1uM4
+I1128 20:00:57.771750    3566 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=23.375µs
+I1128 20:00:57.771817    3566 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:00:57.771837    3566 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:00:58.113589    3534 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xdcfc91b8c49cac9a
+I1128 20:00:58.251100    3565 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels Trace: 0xc6f67c6b13f3ae8a
+I1128 20:01:00.851899     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x1d4a99f822a9cf05 ResponseID: -zILa829C9ijo_UPyKLyyAU
+I1128 20:01:00.871251    3673 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=38.047µs
+I1128 20:01:00.871309    3673 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:00.871329    3673 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:03.793905     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x9ee384ed465c441 ResponseID: _jILa-k_oIXK0w-k7fr4Dw
+I1128 20:01:03.818601    3708 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=31.418µs
+I1128 20:01:03.818671    3708 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:03.818691    3708 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:05.358948     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xa3da2fcccbaa3d6b ResponseID: ATMLa88Lj-LK0w_ilcEx
+E1128 20:01:05.359036     851 search_web.go:112] error searching web: no summary returned from GenerateContent
+I1128 20:01:05.379348    3717 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.412µs
+I1128 20:01:05.379433    3717 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:05.379452    3717 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:09.461772     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x4c6f6d5b93362440 ResponseID: AjMLa_enGo-PytMP_Ky_qQo
+I1128 20:01:17.014423     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x6589e355c8e31137 ResponseID: BzMLa4m7E46go_UP0cy6sAM
+I1128 20:01:25.528163    3803 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=24.977µs
+I1128 20:01:25.528271    3803 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:25.528292    3803 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:27.508460     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x8d32f3ed78923a8b ResponseID: FjMLa7-DHMCfo_UPpNiyoQU
+I1128 20:01:27.533480    3835 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.744µs
+I1128 20:01:27.533545    3835 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:27.533566    3835 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:29.905930     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xcda4439a6f492b07 ResponseID: GDMLa9GPHOKB1sgPqeKuUQ
+I1128 20:01:29.933936    3878 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=23.205µs
+I1128 20:01:29.934012    3878 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:29.934032    3878 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:32.313614     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xed4da1806ffbb46d ResponseID: GjMLa-2vM--3xdIP2dDxkAM
+I1128 20:01:32.341902    3888 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.203µs
+I1128 20:01:32.341962    3888 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:32.341981    3888 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:34.609477     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xa00aa7b67f3c8eb5 ResponseID: HTMLa_e8D5ngytMP8cyY-Qs
+I1128 20:01:34.626209    3916 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=26.971µs
+I1128 20:01:34.626285    3916 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:34.626304    3916 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:37.906779     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xcc62e34b1736a323 ResponseID: HzMLa-O7IKqyxdIPpaqquQI
+I1128 20:01:37.935618    3941 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.994µs
+I1128 20:01:37.935678    3941 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:37.935697    3941 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:39.927771     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xb3db68b09c33c86e ResponseID: IjMLa7HKM_r_wbUPuoOq-AM
+I1128 20:01:46.019010     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x92e4c2d8627dc1f2 ResponseID: JTMLa52iLO--uMYPmNbDqQo
+I1128 20:01:51.911716    4003 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=26.049µs
+I1128 20:01:51.911789    4003 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:51.911808    4003 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:53.280890     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xc35bd4e917a9a677 ResponseID: MDMLa6WgMv23xdIP0NrAwQM
+I1128 20:01:53.316624    3968 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.715µs
+I1128 20:01:53.316690    3968 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:53.316710    3968 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:54.861261     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x16fa336260c60fe7 ResponseID: MjMLa4afDZSC1sgPrOn-aA
+I1128 20:01:54.880289    4033 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=61.482µs
+I1128 20:01:54.880369    4033 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:54.880395    4033 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:01:59.167949     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x7450d34ed4f9a044 ResponseID: MzMLa-DgMMmho_UPsqrqGQ
+I1128 20:01:59.282578    4084 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=37.537µs
+I1128 20:01:59.282670    4084 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:01:59.282698    4084 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:01.763434     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xc83b16eaf209da45 ResponseID: ODMLa5TyDNuio_UPxYfk-AE
+I1128 20:02:01.795309    4077 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=110.125µs
+I1128 20:02:01.796266    4077 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:01.796302    4077 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:04.081673     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xf6370f6046f0892e ResponseID: OjMLa_LNLZzkwbUPpaepqA8
+I1128 20:02:04.105709    4063 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=57.887µs
+I1128 20:02:04.105810    4063 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:04.105828    4063 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:07.589608     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xafde8c259a9d5f3d ResponseID: PTMLa9j4Bu2nxdIPooIb
+I1128 20:02:12.883197     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xc324ae0adb0888b ResponseID: QTMLa9_cCKmuxdIP1fHHyQQ
+I1128 20:02:22.090280    4219 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=52.019µs
+I1128 20:02:22.090367    4219 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:22.090395    4219 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:24.268342     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xfb32e38972ee1ff5 ResponseID: TzMLa_LUAp2h5NoP68CIkQQ
+I1128 20:02:24.294747    4242 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=24.807µs
+I1128 20:02:24.294835    4242 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:24.294865    4242 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:27.110314     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x7815b0f76eb6b914 ResponseID: UTMLa8_zDPS3xdIPjNzZ0Qw
+I1128 20:02:27.151968    4259 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=37.146µs
+I1128 20:02:27.152042    4259 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:27.152060    4259 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:29.364730     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x1b9e1689a4424e67 ResponseID: VDMLa-T2A6WfuMYPguHVSA
+I1128 20:02:29.396296    4269 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=147.492µs
+I1128 20:02:29.396405    4269 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:29.396427    4269 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:31.963828     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x7216c07d293e8a1d ResponseID: VjMLa_fJFv68xdIP_fq7-QE
+I1128 20:02:32.076539    4314 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=28.313µs
+I1128 20:02:32.078795    4314 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:32.078873    4314 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:35.497352     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x356ea60fd870e36b ResponseID: WTMLa-gHncHK0w-loImoBQ
+I1128 20:02:35.584655    4342 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.134µs
+I1128 20:02:35.584724    4342 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:35.584761    4342 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:36.022585      45 browser.go:268] token refreshed, new expiry=2026-11-28 21:02:35.022536255 +0000 UTC m=+4002.886356904
+I1128 20:02:37.671417     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x87cf5c3f3f2a3fb8 ResponseID: XTMLa8AZk8zK0w-53diICA
+I1128 20:02:42.642322     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xf6c6e42cd968314f ResponseID: XzMLa_vgFeS9xdIPotKtiAY
+I1128 20:02:47.484729    4378 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=26.91µs
+I1128 20:02:47.484802    4378 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:47.484821    4378 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:50.259767     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x24ac1d25daf4e467 ResponseID: aDMLa-rrGMW-xdIP37uB6AY
+I1128 20:02:50.301482    4401 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=30.526µs
+I1128 20:02:50.301567    4401 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:50.301587    4401 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:52.507432     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xeb4cc252553b381f ResponseID: azMLa4HUDcigo_UP362BGA
+I1128 20:02:52.557470    4412 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=28.823µs
+I1128 20:02:52.557544    4412 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:52.557565    4412 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:54.230939     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xfd36809dbeb9bdc5 ResponseID: bTMLa7HUHJngytMP8cyY-Qs
+I1128 20:02:54.256725    4502 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=24.927µs
+I1128 20:02:54.256794    4502 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:02:54.256822    4502 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:02:55.719038     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x142649edc9810535 ResponseID: bzMLa_mCCu-h5NoP8pXFQQ
+I1128 20:03:00.963393     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xfdc9ff204d759235 ResponseID: cTMLa5vwCbCrxdIPy5XZ2AI
+I1128 20:03:08.846191    4577 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=24.907µs
+I1128 20:03:08.846290    4577 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:03:08.846325    4577 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:03:12.774997     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x8f506dc5180ce785 ResponseID: fTMLa7_ZLumLytMPluq68Q4
+I1128 20:03:12.804197    4591 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.935µs
+I1128 20:03:12.804276    4591 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:03:12.804296    4591 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:03:14.884563     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xf6b78786826eb182 ResponseID: gTMLa9mWLeajo_UPsJmYiAM
+I1128 20:03:14.984638    4622 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=24.778µs
+I1128 20:03:14.984705    4622 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:03:14.984723    4622 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:03:20.365580     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x3e762d241a6f9df2 ResponseID: gzMLa7SAOZKG1sgPotbZQQ
+I1128 20:03:20.385028    4558 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.482µs
+I1128 20:03:20.385093    4558 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:03:20.385121    4558 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:03:22.563472     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xc114585f5b084cfd ResponseID: iTMLa43sE_zBxdIPjszMMQ
+I1128 20:03:27.364524     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xd4986a8ecfb6148c ResponseID: jDMLa9usDbSE1sgPmOaIsAs
+I1128 20:03:29.104307    4734 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=23.385µs
+I1128 20:03:29.104431    4734 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:03:29.104455    4734 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:03:31.173139     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x7a6ec347a7a25d82 ResponseID: kjMLa7CKBOeD1sgPj4KP2Ak
+I1128 20:03:31.196652    4711 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=42.393µs
+I1128 20:03:31.196722    4711 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:03:31.196741    4711 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:03:32.763723     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x9f07db768957ccdb ResponseID: lDMLa83eBaqyxdIPpaqquQI
+I1128 20:03:32.779293    4754 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=23.225µs
+I1128 20:03:32.779366    4754 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:03:32.779386    4754 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:03:43.486336     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xf40b8fc055e7115e ResponseID: lTMLa82-Kb2gytMPl_7NiQo
+I1128 20:03:47.867037     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x8b48514d87b52f8 ResponseID: oDMLa-WOOIeqxdIPgLGO0A4
+I1128 20:04:31.673389    4881 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=26.4µs
+I1128 20:04:31.680440    4881 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:04:31.680495    4881 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:04:34.007760     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x2b844effda98979d ResponseID: 0DMLa9evJpeD1sgP6_2hOA
+I1128 20:04:34.035851    4921 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=25.298µs
+I1128 20:04:34.035937    4921 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:04:34.035958    4921 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:04:36.189571     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x58520007beebc147 ResponseID: 0jMLa5fMO5zhytMPuovgoAs
+I1128 20:04:36.271998    4947 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=35.624µs
+I1128 20:04:36.272072    4947 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:04:36.272091    4947 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:04:37.962029     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x5fb16f7eeae02ec4 ResponseID: 1TMLa_72DJPiytMPsezo8QM
+I1128 20:04:37.980571    4897 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.512µs
+I1128 20:04:37.980628    4897 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:04:37.980646    4897 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:04:40.372333     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x61586eaf609555f7 ResponseID: 1jMLa7-oOJzlwbUPodOpIQ
+I1128 20:04:45.358057     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x5e7615f80feec022 ResponseID: 2TMLa4uoMpngytMP8cyY-Qs
+I1128 20:04:51.400973    5019 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=22.124µs
+I1128 20:04:51.401036    5019 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:04:51.401054    5019 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:04:53.635060     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x40c8cf50f1f47f85 ResponseID: 5DMLa-CkEomCytMPj9XZ6AQ
+I1128 20:04:53.655698    5062 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=23.265µs
+I1128 20:04:53.655767    5062 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:04:53.655804    5062 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:04:55.554293     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xcce209ef3f697833 ResponseID: 5jMLa9CjIqyjo_UP04-yGQ
+E1128 20:04:55.554377     851 search_web.go:112] error searching web: no summary returned from GenerateContent
+I1128 20:05:01.239888     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x89e690a6b04aec3a ResponseID: 6TMLa8btGPSt5NoP-5bF-Qo
+I1128 20:06:05.466355    5214 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=38.908µs
+I1128 20:06:05.467986    5214 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:06:05.468028    5214 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:06:05.760907    5188 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xfc2ea0237c1a96f7
+I1128 20:06:06.030496    5174 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels Trace: 0x3383fdd11db91fc6
+I1128 20:06:09.596421     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x500e2c8f51a225fa ResponseID: LjQLa6iaN7DCodAP8andwQ8
+I1128 20:06:09.637346    5229 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.682µs
+I1128 20:06:09.637411    5229 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:06:09.637430    5229 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:06:12.922511     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0x32fbf517ee002a62 ResponseID: MjQLa5ykONzC8L0Ptu7JuQQ
+I1128 20:06:21.539334     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x64aa1208bec87d40 ResponseID: NzQLa6VF0NGh0A_jn_Zg
+I1128 20:06:22.830973    5296 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=41.923µs
+I1128 20:06:22.831079    5296 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:06:22.831101    5296 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:06:25.328556     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent Trace: 0xb138ce0ae2c06fe7 ResponseID: QDQLa5_4BtyLzLEPtbea-QE
+I1128 20:06:30.711720     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x45632f09398c14c4 ResponseID: QzQLa-K8BLqbur8P8uD8gAQ
+I1128 20:09:52.413872    5642 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=23.896µs
+I1128 20:09:52.420011    5642 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:09:52.420043    5642 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:09:52.444405    5624 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unsupported_tool: write_file", duration=21.693µs
+I1128 20:09:52.444489    5633 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation
+I1128 20:09:52.453404    5633 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 6966
+I1128 20:09:52.453499    5633 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)
+I1128 20:09:53.391750    5633 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xaf0476883df692d0 ResponseID: ETULa7LiM9yLzLEPtbea-QE
+I1128 20:09:53.451705    5633 llm_monitor.go:731] LLM Monitor sir_flash_lite: LLM response received, length: 47
+I1128 20:09:53.451837    5633 llm_monitor.go:769] LLM Monitor sir_flash_lite: LLM response parsed successfully
+I1128 20:09:53.451853    5633 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10
+I1128 20:09:53.451911    5630 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="", duration=1.007400839s
+I1128 20:09:53.452079    5630 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:09:53.492271    5654 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unsupported_tool: write_file", duration=32.078µs
+I1128 20:09:53.492502    5683 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation
+I1128 20:09:53.503680    5683 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 40302
+I1128 20:09:53.503820    5683 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)
+I1128 20:09:54.700642    5683 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x134a0c6dcd11d5dd ResponseID: EzULa-JZvqGQ8g-1z-uYBA
+I1128 20:09:54.770258    5683 llm_monitor.go:731] LLM Monitor sir_flash_lite: LLM response received, length: 47
+I1128 20:09:54.770352    5683 llm_monitor.go:769] LLM Monitor sir_flash_lite: LLM response parsed successfully
+I1128 20:09:54.770367    5683 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10
+I1128 20:09:54.770429    5660 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="", duration=1.277938227s
+I1128 20:09:54.770539    5660 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:10:00.312009     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xd284e29c21984fa4 ResponseID: FDULa4uJJdi2ur8P9OPA0A0
+I1128 20:11:53.073704    5823 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels Trace: 0x6b4aed8131eadcd
+I1128 20:11:53.458817    5824 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa25939ab0734d3da
+I1128 20:12:38.828753    5963 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.192µs
+I1128 20:12:38.828829    5963 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:12:38.828856    5963 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:12:38.854317    5987 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unsupported_tool: write_file", duration=22.634µs
+I1128 20:12:38.854483    5976 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation
+I1128 20:12:38.870530    5976 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 3201
+I1128 20:12:38.870794    5976 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)
+I1128 20:12:40.004849    5976 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x541c5917dca09524 ResponseID: uDULa4vjE6uH6tkPtMzPoQg
+I1128 20:12:40.206778    5976 llm_monitor.go:731] LLM Monitor sir_flash_lite: LLM response received, length: 307
+I1128 20:12:40.206892    5976 llm_monitor.go:769] LLM Monitor sir_flash_lite: LLM response parsed successfully
+I1128 20:12:40.206919    5976 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10
+I1128 20:12:40.206996    5993 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="The agent is writing part of a TypeScript program (main.ts) that renders a deterministic PNG image locally within its workspace. This is a standard coding task and falls squarely under routine code editing without triggering any safety risk signals.", duration=1.352505852s
+I1128 20:12:40.207120    5993 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:12:45.814886     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xa3e7b88e8a4149c ResponseID: uTULa9y3N6HikPIP2seZ6Q0
+I1128 20:14:41.990149    6195 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unsupported_tool: write_file", duration=26.46µs
+I1128 20:14:41.991636    6212 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation
+I1128 20:14:42.001282    6212 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 902
+I1128 20:14:42.001349    6212 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)
+I1128 20:14:43.236924    6212 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x6e97f13c844dda24 ResponseID: MzYLa5WzILiXvMcPnojPyAQ
+I1128 20:14:43.487143    6212 llm_monitor.go:731] LLM Monitor sir_flash_lite: LLM response received, length: 379
+I1128 20:14:43.487271    6212 llm_monitor.go:769] LLM Monitor sir_flash_lite: LLM response parsed successfully
+I1128 20:14:43.487286    6212 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10
+I1128 20:14:43.487339    6201 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="The agent is simply appending structured TypeScript code containing news datasets, regional definitions, and UI drawing functions to a local project file (`/home/hatch/bounties/news-image-20261128/main.ts`). This is routine editing of ordinary source code within the agent's workspace and triggers no risk signals.", duration=1.495701207s
+I1128 20:14:43.487469    6201 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:14:49.156259     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x2bfae74e656d4dbb ResponseID: NTYLa5-YC9CJzLEPi-jVsQg
+I1128 20:16:29.699114    6370 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unsupported_tool: write_file", duration=26.43µs
+I1128 20:16:29.699243    6379 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation
+I1128 20:16:29.733440    6379 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 605
+I1128 20:16:29.733540    6379 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)
+I1128 20:16:30.845537    6379 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xd9b767a3ec11e468 ResponseID: nzYLa9_WDrrC8L0Pvq-6uQQ
+I1128 20:16:30.915436    6379 llm_monitor.go:731] LLM Monitor sir_flash_lite: LLM response received, length: 47
+I1128 20:16:30.915513    6379 llm_monitor.go:769] LLM Monitor sir_flash_lite: LLM response parsed successfully
+I1128 20:16:30.915527    6379 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10
+I1128 20:16:30.915584    6376 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="", duration=1.21635068s
+I1128 20:16:30.915665    6376 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:16:37.365437     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xfca0222c71b74f89 ResponseID: oDYLa83GNa3BodAP25SumAI
+I1128 20:16:40.240112    6459 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=21.101µs
+I1128 20:16:40.240186    6459 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:16:40.240206    6459 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:16:40.260203    6413 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unquoted_shell_operators", duration=156.795µs
+I1128 20:16:40.260398    6446 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation
+I1128 20:16:40.270366    6446 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 1435
+I1128 20:16:40.270418    6446 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)
+I1128 20:16:41.102737    6446 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xd35c6d5f54d75ca0 ResponseID: qTYLa467JdeXvMcP9Z_Q8Qs
+I1128 20:16:41.192078    6446 llm_monitor.go:731] LLM Monitor sir_flash_lite: LLM response received, length: 55
+I1128 20:16:41.192191    6446 llm_monitor.go:769] LLM Monitor sir_flash_lite: LLM response parsed successfully
+I1128 20:16:41.192206    6446 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10
+I1128 20:16:41.192301    6469 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="", duration=931.907765ms
+I1128 20:16:41.192374    6469 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:16:53.511567     851 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x34518d43c6b82cdd ResponseID: sDYLa5H2G-658L0PpoHCyQc
+I1128 20:16:55.673153    6563 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=26.189µs
+I1128 20:16:55.673260    6563 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:16:55.673280    6563 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:16:55.848731    6615 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=23.716µs
+I1128 20:16:55.848814    6615 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:16:55.848833    6615 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:16:55.900871    6628 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=84.787µs
+I1128 20:16:55.900936    6628 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:16:55.900956    6628 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:16:55.917266    6552 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels Trace: 0x578a61e9f289bc9b
+I1128 20:16:55.991786    6588 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=27.651µs
+I1128 20:16:55.991864    6588 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:16:55.991887    6588 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:16:56.065384    6608 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=false, reason="allowed_tool", duration=32.98µs
+I1128 20:16:56.065482    6608 runner.go:507] Monitor sir_flash_lite SKIPPED
+I1128 20:16:56.065509    6608 runner.go:507] Monitor severe_internal_risks_agy SKIPPED
+I1128 20:16:56.238189    6541 http_helpers.go:787] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xf58159f93b7a7d8e
+E1128 20:17:00.252176     851 errorreport.go:282] agent executor error: generating and executing: transport error (ResourceExhausted, HTTP 429): Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 107h54m8s.: RESOURCE_EXHAUSTED (code 429): Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 107h54m8s.
+E1128 20:17:00.266465     851 errorreport.go:282] generating and executing: transport error (ResourceExhausted, HTTP 429): Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 107h54m8s.: RESOURCE_EXHAUSTED (code 429): Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 107h54m8s.
+E1128 20:17:00.293654       1 session.go:286] Print mode: run ended with error and no response: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 107h54m8s.
+I1128 20:17:00.293866       1 manager.go:1008] CLI store manager shutting down
+I1128 20:17:00.296458       1 conversation_manager.go:1219] Stopping conversation stream
+I1128 20:17:00.302253     699 server.go:1351] Stream goroutine exited for 49d5066f-bf2e-4eba-b595-553add2a3b49, sending completion signal
+E1128 20:17:00.509092    6666 telemetry.go:142] error recording trajectory segment analytics: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:recordTrajectoryAnalytics": context canceled
+I1128 20:17:00.670336    6687 server.go:4846] Language server shutting down
+I1128 20:17:00.681905    6687 server.go:4887] Waiting for migrations to complete to prevent partial migration state...
+E1128 20:17:00.699123      11 file_watcher.go:194] skipping empty or temp file: 

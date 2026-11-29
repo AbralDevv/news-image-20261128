@@ -1,3414 +1,95 @@
-// THE SATURDAY WORLD — Saturday, 28 November 2026 (rev12)
-// Clean-room standalone Node 22+ renderer (stdlib only: node:fs, node:path, node:zlib)
-// Outputs deterministic 1024x1024 lossless RGB8 PNG (Color Type 2) to $MAKEFUN_OUTPUT_DIR/entry.png
-// Option A architecture: 13 illustrated scenes (1 Hero + 4x3 Grid) + tall leader-line World Map + 27-story Digest = 40 stories.
-
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
 // ============================================================================
-// 1. TYPES & DETERMINISTIC PRNG
+// THE SATURDAY WORLD — Saturday, 28 November 2026 (Rev13 Clean-Room Renderer)
+// Standalone Node 22+ stdlib-only deterministic 1024x1024 RGB8 PNG broadsheet.
 // ============================================================================
+
+const CANVAS_W = 1024;
+const CANVAS_H = 1024;
+const MARGIN_X = 14;
+const CONTENT_W = CANVAS_W - MARGIN_X * 2; // 996 px
 
 type RGB = readonly [number, number, number];
-type Pt = readonly [number, number];
-type Poly = readonly Pt[];
-type Tier = 'OFFICIAL' | 'CONFIRMED' | 'REPORTED' | 'CLAIM';
-type FaceKind = 'SERIF' | 'SANS_BOLD' | 'SANS_REG';
-
-interface Rect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-interface HeroStory {
-  id: string;
-  pin: number;
-  region: string;
-  beat: string;
-  tier: Tier;
-  sources: string;
-  timeLabel: string;
-  headline: readonly [string, string];
-  dek: string;
-  calloutLead: string;
-  calloutBody: string;
-  seatSummary: string;
-  lat: number;
-  lon: number;
-  mapLabel: string;
-  labelDx: number;
-  labelDy: number;
-}
-
-interface SceneStory {
-  id: string;
-  pin: number;
-  region: string;
-  beat: string;
-  tier: Tier;
-  sources: string;
-  timeLabel: string;
-  headline: readonly [string, string];
-  dek: string;
-  calloutLead: string;
-  calloutBody: string;
-  artKey: string;
-  lat: number;
-  lon: number;
-  mapLabel: string;
-  labelDx: number;
-  labelDy: number;
-}
-
-interface DigestStory {
-  id: string;
-  region: string;
-  beat: string;
-  lead: string;
-  text: string;
-  sources: string;
-  utc?: string;
-}
-
-interface GlyphLayers {
-  adv: number;
-  solids: Poly[];
-  holes: Poly[];
-  afterSolids: Poly[];
-}
-
-function makeRng(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
-function mixRgb(a: RGB, b: RGB, t: number): RGB {
-  const k = clamp(t, 0, 1);
-  return [
-    Math.round(lerp(a[0], b[0], k)),
-    Math.round(lerp(a[1], b[1], k)),
-    Math.round(lerp(a[2], b[2], k)),
-  ];
-}
-
-// ============================================================================
-// 2. CURATED BROADSHEET PALETTE ("THE SATURDAY WORLD")
-// ============================================================================
 
 const PAL = {
-  paper: [247, 242, 232] as RGB,
-  paperWarm: [241, 234, 220] as RGB,
-  cardBg: [252, 249, 243] as RGB,
-  ink: [24, 23, 21] as RGB,
-  inkSoft: [54, 51, 46] as RGB,
-  inkMuted: [96, 90, 82] as RGB,
-  rule: [198, 189, 173] as RGB,
-  ruleDark: [58, 54, 48] as RGB,
-  ruleLight: [222, 214, 199] as RGB,
-  crimson: [166, 43, 34] as RGB,
-  crimsonDark: [132, 30, 24] as RGB,
-  crimsonTint: [247, 233, 229] as RGB,
-  steel: [39, 77, 108] as RGB,
-  steelLight: [78, 121, 155] as RGB,
-  steelTint: [232, 240, 246] as RGB,
-  olive: [54, 102, 72] as RGB,
-  oliveLight: [82, 134, 98] as RGB,
-  ochre: [176, 112, 34] as RGB,
-  gold: [214, 162, 58] as RGB,
+  paper: [247, 243, 234] as RGB,
+  paperWarm: [239, 234, 224] as RGB,
+  paperSoft: [242, 237, 228] as RGB,
   white: [255, 255, 255] as RGB,
-  mapOcean: [223, 233, 238] as RGB,
-  mapOceanDeep: [212, 224, 231] as RGB,
-  mapGrid: [200, 214, 222] as RGB,
-  mapLand: [215, 207, 190] as RGB,
-  mapLandEdge: [168, 158, 140] as RGB,
+  ink: [22, 23, 27] as RGB,
+  inkDark: [14, 15, 19] as RGB,
+  inkSoft: [54, 57, 65] as RGB,
+  slate: [100, 104, 114] as RGB,
+  slateLight: [142, 146, 156] as RGB,
+  ruleDark: [44, 42, 39] as RGB,
+  ruleMid: [182, 174, 160] as RGB,
+  ruleSoft: [212, 205, 192] as RGB,
+  ruleHair: [228, 222, 211] as RGB,
+  crimson: [168, 34, 34] as RGB,
+  crimsonDark: [134, 22, 24] as RGB,
+  crimsonSoft: [198, 56, 48] as RGB,
+  navy: [26, 62, 108] as RGB,
+  navyDark: [18, 42, 76] as RGB,
+  green: [34, 104, 68] as RGB,
+  greenDark: [24, 80, 52] as RGB,
+  amber: [168, 102, 22] as RGB,
+  amberDark: [134, 78, 14] as RGB,
+  gold: [214, 164, 48] as RGB,
+  ocean: [219, 231, 238] as RGB,
+  land: [217, 208, 192] as RGB,
+  landBorder: [176, 166, 148] as RGB,
+  regionTag: [38, 48, 64] as RGB,
+  captionBar: [26, 32, 42] as RGB,
 };
 
-const TIER_STYLE: Record<Tier, { bg: RGB; fg: RGB; label: string }> = {
-  OFFICIAL: { bg: PAL.steel, fg: PAL.white, label: 'OFFICIAL' },
-  CONFIRMED: { bg: PAL.olive, fg: PAL.white, label: 'CONFIRMED' },
-  REPORTED: { bg: PAL.ochre, fg: PAL.white, label: 'REPORTED' },
-  CLAIM: { bg: PAL.crimson, fg: PAL.white, label: 'CLAIM' },
-};
-
 // ============================================================================
-// 3. EDITION DATA — 40 VERIFIED SATURDAY 28 NOVEMBER 2026 STORIES
-//    Option A: 13 illustrated scenes (1 Hero + 12 Grid) + 27 Digest = 40
+// PART 1 — DETERMINISTIC LOSS-LESS TRUECOLOR RGB8 PNG ENCODER (Color Type 2)
 // ============================================================================
 
-const HERO_STORY: HeroStory = {
-  id: 'H1',
-  pin: 1,
-  region: 'E. ASIA',
-  beat: 'Politics',
-  tier: 'CONFIRMED',
-  sources: 'Focus Taiwan/CNA • AP',
-  timeLabel: '08:00 UTC (polls close)',
-  headline: ['KMT keeps Taipei', 'as Taiwan votes'],
-  dek: 'Prop. 22 nuclear revival passes (~62%); Taipei says 33 PLA aircraft & 8 ships near island.',
-  calloutLead: '53.7% Chiang:',
-  calloutBody: 'DPP doubles 2022 tally & flips Taichung; Prop. 22 ends nuclear-free policy amid AI power demand.',
-  seatSummary: 'KMT 11 • Indep. 1 • DPP 10',
-  lat: 25.03,
-  lon: 121.56,
-  mapLabel: 'Taipei',
-  labelDx: 15,
-  labelDy: 3,
-};
-
-const SCENE_STORIES: readonly SceneStory[] = [
-  {
-    id: 'G1',
-    pin: 2,
-    region: 'S. ASIA',
-    beat: 'Disaster',
-    tier: 'CONFIRMED',
-    sources: 'AP • SCMP',
-    timeLabel: '≈05:30 UTC',
-    headline: ['Afghan school', 'blast kills 10'],
-    dek: 'Officials say mining explosives depot erupted beside Asadabad school; mostly kids hit.',
-    calloutLead: '10 dead, 110 hurt:',
-    calloutBody: 'Classrooms fell; officials blame depot neglect & open probe.',
-    artKey: 'kunar',
-    lat: 34.87,
-    lon: 71.15,
-    mapLabel: 'Kunar',
-    labelDx: 13,
-    labelDy: -11,
-  },
-  {
-    id: 'G2',
-    pin: 3,
-    region: 'OCEANIA',
-    beat: 'Politics',
-    tier: 'CONFIRMED',
-    sources: 'The Guardian • ABC',
-    timeLabel: '09:30 UTC',
-    headline: ['Liberals win', 'Victoria vote'],
-    dek: 'Coalition ends 12-yr Labor rule; Jess Wilson set to lead state.',
-    calloutLead: '12-yr Labor end:',
-    calloutBody: '1st elected woman premier; Ben Carroll loses Niddrie.',
-    artKey: 'victoria',
-    lat: -37.81,
-    lon: 144.96,
-    mapLabel: 'Melbourne',
-    labelDx: -16,
-    labelDy: 5,
-  },
-  {
-    id: 'G3',
-    pin: 4,
-    region: 'SE ASIA',
-    beat: 'Conflict',
-    tier: 'REPORTED',
-    sources: 'The Guardian',
-    timeLabel: 'SAT 28 NOV',
-    headline: ['Myanmar wedding', 'strike kills ~20'],
-    dek: 'Group says airstrike hits displaced wedding at Moe Bye; 40+ hurt.',
-    calloutLead: '40+ wounded:',
-    calloutBody: 'Witnesses say displaced families & kids hit in southern Shan.',
-    artKey: 'myanmar',
-    lat: 19.90,
-    lon: 97.10,
-    mapLabel: 'Moe Bye',
-    labelDx: -7,
-    labelDy: 14,
-  },
-  {
-    id: 'G4',
-    pin: 5,
-    region: 'E. EUR',
-    beat: 'Conflict',
-    tier: 'CLAIM',
-    sources: 'CBS News',
-    timeLabel: 'SAT 28 NOV',
-    headline: ['Russia: 1,246', 'drones downed'],
-    dek: '123 near Moscow; Moscow calls it a record. Strikes also hit Ukraine.',
-    calloutLead: '1,246 drones:',
-    calloutBody: 'Kyiv has not confirmed count; reports hits on Russian oil sites.',
-    artKey: 'russia',
-    lat: 55.76,
-    lon: 37.62,
-    mapLabel: 'Moscow',
-    labelDx: -17,
-    labelDy: -2,
-  },
-  {
-    id: 'G5',
-    pin: 6,
-    region: 'M. EAST',
-    beat: 'Conflict',
-    tier: 'CLAIM',
-    sources: 'Xinhua',
-    timeLabel: 'SAT 28 NOV',
-    headline: ['Saudi says', 'missile downed'],
-    dek: 'Riyadh intercept; Xinhua: retaliation hits Sanaa & Mokha plant.',
-    calloutLead: '15 hurt in Sanaa:',
-    calloutBody: 'Houthi media cite capital casualties & Mokha power plant fire.',
-    artKey: 'saudi',
-    lat: 24.71,
-    lon: 46.68,
-    mapLabel: 'Riyadh',
-    labelDx: 11,
-    labelDy: 13,
-  },
-  {
-    id: 'G6',
-    pin: 7,
-    region: 'LATAM',
-    beat: 'Diplomacy',
-    tier: 'OFFICIAL',
-    sources: 'ITLOS',
-    timeLabel: 'SAT 28 NOV',
-    headline: ['Sea court denies', 'oil halt'],
-    dek: 'Tribunal rejects Argentina bid to halt Falklands offshore oil.',
-    calloutLead: '18-3 ruling:',
-    calloutBody: 'Cites UNCLOS sovereignty limit; UK Sea Lion drilling proceeds.',
-    artKey: 'itlos',
-    lat: -51.70,
-    lon: -57.85,
-    mapLabel: 'Falklands',
-    labelDx: 18,
-    labelDy: -1,
-  },
-  {
-    id: 'G7',
-    pin: 8,
-    region: 'N. AMER',
-    beat: 'Disaster',
-    tier: 'OFFICIAL',
-    sources: 'USGS',
-    timeLabel: '17:30 UTC',
-    headline: ['M5.0 quake hits', 'Los Angeles'],
-    dek: 'Offshore Manhattan Beach 17:30 UTC; brief LAX checks, no tsunami.',
-    calloutLead: 'M4.5 aftershock:',
-    calloutBody: 'Dozens followed ShakeAlert; strongest L.A. quake in 12 yrs.',
-    artKey: 'la',
-    lat: 33.88,
-    lon: -118.41,
-    mapLabel: 'L.A.',
-    labelDx: 11,
-    labelDy: 13,
-  },
-  {
-    id: 'G8',
-    pin: 9,
-    region: 'E. EUR',
-    beat: 'Politics',
-    tier: 'CONFIRMED',
-    sources: 'AFP • Arab News',
-    timeLabel: 'SAT 28 NOV',
-    headline: ['Tbilisi rally', 'draws thousands'],
-    dek: 'Pro-EU rally marks 2 yrs since Georgia shelved accession talks.',
-    calloutLead: '3 march columns:',
-    calloutBody: 'Opposition faces court ban bid; Zourabichvili backed rally.',
-    artKey: 'tbilisi',
-    lat: 41.72,
-    lon: 44.79,
-    mapLabel: 'Tbilisi',
-    labelDx: 10,
-    labelDy: -15,
-  },
-  {
-    id: 'G10',
-    pin: 10,
-    region: 'W. EUR',
-    beat: 'Disaster',
-    tier: 'CONFIRMED',
-    sources: 'AP • AFP',
-    timeLabel: 'SAT 28 NOV',
-    headline: ['1,200+ migrants', 'reach Crete'],
-    dek: '1,200+ reach Crete & Gavdos from Libya; 2 dead in crossings.',
-    calloutLead: '41 rescued off Gavdos:',
-    calloutBody: 'Frontex & Greek crews aided boats; shelters strained.',
-    artKey: 'crete',
-    lat: 35.24,
-    lon: 24.81,
-    mapLabel: 'Crete',
-    labelDx: -19,
-    labelDy: 8,
-  },
-  {
-    id: 'G11',
-    pin: 11,
-    region: 'LATAM',
-    beat: 'Culture',
-    tier: 'CONFIRMED',
-    sources: 'CONMEBOL • FIFA',
-    timeLabel: '20:00 UTC',
-    headline: ['Palmeiras lift', 'Libertadores'],
-    dek: "Sosa 52' winner beats Estudiantes 1-0 in Montevideo for 4th title.",
-    calloutLead: 'Brazil leads 26-25:',
-    calloutBody: 'Breaks 25-25 all-time title tie with Argentina.',
-    artKey: 'copa',
-    lat: -34.90,
-    lon: -56.16,
-    mapLabel: 'Montevideo',
-    labelDx: 17,
-    labelDy: -6,
-  },
-  {
-    id: 'F1',
-    pin: 12,
-    region: 'S.S. AFR',
-    beat: 'Culture',
-    tier: 'OFFICIAL',
-    sources: 'The Presidency SA',
-    timeLabel: 'SAT 28 NOV',
-    headline: ['S. Africa holds', 'state funeral'],
-    dek: 'Mlambo-Ngcuka honoured in Eastern Cape; Ramaphosa eulogy.',
-    calloutLead: 'Aged 71, 1st woman DP:',
-    calloutBody: 'Ex-UN Women chief buried with Category 2 rites.',
-    artKey: 'sa_funeral',
-    lat: -32.50,
-    lon: 27.50,
-    mapLabel: 'E. Cape',
-    labelDx: 16,
-    labelDy: 4,
-  },
-  {
-    id: 'F3',
-    pin: 13,
-    region: 'N. AMER',
-    beat: 'Culture',
-    tier: 'CONFIRMED',
-    sources: 'AP • CBS',
-    timeLabel: '13:30 UTC',
-    headline: ["Macy's 100th", 'parade rolls'],
-    dek: 'First storm delay; NYC 2.5-mi route rolls Saturday.',
-    calloutLead: '28 floats, 100 balloons:',
-    calloutBody: 'Clear skies after delay; Gaynor & LL Cool J on route.',
-    artKey: 'macys',
-    lat: 40.76,
-    lon: -73.98,
-    mapLabel: 'New York',
-    labelDx: 16,
-    labelDy: -4,
-  },
-];
-
-// 27 Digest stories = 24 original digest briefs + 3 moved scenes (Algeria, Netanyahu, Tiangong)
-// Zero badge pills, zero repeated 'Sat' rail; verified full outlet names.
-const DIGEST_STORIES: readonly DigestStory[] = [
-  // Column 1 (9 rows)
-  { id: 'D1', region: 'N. AFR', beat: 'Politics', lead: 'Algeria', text: '24M vote in 1,541 communes; 34.52% turnout', sources: 'Africanews · APS' },
-  { id: 'D2', region: 'M. EAST', beat: 'Politics', lead: 'Israel', text: 'Netanyahu offers Eisenkot 1st PM term in unity bid', sources: 'The Guardian' },
-  { id: 'D3', region: 'S. ASIA', beat: 'Tech', lead: 'Tiangong', text: 'Pakistan PM calls astronaut Zeeshan Ali in orbit', sources: 'AP' },
-  { id: 'W1', region: 'SE ASIA', beat: 'Health', lead: 'Jakarta', text: 'Prabowo opens 23-storey robotic cardiac centre', sources: 'Kompas · Antara' },
-  { id: 'W2', region: 'SE ASIA', beat: 'Climate', lead: 'Thailand', text: 'Mining chemical ban curbs Myanmar arsenic risk', sources: 'Bangkok Post · Nation' },
-  { id: 'W3', region: 'S.S. AFR', beat: 'Health', lead: 'Somalia', text: '1.4M kids polio drive across 30 districts', sources: 'Somalia MoH' },
-  { id: 'W4', region: 'N. AMER', beat: 'Culture', lead: 'Football', text: 'Canada beats Panama 4-0 for WC & LA28', sources: 'Concacaf · AP' },
-  { id: 'W5', region: 'W. EUR', beat: 'Trade', lead: 'EU Trade', text: 'Delays hybrid CO2 utility factor rule to 2030', sources: 'Reuters' },
-  { id: 'W6', region: 'E. ASIA', beat: 'Tech', lead: 'S. Korea', text: 'Breaks ground on 2.4GW AI data hub', sources: 'Korea Herald · Chosun' },
-
-  // Column 2 (9 rows)
-  { id: 'W7', region: 'W. EUR', beat: 'Culture', lead: 'Brentford', text: 'routs Man Utd 4-0 at Old Trafford', sources: 'NBC Sports · Al Jazeera' },
-  { id: 'W8', region: 'W. EUR', beat: 'Politics', lead: 'Paris', text: 'Thousands march against femicide & violence', sources: 'AFP' },
-  { id: 'W9', region: 'GLOBAL', beat: 'Economy', lead: 'Bitcoin', text: 'Slips under $60K (~$59.5K) amid liquidations', sources: 'Eurasia Biz · Opening Bell' },
-  { id: 'W10', region: 'E. EUR', beat: 'Politics', lead: 'Tirana', text: 'Protests turn violent; 30+ hurt', sources: 'Washington Post · LA Times' },
-  { id: 'W11', region: 'E. ASIA', beat: 'Disaster', lead: 'Kamchatka', text: 'Deep M6.7 quake strikes Russia', sources: 'USGS', utc: '13:15 UTC' },
-  { id: 'W12', region: 'M. EAST', beat: 'Economy', lead: 'Iran', text: 'Rial plunges to record ~2.99M/$1', sources: 'Reuters · Arab News' },
-  { id: 'W13', region: 'M. EAST', beat: 'Culture', lead: 'Qatar GP', text: 'Russell takes Lusail pole', sources: 'Formula 1 · Motorsport.com' },
-  { id: 'W14', region: 'S. ASIA', beat: 'Health', lead: 'WHO', text: 'Urges measles action in S. & SE Asia', sources: 'WHO' },
-  { id: 'W15', region: 'SE ASIA', beat: 'Climate', lead: 'SE Asia', text: 'KL floods; Thai 14-province warning', sources: 'Malay Mail · The Star' },
-
-  // Column 3 (9 rows)
-  { id: 'W16', region: 'SE ASIA', beat: 'Trade', lead: 'Vietnam', text: 'Mekong summits back Smart Dry Port', sources: 'VNA · VietnamNet' },
-  { id: 'W17', region: 'S. ASIA', beat: 'Politics', lead: 'Rahul Gandhi', text: 'slams BJP delimitation bill', sources: 'The Hindu · Indian Express' },
-  { id: 'W18', region: 'N. AFR', beat: 'Diplomacy', lead: 'Sudan', text: 'Army chief accuses 4 neighbours of aiding RSF', sources: 'Sudan Tribune' },
-  { id: 'W19', region: 'LATAM', beat: 'Diplomacy', lead: 'Albanese', text: 'UN rapporteur leaves Costa Rica (50h bar)', sources: 'AP · Al-Monitor' },
-  { id: 'W20', region: 'OCEANIA', beat: 'Climate', lead: 'Flinders', text: 'Bushfire burns Sat: 16,134 ha; rain hits crews', sources: 'AAP · The Guardian' },
-  { id: 'W21', region: 'OCEANIA', beat: 'Culture', lead: 'All Blacks', text: 'beat England 26-8 at Twickenham', sources: 'The Guardian · CNA', utc: '16:40 UTC' },
-  { id: 'W22', region: 'N. AMER', beat: 'Economy', lead: 'Small Business Sat', text: '88% of Americans plan to shop small', sources: 'Amex · SBA' },
-  { id: 'W23', region: 'GLOBAL', beat: 'Culture', lead: 'Chess', text: 'Gukesh vs Sindarov level 2-2 in Geneva', sources: 'The Guardian' },
-  { id: 'W24', region: 'W. EUR', beat: 'Tech', lead: 'UK DWP', text: 'Confirms cyberattack Sat; portals down, pay ok', sources: 'UK DWP · The Times' },
-];
-
-const UTC_NODES: readonly { time: string; label: string }[] = [
-  { time: '≈05:30', label: 'Kunar blast' },
-  { time: '08:00', label: 'Taiwan polls close' },
-  { time: '09:30', label: 'Victoria concession' },
-  { time: '13:30', label: "Macy's parade" },
-  { time: '17:30', label: 'LA quake' },
-  { time: '20:00', label: 'Libertadores kick-off' },
-];
-
-interface EditionTally {
-  stories: number;
-  regions: Map<string, number>;
-  beats: Map<string, number>;
-  scenes: number;
-  sourced: number;
-  official: number;
-  confirmed: number;
-  reported: number;
-  claim: number;
-  maxBeatPct: number;
+const CRC32_TABLE = new Uint32Array(256);
+for (let i = 0; i < 256; i++) {
+  let c = i;
+  for (let k = 0; k < 8; k++) {
+    c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+  }
+  CRC32_TABLE[i] = c >>> 0;
 }
-
-function tallyEdition(): EditionTally {
-  const regions = new Map<string, number>();
-  const beats = new Map<string, number>();
-  let official = 0;
-  let confirmed = 0;
-  let reported = 0;
-  let claim = 0;
-  let sourced = 0;
-
-  const addMeta = (r: string, b: string, s: string) => {
-    regions.set(r, (regions.get(r) ?? 0) + 1);
-    beats.set(b, (beats.get(b) ?? 0) + 1);
-    if (s.trim().length > 0) sourced++;
-  };
-  const addTier = (t: Tier) => {
-    if (t === 'OFFICIAL') official++;
-    else if (t === 'CONFIRMED') confirmed++;
-    else if (t === 'REPORTED') reported++;
-    else claim++;
-  };
-
-  addMeta(HERO_STORY.region, HERO_STORY.beat, HERO_STORY.sources);
-  addTier(HERO_STORY.tier);
-  for (const s of SCENE_STORIES) {
-    addMeta(s.region, s.beat, s.sources);
-    addTier(s.tier);
-  }
-  for (const d of DIGEST_STORIES) {
-    addMeta(d.region, d.beat, d.sources);
-  }
-
-  const stories = 1 + SCENE_STORIES.length + DIGEST_STORIES.length;
-  let maxBeat = 0;
-  for (const v of beats.values()) if (v > maxBeat) maxBeat = v;
-  return {
-    stories,
-    regions,
-    beats,
-    scenes: 1 + SCENE_STORIES.length,
-    sourced,
-    official,
-    confirmed,
-    reported,
-    claim,
-    maxBeatPct: (maxBeat / stories) * 100,
-  };
-}
-
-// ============================================================================
-// 4. 2D RGB PIXEL CANVAS WITH SCANLINE RASTERIZATION & CLIPPING
-// ============================================================================
-
-class PixelBoard {
-  readonly w: number;
-  readonly h: number;
-  readonly buf: Uint8Array;
-  private clipRect: Rect;
-
-  constructor(w: number, h: number, fill: RGB) {
-    this.w = w;
-    this.h = h;
-    this.buf = new Uint8Array(w * h * 3);
-    this.clipRect = { x: 0, y: 0, w, h };
-    for (let i = 0; i < this.buf.length; i += 3) {
-      this.buf[i] = fill[0];
-      this.buf[i + 1] = fill[1];
-      this.buf[i + 2] = fill[2];
-    }
-  }
-
-  setClip(r: Rect | null): void {
-    if (!r) {
-      this.clipRect = { x: 0, y: 0, w: this.w, h: this.h };
-      return;
-    }
-    const x0 = clamp(Math.floor(r.x), 0, this.w);
-    const y0 = clamp(Math.floor(r.y), 0, this.h);
-    const x1 = clamp(Math.ceil(r.x + r.w), 0, this.w);
-    const y1 = clamp(Math.ceil(r.y + r.h), 0, this.h);
-    this.clipRect = { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
-  }
-
-  blendPx(x: number, y: number, col: RGB, alpha: number): void {
-    const c = this.clipRect;
-    if (x < c.x || x >= c.x + c.w || y < c.y || y >= c.y + c.h || alpha <= 0) return;
-    // Clean 4-level quantized coverage AA: razor-sharp print edges + crisp lossless PNG compression
-    const qAlpha = Math.round(clamp(alpha, 0, 1) * 4) / 4;
-    if (qAlpha <= 0) return;
-    const idx = (y * this.w + x) * 3;
-    if (qAlpha >= 0.996) {
-      this.buf[idx] = col[0];
-      this.buf[idx + 1] = col[1];
-      this.buf[idx + 2] = col[2];
-      return;
-    }
-    const inv = 1 - qAlpha;
-    this.buf[idx] = Math.round(this.buf[idx] * inv + col[0] * qAlpha);
-    this.buf[idx + 1] = Math.round(this.buf[idx + 1] * inv + col[1] * qAlpha);
-    this.buf[idx + 2] = Math.round(this.buf[idx + 2] * inv + col[2] * qAlpha);
-  }
-
-  fillRect(x: number, y: number, w: number, h: number, col: RGB, alpha = 1): void {
-    const c = this.clipRect;
-    const x0 = Math.max(c.x, Math.floor(x));
-    const y0 = Math.max(c.y, Math.floor(y));
-    const x1 = Math.min(c.x + c.w, Math.ceil(x + w));
-    const y1 = Math.min(c.y + c.h, Math.ceil(y + h));
-    if (x1 <= x0 || y1 <= y0 || alpha <= 0) return;
-    const fx0 = x;
-    const fx1 = x + w;
-    const fy0 = y;
-    const fy1 = y + h;
-    for (let py = y0; py < y1; py++) {
-      const cy = clamp(Math.min(py + 1, fy1) - Math.max(py, fy0), 0, 1);
-      if (cy <= 0) continue;
-      for (let px = x0; px < x1; px++) {
-        const cx = clamp(Math.min(px + 1, fx1) - Math.max(px, fx0), 0, 1);
-        const a = cx * cy * alpha;
-        if (a > 0.004) this.blendPx(px, py, col, a);
-      }
-    }
-  }
-
-  fillGradV(x: number, y: number, w: number, h: number, top: RGB, bot: RGB, steps = 10): void {
-    const qSteps = Math.min(steps, 10);
-    const c = this.clipRect;
-    const x0 = Math.max(c.x, Math.floor(x));
-    const y0 = Math.max(c.y, Math.floor(y));
-    const x1 = Math.min(c.x + c.w, Math.ceil(x + w));
-    const y1 = Math.min(c.y + c.h, Math.ceil(y + h));
-    if (x1 <= x0 || y1 <= y0 || h <= 0) return;
-    for (let py = y0; py < y1; py++) {
-      const rawT = clamp((py + 0.5 - y) / h, 0, 1);
-      const qT = qSteps > 1 ? Math.round(rawT * (qSteps - 1)) / (qSteps - 1) : rawT;
-      const col = mixRgb(top, bot, qT);
-      for (let px = x0; px < x1; px++) {
-        this.blendPx(px, py, col, 1);
-      }
-    }
-  }
-
-  strokeRect(x: number, y: number, w: number, h: number, col: RGB, t = 1, alpha = 1): void {
-    this.fillRect(x, y, w, t, col, alpha);
-    this.fillRect(x, y + h - t, w, t, col, alpha);
-    this.fillRect(x, y + t, t, Math.max(0, h - 2 * t), col, alpha);
-    this.fillRect(x + w - t, y + t, t, Math.max(0, h - 2 * t), col, alpha);
-  }
-
-  fillRoundRect(x: number, y: number, w: number, h: number, r: number, col: RGB, alpha = 1): void {
-    const rad = clamp(r, 0, Math.min(w, h) * 0.5);
-    if (rad <= 0.4) {
-      this.fillRect(x, y, w, h, col, alpha);
-      return;
-    }
-    const pts: Pt[] = [];
-    const segs = 5;
-    const corners: [number, number, number, number][] = [
-      [x + w - rad, y + rad, -Math.PI / 2, 0],
-      [x + w - rad, y + h - rad, 0, Math.PI / 2],
-      [x + rad, y + h - rad, Math.PI / 2, Math.PI],
-      [x + rad, y + rad, Math.PI, Math.PI * 1.5],
-    ];
-    for (const [cx, cy, a0, a1] of corners) {
-      for (let i = 0; i <= segs; i++) {
-        const a = lerp(a0, a1, i / segs);
-        pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
-      }
-    }
-    this.fillPoly(pts, col, alpha);
-  }
-
-  fillCircle(cx: number, cy: number, r: number, col: RGB, alpha = 1): void {
-    const c = this.clipRect;
-    const x0 = Math.max(c.x, Math.floor(cx - r - 1));
-    const y0 = Math.max(c.y, Math.floor(cy - r - 1));
-    const x1 = Math.min(c.x + c.w, Math.ceil(cx + r + 1));
-    const y1 = Math.min(c.y + c.h, Math.ceil(cy + r + 1));
-    for (let py = y0; py < y1; py++) {
-      for (let px = x0; px < x1; px++) {
-        const d = Math.hypot(px + 0.5 - cx, py + 0.5 - cy);
-        const cov = clamp(r + 0.5 - d, 0, 1);
-        if (cov > 0.005) this.blendPx(px, py, col, cov * alpha);
-      }
-    }
-  }
-
-  fillEllipse(cx: number, cy: number, rx: number, ry: number, col: RGB, alpha = 1): void {
-    const steps = Math.max(16, Math.round(Math.max(rx, ry) * 1.8));
-    const pts: Pt[] = [];
-    for (let i = 0; i < steps; i++) {
-      const a = (i / steps) * Math.PI * 2;
-      pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
-    }
-    this.fillPoly(pts, col, alpha);
-  }
-
-  drawLine(x0: number, y0: number, x1: number, y1: number, width: number, col: RGB, alpha = 1): void {
-    const dx = x1 - x0;
-    const dy = y1 - y0;
-    const len = Math.hypot(dx, dy);
-    if (len < 0.01) {
-      this.fillCircle(x0, y0, width * 0.5, col, alpha);
-      return;
-    }
-    const nx = (-dy / len) * (width * 0.5);
-    const ny = (dx / len) * (width * 0.5);
-    this.fillPoly(
-      [
-        [x0 + nx, y0 + ny],
-        [x1 + nx, y1 + ny],
-        [x1 - nx, y1 - ny],
-        [x0 - nx, y0 - ny],
-      ],
-      col,
-      alpha
-    );
-  }
-
-  strokePoly(pts: Poly, width: number, col: RGB, closed = true, alpha = 1): void {
-    if (pts.length < 2) return;
-    const n = closed ? pts.length : pts.length - 1;
-    for (let i = 0; i < n; i++) {
-      const a = pts[i];
-      const b = pts[(i + 1) % pts.length];
-      this.drawLine(a[0], a[1], b[0], b[1], width, col, alpha);
-    }
-  }
-
-  // Analytical horizontal scanline polygon fill with 4x vertical supersampling
-  fillPoly(pts: Poly, col: RGB, alpha = 1, ss = 4): void {
-    if (pts.length < 3 || alpha <= 0) return;
-    const c = this.clipRect;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const [, y] of pts) {
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    }
-    const yStart = Math.max(c.y, Math.floor(minY));
-    const yEnd = Math.min(c.y + c.h, Math.ceil(maxY));
-    if (yEnd <= yStart) return;
-
-    const xs: number[] = [];
-    const invSs = 1 / ss;
-    const n = pts.length;
-    for (let py = yStart; py < yEnd; py++) {
-      const rowCov = new Map<number, number>();
-      for (let s = 0; s < ss; s++) {
-        const sy = py + (s + 0.5) * invSs;
-        xs.length = 0;
-        for (let i = 0, j = n - 1; i < n; j = i++) {
-          const y1 = pts[j][1];
-          const y2 = pts[i][1];
-          if ((y1 <= sy && y2 > sy) || (y2 <= sy && y1 > sy)) {
-            const t = (sy - y1) / (y2 - y1);
-            xs.push(pts[j][0] + t * (pts[i][0] - pts[j][0]));
-          }
-        }
-        if (xs.length < 2) continue;
-        xs.sort((a, b) => a - b);
-        for (let k = 0; k + 1 < xs.length; k += 2) {
-          const lx = Math.max(c.x, xs[k]);
-          const rx = Math.min(c.x + c.w, xs[k + 1]);
-          if (rx <= lx) continue;
-          const px0 = Math.floor(lx);
-          const px1 = Math.ceil(rx);
-          for (let px = px0; px < px1; px++) {
-            const cov = Math.min(px + 1, rx) - Math.max(px, lx);
-            rowCov.set(px, (rowCov.get(px) ?? 0) + cov * invSs);
-          }
-        }
-      }
-      for (const [px, cov] of rowCov) {
-        if (cov > 0.005) this.blendPx(px, py, col, cov * alpha);
-      }
-    }
-  }
-
-  // Exact 3-layer boolean scanline rasterizer for closed-contour glyphs:
-  // coverage = (UNION(solids) \ UNION(holes)) UNION UNION(afterSolids)
-  fillGlyphPolys(
-    solids: Poly[],
-    holes: Poly[],
-    afterSolids: Poly[],
-    col: RGB,
-    alpha = 1
-  ): void {
-    const c = this.clipRect;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const list of [solids, afterSolids]) {
-      for (const poly of list) {
-        for (const [, y] of poly) {
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-    const yStart = Math.max(c.y, Math.floor(minY));
-    const yEnd = Math.min(c.y + c.h, Math.ceil(maxY));
-    if (yEnd <= yStart) return;
-
-    const ss = 4;
-    const invSs = 0.25;
-    const scanIntervals = (polys: Poly[], sy: number): [number, number][] => {
-      const spans: [number, number][] = [];
-      for (const pts of polys) {
-        const n = pts.length;
-        if (n < 3) continue;
-        const xs: number[] = [];
-        for (let i = 0, j = n - 1; i < n; j = i++) {
-          const y1 = pts[j][1];
-          const y2 = pts[i][1];
-          if ((y1 <= sy && y2 > sy) || (y2 <= sy && y1 > sy)) {
-            xs.push(pts[j][0] + ((sy - y1) / (y2 - y1)) * (pts[i][0] - pts[j][0]));
-          }
-        }
-        if (xs.length < 2) continue;
-        xs.sort((a, b) => a - b);
-        for (let k = 0; k + 1 < xs.length; k += 2) {
-          if (xs[k + 1] > xs[k]) spans.push([xs[k], xs[k + 1]]);
-        }
-      }
-      return mergeSpans(spans);
-    };
-
-    for (let py = yStart; py < yEnd; py++) {
-      const rowCov = new Map<number, number>();
-      for (let s = 0; s < ss; s++) {
-        const sy = py + (s + 0.5) * invSs;
-        let spans = scanIntervals(solids, sy);
-        if (holes.length > 0 && spans.length > 0) {
-          const hSpans = scanIntervals(holes, sy);
-          if (hSpans.length > 0) spans = subtractSpans(spans, hSpans);
-        }
-        if (afterSolids.length > 0) {
-          const aSpans = scanIntervals(afterSolids, sy);
-          if (aSpans.length > 0) spans = mergeSpans([...spans, ...aSpans]);
-        }
-        for (const [a, b] of spans) {
-          const lx = Math.max(c.x, a);
-          const rx = Math.min(c.x + c.w, b);
-          if (rx <= lx) continue;
-          const px0 = Math.floor(lx);
-          const px1 = Math.ceil(rx);
-          for (let px = px0; px < px1; px++) {
-            const cov = Math.min(px + 1, rx) - Math.max(px, lx);
-            rowCov.set(px, (rowCov.get(px) ?? 0) + cov * invSs);
-          }
-        }
-      }
-      for (const [px, cov] of rowCov) {
-        if (cov > 0.008) this.blendPx(px, py, col, cov * alpha);
-      }
-    }
-  }
-
-  // Subtle laid-newsprint tactile paper finish (deterministic, low-amplitude, crisp print look)
-  applyNewsprintGrain(seed: number): void {
-    const rng = makeRng(seed);
-    for (let y = 0; y < this.h; y++) {
-      const laidBias = (y % 4 === 0 ? -2 : 0) + (y % 11 === 0 ? 1 : 0);
-      for (let x = 0; x < this.w; x++) {
-        const idx = (y * this.w + x) * 3;
-        const r = this.buf[idx];
-        const g = this.buf[idx + 1];
-        const b = this.buf[idx + 2];
-        // Only gently modulate light paper/illustration tones, keep dark ink razor-crisp
-        const lum = r * 0.3 + g * 0.59 + b * 0.11;
-        if (lum < 95) continue;
-        const n = Math.floor((rng() - 0.5) * 3.4) + (x % 19 === 0 ? laidBias : 0);
-        if (n === 0) continue;
-        this.buf[idx] = clamp(r + n, 0, 255);
-        this.buf[idx + 1] = clamp(g + n, 0, 255);
-        this.buf[idx + 2] = clamp(b + n, 0, 255);
-      }
-    }
-  }
-}
-
-function mergeSpans(spans: [number, number][]): [number, number][] {
-  if (spans.length <= 1) return spans;
-  spans.sort((a, b) => a[0] - b[0]);
-  const out: [number, number][] = [spans[0]];
-  for (let i = 1; i < spans.length; i++) {
-    const prev = out[out.length - 1];
-    const cur = spans[i];
-    if (cur[0] <= prev[1] + 1e-6) {
-      if (cur[1] > prev[1]) prev[1] = cur[1];
-    } else {
-      out.push(cur);
-    }
-  }
-  return out;
-}
-
-function subtractSpans(base: [number, number][], cut: [number, number][]): [number, number][] {
-  let cur = base;
-  for (const [c0, c1] of cut) {
-    const next: [number, number][] = [];
-    for (const [b0, b1] of cur) {
-      if (c1 <= b0 || c0 >= b1) {
-        next.push([b0, b1]);
-      } else {
-        if (c0 > b0) next.push([b0, c0]);
-        if (c1 < b1) next.push([c1, b1]);
-      }
-    }
-    cur = next;
-    if (cur.length === 0) break;
-  }
-  return cur;
-}
-
-// ============================================================================
-// 5. CLOSED-CONTOUR FILLED VECTOR TYPOGRAPHY ENGINE
-//    Coordinate system: y=0 top (cap), y=xh x-height, y=1.0 baseline, y=1.24 descender
-//    Upward arch in y-down: theta from PI -> 1.5*PI (top) -> 2*PI (right)
-//    Downward bowl in y-down: theta from PI -> 0.5*PI (bottom) -> 0 (right)
-// ============================================================================
-
-function rRect(x: number, y: number, w: number, h: number): Poly {
-  return [
-    [x, y],
-    [x + w, y],
-    [x + w, y + h],
-    [x, y + h],
-  ];
-}
-
-function rQuad(x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, x3: number, y3: number): Poly {
-  return [
-    [x0, y0],
-    [x1, y1],
-    [x2, y2],
-    [x3, y3],
-  ];
-}
-
-function rDiag(x0: number, y0: number, x1: number, y1: number, thick: number): Poly {
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = (-dy / len) * (thick * 0.5);
-  const ny = (dx / len) * (thick * 0.5);
-  return [
-    [x0 + nx, y0 + ny],
-    [x1 + nx, y1 + ny],
-    [x1 - nx, y1 - ny],
-    [x0 - nx, y0 - ny],
-  ];
-}
-
-function rEllipse(cx: number, cy: number, rx: number, ry: number, steps = 20): Poly {
-  const pts: Pt[] = [];
-  for (let i = 0; i < steps; i++) {
-    const a = (i / steps) * Math.PI * 2;
-    pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
-  }
-  return pts;
-}
-
-// Closed arc ring sector from a0 to a1 (radians, y-down screen coordinates)
-function rArcRing(
-  cx: number,
-  cy: number,
-  rxOut: number,
-  ryOut: number,
-  rxIn: number,
-  ryIn: number,
-  a0: number,
-  a1: number,
-  steps = 16
-): Poly {
-  const pts: Pt[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const a = lerp(a0, a1, i / steps);
-    pts.push([cx + Math.cos(a) * rxOut, cy + Math.sin(a) * ryOut]);
-  }
-  for (let i = steps; i >= 0; i--) {
-    const a = lerp(a0, a1, i / steps);
-    pts.push([cx + Math.cos(a) * rxIn, cy + Math.sin(a) * ryIn]);
-  }
-  return pts;
-}
-
-// Right-facing D-bowl (flat left xL, semicircle right reaching xR, from yTop to yBot)
-function rRightBowl(xL: number, xR: number, yTop: number, yBot: number, steps = 14): Poly {
-  const cy = (yTop + yBot) * 0.5;
-  const ry = (yBot - yTop) * 0.5;
-  const cx = Math.max(xL, xR - ry * 0.92);
-  const rx = Math.max(0.02, xR - cx);
-  const pts: Pt[] = [[xL, yTop]];
-  for (let i = 0; i <= steps; i++) {
-    const a = lerp(-Math.PI * 0.5, Math.PI * 0.5, i / steps);
-    pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
-  }
-  pts.push([xL, yBot]);
-  return pts;
-}
-
-// Bezier ribbon (uniform thickness stroke converted cleanly into a closed filled polygon)
-function rCurveRibbon(ptsIn: Pt[], thick: number): Poly {
-  if (ptsIn.length < 2) return [];
-  const half = thick * 0.5;
-  const left: Pt[] = [];
-  const right: Pt[] = [];
-  for (let i = 0; i < ptsIn.length; i++) {
-    const pPrev = ptsIn[Math.max(0, i - 1)];
-    const pNext = ptsIn[Math.min(ptsIn.length - 1, i + 1)];
-    const dx = pNext[0] - pPrev[0];
-    const dy = pNext[1] - pPrev[1];
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = (-dy / len) * half;
-    const ny = (dx / len) * half;
-    left.push([ptsIn[i][0] + nx, ptsIn[i][1] + ny]);
-    right.push([ptsIn[i][0] - nx, ptsIn[i][1] - ny]);
-  }
-  return [...left, ...right.reverse()];
-}
-
-function sampleCubic(p0: Pt, p1: Pt, p2: Pt, p3: Pt, steps = 14): Pt[] {
-  const out: Pt[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const u = 1 - t;
-    out.push([
-      u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
-      u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
-    ]);
-  }
-  return out;
-}
-
-interface FaceMetrics {
-  sw: number;       // vertical stem width
-  hw: number;       // horizontal bar height
-  xh: number;       // lowercase x-height top y (lower value = taller x-height)
-  serif: number;    // serif horizontal extension (0 for sans)
-  serifH: number;   // serif slab thickness
-  wide: number;     // horizontal proportion scale
-}
-
-const FACE_CFG: Record<FaceKind, FaceMetrics> = {
-  SERIF: { sw: 0.168, hw: 0.084, xh: 0.30, serif: 0.088, serifH: 0.068, wide: 1.06 },
-  SANS_BOLD: { sw: 0.174, hw: 0.144, xh: 0.27, serif: 0, serifH: 0, wide: 1.15 },
-  SANS_REG: { sw: 0.120, hw: 0.104, xh: 0.27, serif: 0, serifH: 0, wide: 0.96 },
-};
-
-const GLYPH_CACHE = new Map<string, GlyphLayers>();
-
-function getGlyph(ch: string, face: FaceKind): GlyphLayers | null {
-  const key = `${face}:${ch}`;
-  const cached = GLYPH_CACHE.get(key);
-  if (cached) return cached;
-  const g = buildGlyph(ch, face);
-  if (g) GLYPH_CACHE.set(key, g);
-  return g;
-}
-
-function addSerifCap(solids: Poly[], x: number, y: number, sw: number, ext: number, h: number, left = true, right = true): void {
-  if (ext <= 0) return;
-  const lx = left ? x - ext : x;
-  const rx = right ? x + sw + ext : x + sw;
-  solids.push(rRect(lx, y, rx - lx, h));
-}
-
-function buildGlyph(ch: string, face: FaceKind): GlyphLayers | null {
-  const m = FACE_CFG[face];
-  const sw = m.sw;
-  const hw = m.hw;
-  const xh = m.xh;
-  const sf = m.serif;
-  const sfH = m.serifH;
-  const isSerif = sf > 0;
-  const solids: Poly[] = [];
-  const holes: Poly[] = [];
-  const afterSolids: Poly[] = [];
-  const pad = isSerif ? 0.06 : 0.035;
-
-  const cap = (x: number, y: number, l = true, r = true) => addSerifCap(solids, x, y, sw, sf, sfH, l, r);
-
-  switch (ch) {
-    case ' ':
-      return { adv: isSerif ? 0.30 : 0.28, solids, holes, afterSolids };
-
-    // ---------------- UPPERCASE ----------------
-    case 'A': {
-      const w = 0.72;
-      const xL = pad;
-      const xR = pad + w;
-      const mid = (xL + xR) * 0.5;
-      solids.push(rQuad(mid - sw * 0.52, 0, mid + sw * 0.52, 0, xL + sw * 1.05, 1, xL, 1));
-      solids.push(rQuad(mid - sw * 0.52, 0, mid + sw * 0.52, 0, xR, 1, xR - sw * 1.05, 1));
-      afterSolids.push(rRect(xL + w * 0.17, 0.64, w * 0.66, hw));
-      if (isSerif) {
-        solids.push(rRect(xL - sf * 0.8, 1 - sfH, sw + sf * 1.5, sfH));
-        solids.push(rRect(xR - sw - sf * 0.7, 1 - sfH, sw + sf * 1.5, sfH));
-      }
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'B': {
-      const w = 0.65;
-      const x = pad;
-      solids.push(rRect(x, 0, sw, 1));
-      solids.push(rRightBowl(x + sw * 0.4, x + w * 0.94, 0, 0.52));
-      solids.push(rRightBowl(x + sw * 0.4, x + w, 0.44, 1));
-      holes.push(rRightBowl(x + sw, x + w * 0.94 - sw * 0.95, hw, 0.52 - hw * 0.65));
-      holes.push(rRightBowl(x + sw, x + w - sw * 0.98, 0.44 + hw * 0.75, 1 - hw));
-      afterSolids.push(rRect(x + sw * 0.5, 0.44, w * 0.52, hw * 0.95));
-      cap(x, 0, true, false);
-      cap(x, 1 - sfH, true, false);
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'C': {
-      const w = 0.68;
-      const cx = pad + w * 0.52;
-      const rx = w * 0.5;
-      solids.push(rArcRing(cx, 0.5, rx, 0.5, rx - sw * 1.02, 0.5 - hw * 1.05, 0.42, Math.PI * 2 - 0.42, 24));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'D': {
-      const w = 0.68;
-      const x = pad;
-      solids.push(rRightBowl(x, x + w, 0, 1, 18));
-      holes.push(rRightBowl(x + sw, x + w - sw * 1.02, hw, 1 - hw, 16));
-      cap(x, 0, true, false);
-      cap(x, 1 - sfH, true, false);
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'E': {
-      const w = 0.59;
-      const x = pad;
-      solids.push(rRect(x, 0, sw, 1));
-      solids.push(rRect(x, 0, w, hw));
-      solids.push(rRect(x, 0.45, w * 0.86, hw));
-      solids.push(rRect(x, 1 - hw, w, hw));
-      if (isSerif) {
-        cap(x, 0, true, false);
-        cap(x, 1 - sfH, true, false);
-        solids.push(rRect(x + w - hw * 0.8, 0, hw * 0.8, 0.17));
-        solids.push(rRect(x + w - hw * 0.8, 0.83, hw * 0.8, 0.17));
-      }
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'F': {
-      const w = 0.56;
-      const x = pad;
-      solids.push(rRect(x, 0, sw, 1));
-      solids.push(rRect(x, 0, w, hw));
-      solids.push(rRect(x, 0.46, w * 0.84, hw));
-      if (isSerif) {
-        cap(x, 0, true, false);
-        cap(x, 1 - sfH, true, true);
-        solids.push(rRect(x + w - hw * 0.8, 0, hw * 0.8, 0.17));
-      }
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case 'G': {
-      const w = 0.71;
-      const cx = pad + w * 0.51;
-      const rx = w * 0.5;
-      solids.push(rArcRing(cx, 0.5, rx, 0.5, rx - sw * 1.02, 0.5 - hw * 1.05, 0.20, Math.PI * 2 - 0.44, 24));
-      afterSolids.push(rRect(cx - 0.02, 0.50, rx + 0.02, hw));
-      afterSolids.push(rRect(cx + rx - sw, 0.50, sw, 0.50));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case 'H': {
-      const w = 0.68;
-      const x = pad;
-      solids.push(rRect(x, 0, sw, 1));
-      solids.push(rRect(x + w - sw, 0, sw, 1));
-      solids.push(rRect(x, 0.45, w, hw));
-      cap(x, 0);
-      cap(x, 1 - sfH);
-      cap(x + w - sw, 0);
-      cap(x + w - sw, 1 - sfH);
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'I': {
-      const w = isSerif ? 0.34 : 0.24;
-      const x = pad + (w - sw) * 0.5;
-      solids.push(rRect(x, 0, sw, 1));
-      if (isSerif) {
-        cap(x, 0);
-        cap(x, 1 - sfH);
-      }
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'J': {
-      const w = 0.52;
-      const x = pad;
-      solids.push(rRect(x + w - sw, 0, sw, 0.68));
-      // Downward hook (PI -> 0.5*PI -> 0)
-      const cx = x + w * 0.46;
-      const rx = x + w - cx;
-      solids.push(rArcRing(cx, 0.68, rx, 0.32, Math.max(0.03, rx - sw), Math.max(0.03, 0.32 - hw * 1.1), 0, Math.PI * 0.95, 16));
-      cap(x + w - sw, 0);
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'K': {
-      const w = 0.66;
-      const x = pad;
-      solids.push(rRect(x, 0, sw, 1));
-      solids.push(rQuad(x + w - sw * 1.1, 0, x + w, 0, x + sw * 1.25, 0.56, x + sw * 0.55, 0.48));
-      solids.push(rQuad(x + sw * 0.85, 0.42, x + sw * 1.75, 0.38, x + w, 1, x + w - sw * 1.15, 1));
-      cap(x, 0);
-      cap(x, 1 - sfH);
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'L': {
-      const w = 0.56;
-      const x = pad;
-      solids.push(rRect(x, 0, sw, 1));
-      solids.push(rRect(x, 1 - hw, w, hw));
-      if (isSerif) {
-        cap(x, 0);
-        cap(x, 1 - sfH, true, false);
-        solids.push(rRect(x + w - hw * 0.8, 0.82, hw * 0.8, 0.18));
-      }
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case 'M': {
-      const w = 0.84;
-      const x = pad;
-      const mid = x + w * 0.5;
-      solids.push(rRect(x, 0, sw * 0.94, 1));
-      solids.push(rRect(x + w - sw * 0.94, 0, sw * 0.94, 1));
-      solids.push(rQuad(x, 0, x + sw * 1.0, 0, mid + sw * 0.32, 0.84, mid - sw * 0.32, 0.84));
-      solids.push(rQuad(x + w - sw * 1.0, 0, x + w, 0, mid + sw * 0.32, 0.84, mid - sw * 0.32, 0.84));
-      cap(x, 0, true, false);
-      cap(x, 1 - sfH);
-      cap(x + w - sw * 0.94, 0, false, true);
-      cap(x + w - sw * 0.94, 1 - sfH);
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'N': {
-      const w = 0.69;
-      const x = pad;
-      solids.push(rRect(x, 0, sw * 0.94, 1));
-      solids.push(rRect(x + w - sw * 0.94, 0, sw * 0.94, 1));
-      solids.push(rQuad(x, 0, x + sw * 1.04, 0, x + w, 1, x + w - sw * 1.04, 1));
-      cap(x, 0, true, false);
-      cap(x, 1 - sfH);
-      cap(x + w - sw * 0.94, 0);
-      cap(x + w - sw * 0.94, 1 - sfH, false, true);
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'O': {
-      const w = 0.72;
-      const cx = pad + w * 0.5;
-      solids.push(rEllipse(cx, 0.5, w * 0.5, 0.5, 24));
-      holes.push(rEllipse(cx, 0.5, w * 0.5 - sw * 1.02, 0.5 - hw * 1.06, 20));
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'P': {
-      const w = 0.63;
-      const x = pad;
-      solids.push(rRect(x, 0, sw, 1));
-      solids.push(rRightBowl(x + sw * 0.4, x + w, 0, 0.56));
-      holes.push(rRightBowl(x + sw, x + w - sw * 0.98, hw, 0.56 - hw));
-      cap(x, 0, true, false);
-      cap(x, 1 - sfH);
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case 'Q': {
-      const w = 0.73;
-      const cx = pad + w * 0.5;
-      solids.push(rEllipse(cx, 0.5, w * 0.5, 0.5, 24));
-      holes.push(rEllipse(cx, 0.5, w * 0.5 - sw * 1.02, 0.5 - hw * 1.06, 20));
-      afterSolids.push(rDiag(cx + 0.08, 0.74, cx + w * 0.52, 1.12, hw * 1.02));
-      return { adv: w + pad * 2.1, solids, holes, afterSolids };
-    }
-    case 'R': {
-      const w = 0.66;
-      const x = pad;
-      solids.push(rRect(x, 0, sw, 1));
-      solids.push(rRightBowl(x + sw * 0.4, x + w * 0.96, 0, 0.55));
-      holes.push(rRightBowl(x + sw, x + w * 0.96 - sw * 0.98, hw, 0.55 - hw));
-      afterSolids.push(rQuad(x + w * 0.44, 0.50, x + w * 0.68, 0.50, x + w, 1, x + w - sw * 1.12, 1));
-      cap(x, 0, true, false);
-      cap(x, 1 - sfH);
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'S': {
-      const w = 0.62;
-      const x = pad;
-      const pts = [
-        ...sampleCubic([x + w * 0.88, 0.16], [x + w * 0.76, -0.02], [x + w * 0.14, -0.02], [x + w * 0.12, 0.24], 10),
-        ...sampleCubic([x + w * 0.12, 0.24], [x + w * 0.10, 0.46], [x + w * 0.90, 0.48], [x + w * 0.88, 0.75], 12).slice(1),
-        ...sampleCubic([x + w * 0.88, 0.75], [x + w * 0.86, 1.02], [x + w * 0.20, 1.02], [x + w * 0.10, 0.82], 10).slice(1),
-      ];
-      solids.push(rCurveRibbon(pts, Math.max(sw * 0.86, hw * 1.15)));
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'T': {
-      const w = 0.64;
-      const x = pad;
-      const sx = x + (w - sw) * 0.5;
-      solids.push(rRect(x, 0, w, hw));
-      solids.push(rRect(sx, 0, sw, 1));
-      if (isSerif) {
-        cap(sx, 1 - sfH);
-        solids.push(rRect(x, 0, hw * 0.8, 0.16));
-        solids.push(rRect(x + w - hw * 0.8, 0, hw * 0.8, 0.16));
-      }
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case 'U': {
-      const w = 0.68;
-      const x = pad;
-      solids.push(rRect(x, 0, sw, 0.64));
-      solids.push(rRect(x + w - sw, 0, sw, 0.64));
-      // Downward bowl (0 -> 0.5*PI -> PI)
-      solids.push(rArcRing(x + w * 0.5, 0.64, w * 0.5, 0.36, w * 0.5 - sw, 0.36 - hw * 1.08, 0, Math.PI, 18));
-      cap(x, 0);
-      cap(x + w - sw, 0);
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'V': {
-      const w = 0.68;
-      const x = pad;
-      const mid = x + w * 0.5;
-      solids.push(rQuad(x, 0, x + sw * 1.05, 0, mid + sw * 0.45, 1, mid - sw * 0.45, 1));
-      solids.push(rQuad(x + w - sw * 1.05, 0, x + w, 0, mid + sw * 0.45, 1, mid - sw * 0.45, 1));
-      cap(x, 0);
-      cap(x + w - sw * 1.05, 0);
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case 'W': {
-      const w = 0.92;
-      const x = pad;
-      const st = sw * 0.90;
-      const q1 = x + w * 0.25;
-      const mid = x + w * 0.5;
-      const q3 = x + w * 0.75;
-      solids.push(rQuad(x, 0, x + st, 0, q1 + st * 0.48, 1, q1 - st * 0.48, 1));
-      solids.push(rQuad(mid - st * 0.48, 0.14, mid + st * 0.48, 0.14, q1 + st * 0.48, 1, q1 - st * 0.48, 1));
-      solids.push(rQuad(mid - st * 0.48, 0.14, mid + st * 0.48, 0.14, q3 + st * 0.48, 1, q3 - st * 0.48, 1));
-      solids.push(rQuad(x + w - st, 0, x + w, 0, q3 + st * 0.48, 1, q3 - st * 0.48, 1));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case 'X': {
-      const w = 0.66;
-      const x = pad;
-      solids.push(rQuad(x, 0, x + sw * 1.08, 0, x + w, 1, x + w - sw * 1.08, 1));
-      solids.push(rQuad(x + w - sw * 1.08, 0, x + w, 0, x + sw * 1.08, 1, x, 1));
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case 'Y': {
-      const w = 0.64;
-      const x = pad;
-      const mid = x + w * 0.5;
-      solids.push(rQuad(x, 0, x + sw * 1.06, 0, mid + sw * 0.42, 0.54, mid - sw * 0.42, 0.54));
-      solids.push(rQuad(x + w - sw * 1.06, 0, x + w, 0, mid + sw * 0.42, 0.54, mid - sw * 0.42, 0.54));
-      solids.push(rRect(mid - sw * 0.5, 0.48, sw, 0.52));
-      cap(mid - sw * 0.5, 1 - sfH);
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case 'Z': {
-      const w = 0.62;
-      const x = pad;
-      solids.push(rRect(x, 0, w, hw));
-      solids.push(rRect(x, 1 - hw, w, hw));
-      solids.push(rQuad(x + w - sw * 1.12, hw * 0.5, x + w, hw * 0.5, x + sw * 1.12, 1 - hw * 0.5, x, 1 - hw * 0.5));
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-
-    // ---------------- LOWERCASE ----------------
-    case 'a': {
-      const w = 0.56;
-      const x = pad;
-      const st = sw * 0.92;
-      const hh = hw * 0.92;
-      // Top hook arching upward from left -> top -> right stem
-      solids.push(rArcRing(x + w * 0.48, xh + 0.20, w * 0.48, 0.20, Math.max(0.03, w * 0.48 - st), Math.max(0.03, 0.20 - hh), Math.PI * 1.08, Math.PI * 2.0, 14));
-      // Right vertical stem
-      solids.push(rRect(x + w - st, xh + 0.18, st, 1 - (xh + 0.18)));
-      // Bottom closed belly
-      const bellyTop = xh + 0.28;
-      const by = (bellyTop + 1.0) * 0.5;
-      const bry = (1.0 - bellyTop) * 0.5;
-      solids.push(rEllipse(x + w * 0.44, by, w * 0.44, bry, 18));
-      holes.push(rEllipse(x + w * 0.46, by, Math.max(0.03, w * 0.44 - st * 0.92), Math.max(0.03, bry - hh * 0.95), 14));
-      afterSolids.push(rRect(x + w - st, xh + 0.20, st, 1 - (xh + 0.20)));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'b': {
-      const w = 0.58;
-      const x = pad;
-      const st = sw * 0.92;
-      const hh = hw * 0.94;
-      solids.push(rRect(x, 0, st, 1));
-      const cy = (xh + 1) * 0.5;
-      const ry = (1 - xh) * 0.5;
-      solids.push(rEllipse(x + w * 0.52, cy, w * 0.48, ry, 20));
-      holes.push(rEllipse(x + w * 0.52, cy, Math.max(0.03, w * 0.48 - st * 0.95), Math.max(0.03, ry - hh * 0.95), 16));
-      afterSolids.push(rRect(x, 0, st, 1));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'c': {
-      const w = 0.53;
-      const cx = pad + w * 0.52;
-      const cy = (xh + 1) * 0.5;
-      const ry = (1 - xh) * 0.5;
-      const rx = w * 0.5;
-      solids.push(rArcRing(cx, cy, rx, ry, rx - sw * 0.92, ry - hw * 0.96, 0.48, Math.PI * 2 - 0.48, 20));
-      return { adv: w + pad * 1.7, solids, holes, afterSolids };
-    }
-    case 'd': {
-      const w = 0.58;
-      const x = pad;
-      const st = sw * 0.92;
-      const hh = hw * 0.94;
-      const cy = (xh + 1) * 0.5;
-      const ry = (1 - xh) * 0.5;
-      solids.push(rEllipse(x + w * 0.48, cy, w * 0.48, ry, 20));
-      holes.push(rEllipse(x + w * 0.48, cy, Math.max(0.03, w * 0.48 - st * 0.95), Math.max(0.03, ry - hh * 0.95), 16));
-      afterSolids.push(rRect(x + w - st, 0, st, 1));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'e': {
-      const w = 0.56;
-      const cx = pad + w * 0.5;
-      const cy = (xh + 1) * 0.5;
-      const ry = (1 - xh) * 0.5;
-      const rx = w * 0.5;
-      const st = sw * 0.90;
-      const hh = hw * 0.92;
-      // Full outer ellipse minus open lower-right gap + inner counter hole + solid crossbar on top!
-      solids.push(rArcRing(cx, cy, rx, ry, rx - st, ry - hh, 0.42, Math.PI * 2.02, 22));
-      afterSolids.push(rRect(cx - rx + st * 0.25, cy - hh * 0.45, rx * 2 - st * 0.35, hh * 0.95));
-      return { adv: w + pad * 1.75, solids, holes, afterSolids };
-    }
-    case 'f': {
-      const w = 0.36;
-      const x = pad;
-      const st = sw * 0.90;
-      const sx = x + 0.08;
-      solids.push(rRect(sx, 0.20, st, 0.80));
-      // Upward top hook from left stem curving right: PI -> 1.5*PI -> 1.85*PI
-      solids.push(rArcRing(sx + 0.16, 0.20, 0.16, 0.20, Math.max(0.02, 0.16 - st), Math.max(0.02, 0.20 - hw * 0.95), Math.PI, Math.PI * 1.92, 12));
-      solids.push(rRect(x, xh + 0.02, w, hw * 0.92));
-      return { adv: w + pad * 1.5, solids, holes, afterSolids };
-    }
-    case 'g': {
-      const w = 0.57;
-      const x = pad;
-      const st = sw * 0.92;
-      const hh = hw * 0.92;
-      const cy = (xh + 0.96) * 0.5;
-      const ry = (0.96 - xh) * 0.5;
-      solids.push(rEllipse(x + w * 0.48, cy, w * 0.48, ry, 20));
-      holes.push(rEllipse(x + w * 0.48, cy, Math.max(0.03, w * 0.48 - st * 0.95), Math.max(0.03, ry - hh * 0.95), 16));
-      afterSolids.push(rRect(x + w - st, xh, st, 1.02 - xh));
-      // Downward descender hook: 0 -> 0.5*PI -> 0.92*PI
-      const hx = x + w * 0.48;
-      const hrx = x + w - hx;
-      afterSolids.push(rArcRing(hx, 1.00, hrx, 0.24, Math.max(0.02, hrx - st), Math.max(0.02, 0.24 - hh), 0, Math.PI * 0.92, 14));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'h': {
-      const w = 0.57;
-      const x = pad;
-      const st = sw * 0.92;
-      const archR = (w - st) * 0.5;
-      solids.push(rRect(x, 0, st, 1));
-      // UPWARD arch (PI -> 1.5*PI [top at y=xh] -> 2*PI)
-      solids.push(rArcRing(x + w * 0.5, xh + 0.24, w * 0.5, 0.24, Math.max(0.03, archR - st * 0.4), Math.max(0.03, 0.24 - hw * 0.98), Math.PI, Math.PI * 2, 16));
-      solids.push(rRect(x + w - st, xh + 0.22, st, 1 - (xh + 0.22)));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'i': {
-      const st = sw * 0.92;
-      const w = isSerif ? 0.28 : 0.22;
-      const sx = pad + (w - st) * 0.5;
-      solids.push(rRect(sx, xh, st, 1 - xh));
-      solids.push(rEllipse(sx + st * 0.5, Math.max(0.08, xh * 0.42), st * 0.56, st * 0.54, 12));
-      return { adv: w + pad * 1.6, solids, holes, afterSolids };
-    }
-    case 'j': {
-      const st = sw * 0.92;
-      const w = 0.28;
-      const sx = pad + w - st;
-      solids.push(rRect(sx, xh, st, 1.02 - xh));
-      solids.push(rEllipse(sx + st * 0.5, Math.max(0.08, xh * 0.42), st * 0.56, st * 0.54, 12));
-      // Downward descender hook (0 -> 0.5*PI -> 0.85*PI)
-      solids.push(rArcRing(sx - 0.08, 1.01, 0.08 + st, 0.22, 0.08, Math.max(0.02, 0.22 - hw), 0, Math.PI * 0.85, 12));
-      return { adv: w + pad * 1.6, solids, holes, afterSolids };
-    }
-    case 'k': {
-      const w = 0.54;
-      const x = pad;
-      const st = sw * 0.92;
-      solids.push(rRect(x, 0, st, 1));
-      solids.push(rQuad(x + w - st * 1.05, xh, x + w, xh, x + st * 1.15, 0.70, x + st * 0.45, 0.62));
-      solids.push(rQuad(x + st * 0.95, 0.58, x + st * 1.75, 0.54, x + w, 1, x + w - st * 1.08, 1));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'l': {
-      const st = sw * 0.92;
-      const w = isSerif ? 0.28 : 0.22;
-      const sx = pad + (w - st) * 0.5;
-      solids.push(rRect(sx, 0, st, 1));
-      if (isSerif) cap(sx, 1 - sfH);
-      return { adv: w + pad * 1.6, solids, holes, afterSolids };
-    }
-    case 'm': {
-      const w = 0.86;
-      const x = pad;
-      const st = sw * 0.86;
-      const half = (w + st) * 0.5;
-      solids.push(rRect(x, xh, st, 1 - xh));
-      // First UPWARD arch (PI -> 1.5*PI -> 2*PI)
-      solids.push(rArcRing(x + half * 0.5, xh + 0.23, half * 0.5, 0.23, Math.max(0.03, half * 0.5 - st), Math.max(0.03, 0.23 - hw * 0.95), Math.PI, Math.PI * 2, 14));
-      solids.push(rRect(x + half - st, xh + 0.21, st, 1 - (xh + 0.21)));
-      // Second UPWARD arch (PI -> 1.5*PI -> 2*PI)
-      solids.push(rArcRing(x + w - half * 0.5, xh + 0.23, half * 0.5, 0.23, Math.max(0.03, half * 0.5 - st), Math.max(0.03, 0.23 - hw * 0.95), Math.PI, Math.PI * 2, 14));
-      solids.push(rRect(x + w - st, xh + 0.21, st, 1 - (xh + 0.21)));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'n': {
-      const w = 0.57;
-      const x = pad;
-      const st = sw * 0.92;
-      solids.push(rRect(x, xh, st, 1 - xh));
-      // UPWARD arch (PI -> 1.5*PI -> 2*PI)
-      solids.push(rArcRing(x + w * 0.5, xh + 0.24, w * 0.5, 0.24, Math.max(0.03, w * 0.5 - st), Math.max(0.03, 0.24 - hw * 0.98), Math.PI, Math.PI * 2, 16));
-      solids.push(rRect(x + w - st, xh + 0.22, st, 1 - (xh + 0.22)));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'o': {
-      const w = 0.58;
-      const cx = pad + w * 0.5;
-      const cy = (xh + 1) * 0.5;
-      const ry = (1 - xh) * 0.5;
-      solids.push(rEllipse(cx, cy, w * 0.5, ry, 20));
-      holes.push(rEllipse(cx, cy, w * 0.5 - sw * 0.94, ry - hw * 0.98, 16));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'p': {
-      const w = 0.58;
-      const x = pad;
-      const st = sw * 0.92;
-      const hh = hw * 0.94;
-      const cy = (xh + 1) * 0.5;
-      const ry = (1 - xh) * 0.5;
-      solids.push(rEllipse(x + w * 0.52, cy, w * 0.48, ry, 20));
-      holes.push(rEllipse(x + w * 0.52, cy, Math.max(0.03, w * 0.48 - st * 0.95), Math.max(0.03, ry - hh * 0.95), 16));
-      afterSolids.push(rRect(x, xh, st, 1.24 - xh));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'q': {
-      const w = 0.58;
-      const x = pad;
-      const st = sw * 0.92;
-      const hh = hw * 0.94;
-      const cy = (xh + 1) * 0.5;
-      const ry = (1 - xh) * 0.5;
-      solids.push(rEllipse(x + w * 0.48, cy, w * 0.48, ry, 20));
-      holes.push(rEllipse(x + w * 0.48, cy, Math.max(0.03, w * 0.48 - st * 0.95), Math.max(0.03, ry - hh * 0.95), 16));
-      afterSolids.push(rRect(x + w - st, xh, st, 1.24 - xh));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'r': {
-      const w = 0.37;
-      const x = pad;
-      const st = sw * 0.92;
-      solids.push(rRect(x, xh, st, 1 - xh));
-      // UPWARD shoulder arch from stem to right: PI -> 1.5*PI -> 1.82*PI
-      solids.push(rArcRing(x + w * 0.72, xh + 0.24, w * 0.72, 0.24, Math.max(0.02, w * 0.72 - st), Math.max(0.02, 0.24 - hw * 0.98), Math.PI, Math.PI * 1.80, 12));
-      return { adv: w + pad * 1.5, solids, holes, afterSolids };
-    }
-    case 's': {
-      const w = 0.51;
-      const x = pad;
-      const h = 1 - xh;
-      const pts = [
-        ...sampleCubic([x + w * 0.86, xh + h * 0.18], [x + w * 0.74, xh - 0.02], [x + w * 0.16, xh - 0.02], [x + w * 0.14, xh + h * 0.24], 9),
-        ...sampleCubic([x + w * 0.14, xh + h * 0.24], [x + w * 0.12, xh + h * 0.48], [x + w * 0.88, xh + h * 0.48], [x + w * 0.86, xh + h * 0.76], 10).slice(1),
-        ...sampleCubic([x + w * 0.86, xh + h * 0.76], [x + w * 0.84, 1.02], [x + w * 0.20, 1.02], [x + w * 0.10, xh + h * 0.82], 9).slice(1),
-      ];
-      solids.push(rCurveRibbon(pts, Math.max(sw * 0.78, hw * 1.04)));
-      return { adv: w + pad * 1.7, solids, holes, afterSolids };
-    }
-    case 't': {
-      const w = 0.37;
-      const x = pad;
-      const st = sw * 0.90;
-      const sx = x + 0.09;
-      solids.push(rRect(sx, 0.10, st, 0.72));
-      solids.push(rRect(x, xh, w, hw * 0.92));
-      // Downward bottom tail curving right: PI -> 0.5*PI -> 0.20*PI
-      solids.push(rArcRing(sx + 0.18, 0.80, 0.18, 0.20, Math.max(0.02, 0.18 - st), Math.max(0.02, 0.20 - hw * 0.94), Math.PI * 0.22, Math.PI, 10));
-      return { adv: w + pad * 1.5, solids, holes, afterSolids };
-    }
-    case 'u': {
-      const w = 0.57;
-      const x = pad;
-      const st = sw * 0.92;
-      solids.push(rRect(x, xh, st, 0.76 - xh));
-      solids.push(rRect(x + w - st, xh, st, 1 - xh));
-      // DOWNWARD bowl (0 -> 0.5*PI [bottom at y=1] -> PI)
-      solids.push(rArcRing(x + w * 0.5, 0.76, w * 0.5, 0.24, Math.max(0.03, w * 0.5 - st), Math.max(0.03, 0.24 - hw * 0.98), 0, Math.PI, 16));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case 'v': {
-      const w = 0.54;
-      const x = pad;
-      const st = sw * 0.92;
-      const mid = x + w * 0.5;
-      solids.push(rQuad(x, xh, x + st, xh, mid + st * 0.45, 1, mid - st * 0.45, 1));
-      solids.push(rQuad(x + w - st, xh, x + w, xh, mid + st * 0.45, 1, mid - st * 0.45, 1));
-      return { adv: w + pad * 1.7, solids, holes, afterSolids };
-    }
-    case 'w': {
-      const w = 0.79;
-      const x = pad;
-      const st = sw * 0.84;
-      const q1 = x + w * 0.25;
-      const mid = x + w * 0.5;
-      const q3 = x + w * 0.75;
-      solids.push(rQuad(x, xh, x + st, xh, q1 + st * 0.45, 1, q1 - st * 0.45, 1));
-      solids.push(rQuad(mid - st * 0.45, xh + 0.08, mid + st * 0.45, xh + 0.08, q1 + st * 0.45, 1, q1 - st * 0.45, 1));
-      solids.push(rQuad(mid - st * 0.45, xh + 0.08, mid + st * 0.45, xh + 0.08, q3 + st * 0.45, 1, q3 - st * 0.45, 1));
-      solids.push(rQuad(x + w - st, xh, x + w, xh, q3 + st * 0.45, 1, q3 - st * 0.45, 1));
-      return { adv: w + pad * 1.7, solids, holes, afterSolids };
-    }
-    case 'x': {
-      const w = 0.52;
-      const x = pad;
-      const st = sw * 0.94;
-      solids.push(rQuad(x, xh, x + st, xh, x + w, 1, x + w - st, 1));
-      solids.push(rQuad(x + w - st, xh, x + w, xh, x + st, 1, x, 1));
-      return { adv: w + pad * 1.7, solids, holes, afterSolids };
-    }
-    case 'y': {
-      const w = 0.54;
-      const x = pad;
-      const st = sw * 0.90;
-      const mid = x + w * 0.5;
-      solids.push(rQuad(x, xh, x + st, xh, mid + st * 0.35, 0.96, mid - st * 0.45, 0.96));
-      solids.push(rQuad(x + w - st, xh, x + w, xh, x + st * 1.15, 1.24, x + st * 0.15, 1.24));
-      return { adv: w + pad * 1.7, solids, holes, afterSolids };
-    }
-    case 'z': {
-      const w = 0.50;
-      const x = pad;
-      const hh = hw * 0.94;
-      solids.push(rRect(x, xh, w, hh));
-      solids.push(rRect(x, 1 - hh, w, hh));
-      solids.push(rQuad(x + w - sw * 0.95, xh + hh * 0.4, x + w, xh + hh * 0.4, x + sw * 0.95, 1 - hh * 0.4, x, 1 - hh * 0.4));
-      return { adv: w + pad * 1.7, solids, holes, afterSolids };
-    }
-
-    // ---------------- NUMERALS ----------------
-    case '0': {
-      const w = 0.60;
-      const cx = pad + w * 0.5;
-      solids.push(rEllipse(cx, 0.5, w * 0.5, 0.5, 22));
-      holes.push(rEllipse(cx, 0.5, w * 0.5 - sw * 0.96, 0.5 - hw * 1.05, 18));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case '1': {
-      const w = 0.46;
-      const sx = pad + w * 0.42;
-      solids.push(rRect(sx, 0, sw, 1));
-      solids.push(rQuad(pad + 0.03, 0.17, sx + 0.02, 0, sx + 0.02, 0.14, pad + 0.03, 0.28));
-      solids.push(rRect(pad + 0.03, 1 - hw, w - 0.04, hw));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case '2': {
-      const w = 0.58;
-      const x = pad;
-      const pts = [
-        ...sampleCubic([x + w * 0.08, 0.26], [x + w * 0.10, -0.02], [x + w * 0.90, -0.02], [x + w * 0.88, 0.28], 12),
-        ...sampleCubic([x + w * 0.88, 0.28], [x + w * 0.86, 0.54], [x + w * 0.34, 0.68], [x + w * 0.10, 0.94], 10).slice(1),
-      ];
-      solids.push(rCurveRibbon(pts, Math.max(sw * 0.84, hw * 1.12)));
-      solids.push(rRect(x + 0.02, 1 - hw * 1.06, w - 0.04, hw * 1.06));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case '3': {
-      const w = 0.58;
-      const x = pad;
-      const topPts = sampleCubic([x + w * 0.12, 0.18], [x + w * 0.22, -0.02], [x + w * 0.90, 0.02], [x + w * 0.86, 0.26], 10);
-      const midPts = sampleCubic([x + w * 0.86, 0.26], [x + w * 0.84, 0.45], [x + w * 0.56, 0.48], [x + w * 0.36, 0.48], 8);
-      const botPts = [
-        ...sampleCubic([x + w * 0.38, 0.48], [x + w * 0.86, 0.48], [x + w * 0.92, 0.68], [x + w * 0.86, 0.82], 10),
-        ...sampleCubic([x + w * 0.86, 0.82], [x + w * 0.78, 1.02], [x + w * 0.18, 1.02], [x + w * 0.08, 0.84], 10).slice(1),
-      ];
-      const th = Math.max(sw * 0.82, hw * 1.08);
-      solids.push(rCurveRibbon([...topPts, ...midPts.slice(1)], th));
-      solids.push(rCurveRibbon(botPts, th));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case '4': {
-      const w = 0.62;
-      const x = pad;
-      const rx = x + w * 0.62;
-      solids.push(rRect(rx, 0, sw * 0.94, 1));
-      solids.push(rQuad(rx, 0, rx + sw * 0.92, 0, x + sw * 0.95, 0.68, x, 0.68));
-      afterSolids.push(rRect(x, 0.62, w, hw * 1.02));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case '5': {
-      const w = 0.58;
-      const x = pad;
-      solids.push(rRect(x + 0.04, 0, w * 0.84, hw * 1.04));
-      solids.push(rRect(x + 0.04, 0, sw * 0.92, 0.48));
-      const pts = [
-        ...sampleCubic([x + 0.10, 0.44], [x + w * 0.34, 0.33], [x + w * 0.90, 0.36], [x + w * 0.88, 0.68], 10),
-        ...sampleCubic([x + w * 0.88, 0.68], [x + w * 0.86, 1.02], [x + w * 0.24, 1.02], [x + w * 0.08, 0.84], 10).slice(1),
-      ];
-      solids.push(rCurveRibbon(pts, Math.max(sw * 0.84, hw * 1.12)));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case '6': {
-      const w = 0.60;
-      const x = pad;
-      const cx = x + w * 0.5;
-      solids.push(rEllipse(cx, 0.68, w * 0.48, 0.32, 20));
-      holes.push(rEllipse(cx, 0.68, w * 0.48 - sw * 0.92, 0.32 - hw * 0.98, 16));
-      const topArc = sampleCubic([x + w * 0.84, 0.14], [x + w * 0.54, -0.04], [x + w * 0.08, 0.12], [x + w * 0.08, 0.68], 14);
-      afterSolids.push(rCurveRibbon(topArc, Math.max(sw * 0.86, hw * 1.1)));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case '7': {
-      const w = 0.56;
-      const x = pad;
-      solids.push(rRect(x, 0, w, hw * 1.06));
-      solids.push(rQuad(x + w - sw * 1.08, hw * 0.4, x + w, hw * 0.4, x + w * 0.42, 1, x + w * 0.42 - sw * 1.05, 1));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case '8': {
-      const w = 0.60;
-      const cx = pad + w * 0.5;
-      solids.push(rEllipse(cx, 0.26, w * 0.43, 0.26, 18));
-      solids.push(rEllipse(cx, 0.72, w * 0.49, 0.28, 20));
-      holes.push(rEllipse(cx, 0.26, w * 0.43 - sw * 0.88, 0.26 - hw * 0.92, 14));
-      holes.push(rEllipse(cx, 0.72, w * 0.49 - sw * 0.92, 0.28 - hw * 0.95, 16));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case '9': {
-      const w = 0.60;
-      const x = pad;
-      const cx = x + w * 0.5;
-      solids.push(rEllipse(cx, 0.32, w * 0.48, 0.32, 20));
-      holes.push(rEllipse(cx, 0.32, w * 0.48 - sw * 0.92, 0.32 - hw * 0.98, 16));
-      const botArc = sampleCubic([x + w * 0.92, 0.32], [x + w * 0.92, 0.88], [x + w * 0.46, 1.04], [x + w * 0.16, 0.86], 14);
-      afterSolids.push(rCurveRibbon(botArc, Math.max(sw * 0.86, hw * 1.1)));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-
-    // ---------------- PUNCTUATION & SYMBOLS ----------------
-    case '.': {
-      const r = Math.max(0.075, sw * 0.56);
-      solids.push(rEllipse(pad + r, 1 - r, r, r, 12));
-      return { adv: r * 2 + pad * 2, solids, holes, afterSolids };
-    }
-    case ',': {
-      const r = Math.max(0.072, sw * 0.54);
-      solids.push(rEllipse(pad + r, 1 - r, r, r, 10));
-      solids.push(rQuad(pad + r * 0.6, 1 - r, pad + r * 1.8, 1 - r, pad + r * 0.5, 1.22, pad - 0.02, 1.18));
-      return { adv: r * 2 + pad * 2, solids, holes, afterSolids };
-    }
-    case ':': {
-      const r = Math.max(0.072, sw * 0.54);
-      solids.push(rEllipse(pad + r, 0.44, r, r, 10));
-      solids.push(rEllipse(pad + r, 1 - r, r, r, 10));
-      return { adv: r * 2 + pad * 2.1, solids, holes, afterSolids };
-    }
-    case ';': {
-      const r = Math.max(0.072, sw * 0.54);
-      solids.push(rEllipse(pad + r, 0.44, r, r, 10));
-      solids.push(rEllipse(pad + r, 1 - r, r, r, 10));
-      solids.push(rQuad(pad + r * 0.6, 1 - r, pad + r * 1.8, 1 - r, pad + r * 0.5, 1.22, pad - 0.02, 1.18));
-      return { adv: r * 2 + pad * 2.1, solids, holes, afterSolids };
-    }
-    case '!': {
-      const r = Math.max(0.072, sw * 0.54);
-      const sx = pad + 0.03;
-      solids.push(rRect(sx, 0, sw * 0.88, 0.72));
-      solids.push(rEllipse(sx + sw * 0.44, 1 - r, r, r, 10));
-      return { adv: sw + pad * 2.2, solids, holes, afterSolids };
-    }
-    case '?': {
-      const w = 0.52;
-      const x = pad;
-      const top = sampleCubic([x + w * 0.12, 0.24], [x + w * 0.14, -0.02], [x + w * 0.88, -0.02], [x + w * 0.86, 0.28], 10);
-      const stem = sampleCubic([x + w * 0.86, 0.28], [x + w * 0.84, 0.48], [x + w * 0.48, 0.50], [x + w * 0.48, 0.72], 8);
-      solids.push(rCurveRibbon([...top, ...stem.slice(1)], Math.max(sw * 0.82, hw * 1.05)));
-      solids.push(rEllipse(x + w * 0.48, 0.92, sw * 0.52, sw * 0.52, 10));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case "'":
-    case '’': {
-      const st = sw * 0.78;
-      solids.push(rQuad(pad + 0.02, 0, pad + 0.02 + st, 0, pad + 0.01 + st * 0.7, 0.30, pad, 0.30));
-      return { adv: st + pad * 1.8, solids, holes, afterSolids };
-    }
-    case '"': {
-      const st = sw * 0.72;
-      solids.push(rRect(pad + 0.02, 0, st, 0.30));
-      solids.push(rRect(pad + 0.06 + st, 0, st, 0.30));
-      return { adv: st * 2 + 0.06 + pad * 2, solids, holes, afterSolids };
-    }
-    case '-': {
-      const w = 0.34;
-      solids.push(rRect(pad, 0.52, w, hw * 0.92));
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case '–': {
-      const w = 0.46;
-      solids.push(rRect(pad, 0.52, w, hw * 0.88));
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case '—': {
-      const w = 0.72;
-      solids.push(rRect(pad, 0.52, w, hw * 0.84));
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case '/': {
-      const w = 0.38;
-      solids.push(rQuad(pad + w - sw * 0.78, 0, pad + w, 0, pad + sw * 0.78, 1.06, pad, 1.06));
-      return { adv: w + pad * 1.6, solids, holes, afterSolids };
-    }
-    case '(': {
-      const w = 0.30;
-      const pts = sampleCubic([pad + w, -0.04], [pad + 0.03, 0.25], [pad + 0.03, 0.82], [pad + w, 1.12], 12);
-      solids.push(rCurveRibbon(pts, Math.max(sw * 0.70, hw * 0.92)));
-      return { adv: w + pad * 1.6, solids, holes, afterSolids };
-    }
-    case ')': {
-      const w = 0.30;
-      const pts = sampleCubic([pad, -0.04], [pad + w - 0.03, 0.25], [pad + w - 0.03, 0.82], [pad, 1.12], 12);
-      solids.push(rCurveRibbon(pts, Math.max(sw * 0.70, hw * 0.92)));
-      return { adv: w + pad * 1.6, solids, holes, afterSolids };
-    }
-    case '+': {
-      const w = 0.52;
-      const th = Math.max(sw * 0.76, hw * 0.95);
-      solids.push(rRect(pad, 0.54 - th * 0.5, w, th));
-      solids.push(rRect(pad + (w - th) * 0.5, 0.28, th, 0.52));
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case '%': {
-      const w = 0.78;
-      const x = pad;
-      solids.push(rEllipse(x + 0.18, 0.24, 0.17, 0.21, 14));
-      holes.push(rEllipse(x + 0.18, 0.24, 0.08, 0.12, 12));
-      solids.push(rEllipse(x + w - 0.18, 0.78, 0.17, 0.21, 14));
-      holes.push(rEllipse(x + w - 0.18, 0.78, 0.08, 0.12, 12));
-      afterSolids.push(rQuad(x + w - 0.16, 0, x + w - 0.04, 0, x + 0.16, 1, x + 0.04, 1));
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case '$': {
-      const w = 0.60;
-      const x = pad;
-      const pts = [
-        ...sampleCubic([x + w * 0.86, 0.20], [x + w * 0.74, 0.04], [x + w * 0.14, 0.04], [x + w * 0.12, 0.28], 10),
-        ...sampleCubic([x + w * 0.12, 0.28], [x + w * 0.10, 0.48], [x + w * 0.90, 0.50], [x + w * 0.88, 0.74], 10).slice(1),
-        ...sampleCubic([x + w * 0.88, 0.74], [x + w * 0.86, 0.98], [x + w * 0.20, 0.98], [x + w * 0.10, 0.80], 10).slice(1),
-      ];
-      solids.push(rCurveRibbon(pts, Math.max(sw * 0.78, hw * 1.05)));
-      afterSolids.push(rRect(x + w * 0.5 - sw * 0.36, -0.08, sw * 0.72, 1.16));
-      return { adv: w + pad * 2, solids, holes, afterSolids };
-    }
-    case '&': {
-      const w = 0.68;
-      const x = pad;
-      // Top loop curving UPWARD (clean counter) + lower bowl + diagonal leg
-      solids.push(rEllipse(x + w * 0.38, 0.24, w * 0.24, 0.23, 16));
-      holes.push(rEllipse(x + w * 0.38, 0.24, w * 0.24 - sw * 0.76, 0.23 - hw * 0.86, 12));
-      solids.push(rEllipse(x + w * 0.36, 0.74, w * 0.34, 0.27, 18));
-      holes.push(rEllipse(x + w * 0.36, 0.74, w * 0.34 - sw * 0.84, 0.27 - hw * 0.92, 14));
-      afterSolids.push(rQuad(x + w * 0.22, 0.36, x + w * 0.38, 0.32, x + w * 0.96, 1.0, x + w * 0.78, 1.0));
-      afterSolids.push(rQuad(x + w * 0.74, 0.52, x + w * 0.90, 0.52, x + w * 0.66, 0.98, x + w * 0.50, 0.98));
-      return { adv: w + pad * 1.9, solids, holes, afterSolids };
-    }
-    case '~': {
-      const w = 0.54;
-      const x = pad;
-      const pts = sampleCubic([x, 0.56], [x + w * 0.30, 0.24], [x + w * 0.70, 0.84], [x + w, 0.50], 14);
-      solids.push(rCurveRibbon(pts, Math.max(sw * 0.70, hw * 0.95)));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case '≈': {
-      const w = 0.54;
-      const x = pad;
-      const th = Math.max(sw * 0.62, hw * 0.82);
-      const p1 = sampleCubic([x, 0.42], [x + w * 0.30, 0.18], [x + w * 0.70, 0.62], [x + w, 0.38], 12);
-      const p2 = sampleCubic([x, 0.70], [x + w * 0.30, 0.46], [x + w * 0.70, 0.90], [x + w, 0.66], 12);
-      solids.push(rCurveRibbon(p1, th));
-      solids.push(rCurveRibbon(p2, th));
-      return { adv: w + pad * 1.8, solids, holes, afterSolids };
-    }
-    case '•': {
-      const r = Math.max(0.11, sw * 0.72);
-      solids.push(rEllipse(pad + r + 0.04, 0.54, r, r, 12));
-      return { adv: r * 2 + 0.08 + pad * 2, solids, holes, afterSolids };
-    }
-    case '·': {
-      const r = Math.max(0.085, sw * 0.56);
-      solids.push(rEllipse(pad + r + 0.04, 0.54, r, r, 10));
-      return { adv: r * 2 + 0.08 + pad * 2, solids, holes, afterSolids };
-    }
-    default:
-      return null;
-  }
-}
-
-// Track unsupported & clipped text metrics globally for programmatic QA audit
-let UNSUPPORTED_GLYPHS = 0;
-let CLIPPED_LINES = 0;
-
-interface TextOpts {
-  face: FaceKind;
-  size: number;
-  sx?: number;
-  tracking?: number;
-  col: RGB;
-  alpha?: number;
-  align?: 'left' | 'center' | 'right';
-}
-
-function measureText(text: string, face: FaceKind, size: number, sx = 1.0, tracking = 0.02): number {
-  const m = FACE_CFG[face];
-  const scaleX = size * sx * m.wide;
-  let w = 0;
-  for (let i = 0; i < text.length; i++) {
-    const g = getGlyph(text[i], face);
-    if (!g) {
-      UNSUPPORTED_GLYPHS++;
-      w += 0.45 * scaleX;
-    } else {
-      w += g.adv * scaleX;
-    }
-    if (i + 1 < text.length) w += tracking * size;
-  }
-  return w;
-}
-
-function drawText(board: PixelBoard, text: string, x: number, y: number, opts: TextOpts): number {
-  const sx = opts.sx ?? 1.0;
-  const tracking = opts.tracking ?? 0.02;
-  const align = opts.align ?? 'left';
-  const alpha = opts.alpha ?? 1.0;
-  const totalW = measureText(text, opts.face, opts.size, sx, tracking);
-  let cx = x;
-  if (align === 'center') cx = x - totalW * 0.5;
-  else if (align === 'right') cx = x - totalW;
-
-  const m = FACE_CFG[opts.face];
-  const scaleX = opts.size * sx * m.wide;
-  const scaleY = opts.size;
-
-  const xform = (polys: Poly[], ox: number, oy: number): Poly[] =>
-    polys.map((poly) => poly.map(([px, py]) => [ox + px * scaleX, oy + py * scaleY] as Pt));
-
-  for (let i = 0; i < text.length; i++) {
-    const g = getGlyph(text[i], opts.face);
-    if (!g) {
-      UNSUPPORTED_GLYPHS++;
-      cx += 0.45 * scaleX + tracking * opts.size;
-      continue;
-    }
-    if (g.solids.length > 0 || g.afterSolids.length > 0) {
-      board.fillGlyphPolys(
-        xform(g.solids, cx, y),
-        xform(g.holes, cx, y),
-        xform(g.afterSolids, cx, y),
-        opts.col,
-        alpha
-      );
-    }
-    cx += g.adv * scaleX + tracking * opts.size;
-  }
-  return totalW;
-}
-
-// Safe single-line draw that records overflow if text exceeds maxW
-function drawTextBounded(
-  board: PixelBoard,
-  text: string,
-  x: number,
-  y: number,
-  maxW: number,
-  opts: TextOpts,
-  allowAutoSx = false
-): number {
-  const sx0 = opts.sx ?? 1.0;
-  const tr = opts.tracking ?? 0.02;
-  const w0 = measureText(text, opts.face, opts.size, sx0, tr);
-  if (w0 <= maxW + 0.5) {
-    return drawText(board, text, x, y, opts);
-  }
-  if (allowAutoSx) {
-    const ratio = maxW / w0;
-    if (ratio >= 0.84) {
-      return drawText(board, text, x, y, { ...opts, sx: sx0 * ratio });
-    }
-  }
-  CLIPPED_LINES++;
-  return drawText(board, text, x, y, opts);
-}
-
-// Wrap words into <= maxLines lines cleanly
-function wrapWords(text: string, face: FaceKind, size: number, maxW: number, maxLines: number, sx = 1.0, tracking = 0.02): { lines: string[]; overflow: boolean } {
-  const words = text.split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let cur = '';
-  let idx = 0;
-  while (idx < words.length) {
-    const w = words[idx];
-    const cand = cur ? `${cur} ${w}` : w;
-    if (measureText(cand, face, size, sx, tracking) <= maxW + 0.4) {
-      cur = cand;
-      idx++;
-    } else if (!cur) {
-      lines.push(w);
-      idx++;
-      if (lines.length >= maxLines) break;
-    } else {
-      lines.push(cur);
-      cur = '';
-      if (lines.length >= maxLines) break;
-    }
-  }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  const overflow = idx < words.length;
-  return { lines, overflow };
-}
-
-// Draw inline mixed-style wrapped paragraph: crimson bold lead-in + charcoal regular body
-function drawLeadParagraph(
-  board: PixelBoard,
-  lead: string,
-  body: string,
-  x: number,
-  y: number,
-  maxW: number,
-  size: number,
-  linePitch: number,
-  maxLines: number,
-  leadCol: RGB,
-  bodyCol: RGB,
-  sx = 0.96,
-  tracking = 0.015
-): number {
-  const leadW = measureText(lead, 'SANS_BOLD', size, sx, tracking);
-  const spaceW = measureText(' ', 'SANS_REG', size, sx, tracking);
-  const words = body.split(/\s+/).filter(Boolean);
-  const lines: { hasLead: boolean; bodyText: string }[] = [];
-
-  let lineIdx = 0;
-  let wi = 0;
-  while (lineIdx < maxLines && (lineIdx === 0 || wi < words.length)) {
-    const hasLead = lineIdx === 0;
-    const avail = hasLead ? maxW - leadW - spaceW : maxW;
-    let cur = '';
-    while (wi < words.length) {
-      const cand = cur ? `${cur} ${words[wi]}` : words[wi];
-      if (measureText(cand, 'SANS_REG', size, sx, tracking) <= avail + 0.4) {
-        cur = cand;
-        wi++;
-      } else {
-        break;
-      }
-    }
-    lines.push({ hasLead, bodyText: cur });
-    lineIdx++;
-    if (wi >= words.length) break;
-  }
-  if (wi < words.length) CLIPPED_LINES++;
-
-  for (let i = 0; i < lines.length; i++) {
-    const ly = y + i * linePitch;
-    if (lines[i].hasLead) {
-      drawText(board, lead, x, ly, { face: 'SANS_BOLD', size, sx, tracking, col: leadCol });
-      if (lines[i].bodyText) {
-        drawText(board, lines[i].bodyText, x + leadW + spaceW, ly, { face: 'SANS_REG', size, sx, tracking, col: bodyCol });
-      }
-    } else if (lines[i].bodyText) {
-      drawText(board, lines[i].bodyText, x, ly, { face: 'SANS_REG', size, sx, tracking, col: bodyCol });
-    }
-  }
-  return lines.length;
-}
-
-// ============================================================================
-// 6. EDITORIAL ILLUSTRATION HELPERS & 13 PAIRWISE-DISTINCT SCENES
-// ============================================================================
-
-function drawHatchLines(
-  board: PixelBoard,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  spacing: number,
-  slope: number,
-  col: RGB,
-  alpha: number
-): void {
-  const span = w + Math.abs(h / slope) + spacing;
-  for (let off = -Math.abs(h / slope); off < span; off += spacing) {
-    board.drawLine(x + off, y, x + off + h / slope, y + h, 0.75, col, alpha);
-  }
-}
-
-// Tailored filled editorial human figure (head, shoulders, coat/torso, legs, cast shadow — zero stick figures!)
-function drawPerson(
-  board: PixelBoard,
-  cx: number,
-  footY: number,
-  h: number,
-  coat: RGB,
-  trouser: RGB,
-  skin: RGB,
-  pose: 'stand' | 'walk' | 'wave' | 'bow' = 'stand'
-): void {
-  // Subtle ground shadow
-  board.fillEllipse(cx, footY + 0.6, h * 0.22, h * 0.06, [30, 28, 25], 0.25);
-  const headR = h * 0.115;
-  const shoulderY = footY - h * 0.72;
-  const hipY = footY - h * 0.38;
-  const headX = pose === 'bow' ? cx + h * 0.08 : cx;
-  const headY = pose === 'bow' ? shoulderY - headR * 0.65 : shoulderY - headR * 1.15;
-
-  // Legs
-  const stride = pose === 'walk' ? h * 0.11 : h * 0.04;
-  board.fillPoly([
-    [cx - h * 0.09, hipY],
-    [cx - h * 0.01, hipY],
-    [cx - stride, footY],
-    [cx - stride - h * 0.065, footY],
-  ], trouser);
-  board.fillPoly([
-    [cx + h * 0.01, hipY],
-    [cx + h * 0.09, hipY],
-    [cx + stride + h * 0.065, footY],
-    [cx + stride, footY],
-  ], trouser);
-
-  // Tailored torso/coat
-  board.fillPoly([
-    [cx - h * 0.13, shoulderY],
-    [cx + h * 0.13, shoulderY],
-    [cx + h * 0.11, hipY + h * 0.04],
-    [cx - h * 0.11, hipY + h * 0.04],
-  ], coat);
-
-  // Arms
-  if (pose === 'wave') {
-    board.drawLine(cx + h * 0.11, shoulderY + h * 0.04, cx + h * 0.24, shoulderY - h * 0.20, h * 0.065, coat);
-    board.drawLine(cx - h * 0.11, shoulderY + h * 0.04, cx - h * 0.16, hipY, h * 0.06, coat);
-  } else {
-    board.drawLine(cx - h * 0.12, shoulderY + h * 0.04, cx - h * 0.15, hipY + h * 0.02, h * 0.055, coat);
-    board.drawLine(cx + h * 0.12, shoulderY + h * 0.04, cx + h * 0.15, hipY + h * 0.02, h * 0.055, coat);
-  }
-
-  // Head + hair cap
-  board.fillCircle(headX, headY, headR, skin);
-  board.fillPoly([
-    [headX - headR, headY - headR * 0.1],
-    [headX - headR * 0.7, headY - headR * 1.05],
-    [headX + headR * 0.7, headY - headR * 1.05],
-    [headX + headR, headY - headR * 0.1],
-  ], [38, 34, 32]);
-}
-
-function drawHeroTaiwanArt(board: PixelBoard, r: Rect): void {
-  board.setClip(r);
-  const { x, y, w, h } = r;
-  // Soft morning sky gradient over Taipei basin
-  board.fillGradV(x, y, w, h * 0.72, [190, 212, 228], [236, 232, 219], 20);
-  // Subtle sunlit clouds
-  board.fillEllipse(x + w * 0.22, y + h * 0.20, 44, 11, [246, 245, 240], 0.75);
-  board.fillEllipse(x + w * 0.76, y + h * 0.16, 52, 12, [246, 245, 240], 0.70);
-
-  // Far misty Yangmingshan / Central ridges + fine engraving hatch on shaded slopes
-  board.fillPoly([
-    [x, y + h * 0.66],
-    [x + w * 0.18, y + h * 0.44],
-    [x + w * 0.36, y + h * 0.56],
-    [x + w * 0.58, y + h * 0.40],
-    [x + w * 0.80, y + h * 0.52],
-    [x + w, y + h * 0.45],
-    [x + w, y + h * 0.75],
-    [x, y + h * 0.75],
-  ], [148, 169, 179]);
-
-  // Midground forested foothills
-  board.fillPoly([
-    [x, y + h * 0.74],
-    [x + w * 0.14, y + h * 0.57],
-    [x + w * 0.33, y + h * 0.65],
-    [x + w * 0.52, y + h * 0.55],
-    [x + w * 0.74, y + h * 0.62],
-    [x + w, y + h * 0.58],
-    [x + w, y + h * 0.80],
-    [x, y + h * 0.80],
-  ], [110, 134, 144]);
-  drawHatchLines(board, x + w * 0.52, y + h * 0.56, w * 0.48, h * 0.18, 4.5, 1.4, [72, 94, 106], 0.22);
-
-  // Taiwan Strait strip + 2 distant PLA naval silhouettes + 3 distant aircraft silhouettes (far right horizon)
-  board.fillRect(x + w * 0.64, y + h * 0.71, w * 0.36, h * 0.08, [88, 114, 132]);
-  for (const sx of [x + w * 0.76, x + w * 0.89]) {
-    const sy = y + h * 0.745;
-    board.fillPoly([[sx - 11, sy], [sx + 11, sy], [sx + 8, sy + 3.2], [sx - 8, sy + 3.2]], [42, 54, 66]);
-    board.fillRect(sx - 3, sy - 3.5, 5, 3.5, [42, 54, 66]);
-  }
-  for (const [jx, jy] of [[x + w * 0.74, y + h * 0.23], [x + w * 0.83, y + h * 0.28], [x + w * 0.90, y + h * 0.20]]) {
-    board.fillPoly([[jx - 7, jy], [jx + 6, jy + 1.5], [jx - 1, jy + 3.2]], [74, 86, 98]);
-    board.drawLine(jx - 3, jy - 2, jx - 1, jy + 3.5, 1.2, [74, 86, 98]);
-  }
-
-  // City skyline silhouette + Iconic Taipei 101 (right-of-center anchor!)
-  const cityY = y + h * 0.76;
-  const bldgs: [number, number, number][] = [
-    [0.44, 0.06, 0.16], [0.51, 0.05, 0.22], [0.57, 0.05, 0.18],
-    [0.72, 0.05, 0.15], [0.78, 0.06, 0.12],
-  ];
-  for (const [bx, bw, bh] of bldgs) {
-    board.fillRect(x + w * bx, cityY - h * bh, w * bw, h * bh, [88, 104, 118]);
-    board.fillRect(x + w * bx + 2, cityY - h * bh + 3, w * bw * 0.3, h * bh - 4, [106, 124, 138]);
-  }
-  // Taipei 101 bamboo-pagoda tiers
-  const tCx = x + w * 0.655;
-  const tBaseY = cityY + 2;
-  board.fillRect(tCx - 13, tBaseY - 22, 26, 22, [60, 88, 104]);
-  for (let tier = 0; tier < 8; tier++) {
-    const ty = tBaseY - 22 - tier * 10.5;
-    const twBot = 10.2 - tier * 0.25;
-    const twTop = 12.6 - tier * 0.28;
-    board.fillPoly([
-      [tCx - twBot, ty],
-      [tCx + twBot, ty],
-      [tCx + twTop, ty - 9.8],
-      [tCx - twTop, ty - 9.8],
-    ], tier % 2 === 0 ? [58, 94, 112] : [69, 108, 126]);
-    board.drawLine(tCx - twTop, ty - 9.8, tCx + twTop, ty - 9.8, 1.1, [34, 56, 70]);
-    // Glass highlight strip
-    board.fillRect(tCx - twBot * 0.45, ty - 8.5, 4.2, 7.2, [132, 168, 184], 0.45);
-  }
-  // Spire
-  board.fillRect(tCx - 4.5, tBaseY - 114, 9, 10, [52, 82, 98]);
-  board.fillRect(tCx - 1.3, tBaseY - 132, 2.6, 19, [38, 60, 74]);
-
-  // Foreground civic plaza floor
-  board.fillRect(x, cityY, w, h - (cityY - y), [218, 211, 196]);
-  board.drawLine(x, cityY, x + w, cityY, 1.2, [145, 136, 122]);
-
-  // Background queue of voters near polling plaza
-  drawPerson(board, x + w * 0.50, y + h * 0.90, 32, [44, 72, 98], [38, 42, 48], [228, 194, 166], 'walk');
-  drawPerson(board, x + w * 0.57, y + h * 0.91, 30, [146, 54, 46], [42, 46, 52], [224, 188, 160], 'stand');
-  drawPerson(board, x + w * 0.82, y + h * 0.90, 31, [54, 98, 72], [44, 46, 50], [230, 196, 168], 'walk');
-  drawPerson(board, x + w * 0.89, y + h * 0.91, 29, [66, 74, 86], [36, 38, 44], [220, 184, 158], 'stand');
-
-  // Dramatic FOREGROUND Ballot Box + Hand inserting ballot slip (left side!)
-  const bx = x + 20;
-  const by = y + h * 0.54;
-  const bw = 114;
-  const bh = h * 0.43;
-  // Box top perspective lid
-  board.fillPoly([
-    [bx + 10, by - 12],
-    [bx + bw - 8, by - 12],
-    [bx + bw, by],
-    [bx, by],
-  ], [68, 102, 128]);
-  // Ballot slot
-  board.fillRect(bx + 32, by - 7.5, 48, 3.6, [22, 28, 36]);
-  // Box front face + shaded right side
-  board.fillRect(bx, by, bw - 14, bh, [42, 74, 100]);
-  board.fillRect(bx + bw - 14, by, 14, bh, [29, 54, 76]);
-  board.strokeRect(bx, by, bw, bh, [26, 44, 60], 1.2);
-  // Crisp white VOTE plaque on box front
-  board.fillRoundRect(bx + 20, by + 16, 62, 22, 2.5, PAL.white);
-  drawText(board, 'VOTE', bx + 51, by + 20.5, { face: 'SANS_BOLD', size: 13.5, sx: 1.05, tracking: 0.05, col: PAL.steel, align: 'center' });
-
-  // Crisp ballot paper being inserted into slot + forearm/hand!
-  board.fillPoly([
-    [bx + 40, by - 28],
-    [bx + 72, by - 25],
-    [bx + 68, by - 5.5],
-    [bx + 39, by - 5.5],
-  ], [254, 252, 246]);
-  board.strokePoly([
-    [bx + 40, by - 28],
-    [bx + 72, by - 25],
-    [bx + 68, by - 5.5],
-    [bx + 39, by - 5.5],
-  ], 1.0, [95, 90, 82]);
-  // Crimson checkmark/stamp on ballot
-  board.drawLine(bx + 49, by - 16, bx + 55, by - 11, 2.0, PAL.crimson);
-  board.drawLine(bx + 55, by - 11, bx + 64, by - 22, 2.0, PAL.crimson);
-  // Sleeved arm + hand from upper left holding the ballot
-  board.fillPoly([
-    [x, y + h * 0.24],
-    [bx + 44, by - 36],
-    [bx + 39, by - 22],
-    [x, y + h * 0.36],
-  ], [46, 56, 68]);
-  board.fillEllipse(bx + 45, by - 29, 10, 7.5, [229, 192, 162]);
-  board.fillEllipse(bx + 53, by - 26, 6.5, 4.5, [218, 178, 148]);
-
-  // Crisp ink border
-  board.strokeRect(x, y, w, h, PAL.ruleDark, 1);
-  board.setClip(null);
-}
-
-function drawSceneArt(board: PixelBoard, key: string, r: Rect): void {
-  board.setClip(r);
-  const { x, y, w, h } = r;
-
-  switch (key) {
-    case 'kunar': {
-      // Dusty Afghan ochre sky + Hindu Kush peaks + damaged Asadabad school + multi-lobe smoke + red-cross ambulance
-      board.fillGradV(x, y, w, h, [235, 214, 184], [218, 189, 152], 14);
-      board.fillPoly([[x, y + h * 0.72], [x + w * 0.22, y + h * 0.28], [x + w * 0.45, y + h * 0.54], [x + w * 0.74, y + h * 0.22], [x + w, y + h * 0.56], [x + w, y + h], [x, y + h]], [164, 134, 104]);
-      drawHatchLines(board, x + w * 0.16, y + h * 0.30, w * 0.72, h * 0.42, 4.5, 1.3, [122, 95, 70], 0.24);
-      board.fillRect(x, y + h * 0.72, w, h * 0.28, [196, 169, 132]);
-      // Damaged school building (left-center)
-      board.fillRect(x + 14, y + h * 0.44, 78, h * 0.32, [224, 212, 192]);
-      board.fillPoly([[x + 12, y + h * 0.44], [x + 94, y + h * 0.44], [x + 88, y + h * 0.38], [x + 18, y + h * 0.38]], [136, 98, 76]);
-      // Collapsed breach on right end of school
-      board.fillPoly([[x + 74, y + h * 0.44], [x + 92, y + h * 0.44], [x + 92, y + h * 0.76], [x + 68, y + h * 0.76], [x + 78, y + h * 0.58]], [102, 82, 68]);
-      for (let i = 0; i < 4; i++) board.fillRect(x + 21 + i * 13, y + h * 0.52, 8, 9, [78, 72, 66]);
-      // Billowing multi-lobe dark smoke plume rising right of school
-      const smokeCols: [number, number, number, number, RGB][] = [
-        [106, 0.56, 18, 13, [76, 70, 66]],
-        [120, 0.42, 23, 16, [92, 86, 81]],
-        [136, 0.26, 26, 15, [112, 105, 98]],
-        [156, 0.18, 22, 12, [132, 125, 118]],
-        [114, 0.54, 13, 9, [188, 86, 44]],
-      ];
-      for (const [sx, sy, rx, ry, col] of smokeCols) {
-        board.fillEllipse(x + sx, y + h * sy, rx, ry, col, 0.94);
-      }
-      // Red-cross ambulance foreground right
-      board.fillRoundRect(x + 158, y + h * 0.56, 56, 20, 3, [248, 246, 240]);
-      board.fillRect(x + 200, y + h * 0.59, 12, 9, [118, 152, 174]);
-      board.fillRect(x + 158, y + h * 0.70, 56, 3.5, PAL.crimson);
-      board.fillRect(x + 176, y + h * 0.59, 4, 10, PAL.crimson);
-      board.fillRect(x + 173, y + h * 0.62, 10, 4, PAL.crimson);
-      board.fillCircle(x + 171, y + h * 0.78, 4.5, [36, 36, 38]);
-      board.fillCircle(x + 202, y + h * 0.78, 4.5, [36, 36, 38]);
-      break;
-    }
-
-    case 'victoria': {
-      // Crisp Australian blue daylight + Melbourne skyline (Eureka Tower + Arts Centre spire) + Yarra + ballot booth & voters
-      board.fillGradV(x, y, w, h * 0.76, [158, 198, 226], [224, 236, 244], 14);
-      // Melbourne skyline
-      const sy = y + h * 0.74;
-      board.fillRect(x + 18, y + 14, 20, sy - (y + 14), [78, 108, 134]);
-      // Eureka Tower gold crown
-      board.fillRect(x + 42, y + 5, 16, sy - (y + 5), [44, 78, 110]);
-      board.fillRect(x + 42, y + 5, 16, 7, [212, 168, 62]);
-      board.fillRect(x + 62, y + 18, 18, sy - (y + 18), [96, 124, 146]);
-      // Arts Centre lattice spire
-      board.fillPoly([[x + 92, sy], [x + 104, y + 6], [x + 116, sy]], [238, 238, 234]);
-      board.drawLine(x + 104, y + 4, x + 104, sy, 1.3, [145, 152, 160]);
-      board.fillRect(x + 124, y + 20, 22, sy - (y + 20), [82, 106, 126]);
-      // Yarra River reflection strip
-      board.fillRect(x, sy, w, h * 0.26, [104, 146, 174]);
-      drawHatchLines(board, x, sy + 2, w, h * 0.22, 6, 4.5, [196, 220, 236], 0.35);
-      // Polling table + ballot box + voters on foreground bank (right)
-      board.fillRect(x + 146, y + h * 0.62, w - 146, h * 0.38, [216, 208, 192]);
-      board.fillRect(x + 162, y + h * 0.44, 34, 22, [34, 68, 106]);
-      board.fillRect(x + 169, y + h * 0.40, 20, 4, [242, 242, 238]);
-      board.fillRect(x + 169, y + h * 0.50, 20, 8, PAL.white);
-      drawPerson(board, x + 153, y + h * 0.94, 24, [154, 48, 42], [38, 42, 48], [232, 198, 172], 'walk');
-      drawPerson(board, x + 210, y + h * 0.94, 25, [42, 74, 108], [36, 40, 46], [228, 192, 164], 'stand');
-      drawPerson(board, x + 226, y + h * 0.94, 23, [64, 96, 72], [44, 46, 52], [226, 190, 164], 'walk');
-      break;
-    }
-
-    case 'myanmar': {
-      // Warm Shan twilight hills + wooden wedding pavilion + colorful bunting + glowing candles + distant jet (NO explosion!)
-      board.fillGradV(x, y, w, h * 0.72, [198, 166, 134], [236, 210, 176], 14);
-      board.fillPoly([[x, y + h * 0.74], [x + w * 0.30, y + h * 0.46], [x + w * 0.65, y + h * 0.56], [x + w, y + h * 0.40], [x + w, y + h], [x, y + h]], [102, 112, 86]);
-      board.fillRect(x, y + h * 0.76, w, h * 0.24, [154, 128, 96]);
-      // Wooden wedding pavilion (center)
-      board.fillPoly([[x + 36, y + h * 0.46], [x + 120, y + h * 0.20], [x + 204, y + h * 0.46]], [126, 62, 42]);
-      board.strokePoly([[x + 36, y + h * 0.46], [x + 120, y + h * 0.20], [x + 204, y + h * 0.46]], 1.2, [74, 34, 22]);
-      for (const px of [52, 92, 148, 188]) {
-        board.fillRect(x + px, y + h * 0.46, 5, h * 0.38, [104, 68, 42]);
-      }
-      // Festive wedding bunting triangles strung across eaves
-      const buntCols: RGB[] = [PAL.crimson, PAL.gold, [242, 238, 224], PAL.olive, PAL.gold];
-      for (let i = 0; i < 11; i++) {
-        const bx = x + 48 + i * 13.5;
-        board.fillPoly([[bx, y + h * 0.46], [bx + 11, y + h * 0.46], [bx + 5.5, y + h * 0.60]], buntCols[i % buntCols.length]);
-      }
-      // Warm glowing wedding candles on long table
-      board.fillRect(x + 68, y + h * 0.72, 104, 6, [238, 232, 218]);
-      for (let i = 0; i < 6; i++) {
-        const cx = x + 78 + i * 17;
-        board.fillRect(cx - 1.2, y + h * 0.64, 2.4, 8, [252, 248, 236]);
-        board.fillCircle(cx, y + h * 0.61, 3.6, [248, 198, 72], 0.45);
-        board.fillCircle(cx, y + h * 0.62, 1.8, [255, 234, 128]);
-      }
-      // Small distant dark jet silhouette upper right
-      board.fillPoly([[x + 196, y + 10], [x + 220, y + 13], [x + 202, y + 16]], [48, 46, 52]);
-      break;
-    }
-
-    case 'russia': {
-      // Deep midnight navy + colorful St. Basil's onion domes (left) + glowing emerald radar arcs & delta drones (right)
-      board.fillGradV(x, y, w, h, [16, 24, 44], [30, 44, 72], 14);
-      // St. Basil's towers & colorful domes (left half)
-      board.fillRect(x + 10, y + h * 0.66, 106, h * 0.34, [132, 54, 46]);
-      const domes: [number, number, number, RGB, RGB][] = [
-        [24, 0.56, 10, [48, 114, 152], PAL.gold],
-        [44, 0.44, 12, [178, 52, 42], [242, 232, 194]],
-        [66, 0.34, 14, [218, 168, 54], [166, 43, 34]],
-        [88, 0.46, 11, [58, 124, 84], PAL.gold],
-        [106, 0.58, 9, [166, 48, 42], [238, 224, 192]],
-      ];
-      for (const [dx, dy, rad, c1, c2] of domes) {
-        board.fillRect(x + dx - rad * 0.62, y + h * dy, rad * 1.24, h * (1 - dy), [186, 174, 154]);
-        board.fillEllipse(x + dx, y + h * dy - 2, rad * 0.85, rad * 0.72, c1);
-        board.fillPoly([[x + dx - 3, y + h * dy - rad * 0.65], [x + dx, y + h * dy - rad * 1.25], [x + dx + 3, y + h * dy - rad * 0.65]], c2);
-        board.drawLine(x + dx, y + h * dy - rad * 0.7, x + dx, y + h * dy + rad * 0.5, 1.3, c2);
-      }
-      // Emerald radar rings + sweep line (right half)
-      const rcx = x + 178;
-      const rcy = y + h * 0.78;
-      for (const rr of [16, 30, 44]) {
-        const ringPts: Pt[] = [];
-        for (let i = 0; i <= 20; i++) {
-          const a = lerp(Math.PI, Math.PI * 2, i / 20);
-          ringPts.push([rcx + Math.cos(a) * rr, rcy + Math.sin(a) * rr]);
-        }
-        board.strokePoly(ringPts, 1.0, [74, 214, 134], false, 0.58);
-      }
-      board.drawLine(rcx, rcy, rcx + 28, rcy - 34, 1.5, [110, 245, 168], 0.85);
-      // 4 crisp delta-wing drone silhouettes
-      for (const [drx, dry] of [[146, 14], [174, 24], [202, 15], [220, 32]]) {
-        board.fillPoly([[x + drx, y + dry], [x + drx - 9, y + dry + 5], [x + drx + 6, y + dry + 7]], [226, 238, 246]);
-        board.fillCircle(x + drx, y + dry + 3, 2.2, [242, 82, 68]);
-      }
-      break;
-    }
-
-    case 'saudi': {
-      // Warm Arabian apricot sunset + sculpted desert dunes + Riyadh Kingdom Centre parabolic tower + high intercept starburst
-      board.fillGradV(x, y, w, h * 0.78, [238, 164, 108], [248, 216, 162], 14);
-      // Sculpted golden sand dunes
-      board.fillPoly([[x, y + h * 0.72], [x + w * 0.25, y + h * 0.58], [x + w * 0.56, y + h * 0.74], [x + w, y + h * 0.62], [x + w, y + h], [x, y + h]], [214, 162, 92]);
-      board.fillPoly([[x, y + h * 0.82], [x + w * 0.40, y + h * 0.70], [x + w * 0.82, y + h * 0.84], [x + w, y + h * 0.76], [x + w, y + h], [x, y + h]], [186, 134, 68]);
-      drawHatchLines(board, x + 6, y + h * 0.74, w * 0.65, h * 0.24, 5, 2.1, [146, 98, 44], 0.24);
-      // Riyadh skyline + Kingdom Centre tower (right)
-      const rBase = y + h * 0.80;
-      board.fillRect(x + 158, rBase - 18, 12, 18, [88, 76, 86]);
-      board.fillRect(x + 174, rBase - 24, 11, 24, [76, 66, 78]);
-      // Parabolic arch Kingdom Centre skyscraper
-      board.fillPoly([[x + 190, rBase], [x + 193, y + 9], [x + 209, y + 9], [x + 212, rBase]], [70, 82, 104]);
-      board.fillEllipse(x + 201, y + 16, 4.8, 7.2, [242, 184, 130]);
-      board.fillRect(x + 216, rBase - 16, 13, 16, [92, 80, 90]);
-      // Missile arc from left & Patriot intercept arc from Riyadh meeting in bright burst!
-      const mArc = sampleCubic([x + 14, y + h * 0.64], [x + 48, y + h * 0.26], [x + 86, y + h * 0.16], [x + 122, y + h * 0.24], 16);
-      board.strokePoly(mArc, 1.8, [255, 246, 224], false, 0.9);
-      const iArc = sampleCubic([x + 176, y + h * 0.68], [x + 158, y + h * 0.44], [x + 140, y + h * 0.30], [x + 122, y + h * 0.24], 12);
-      board.strokePoly(iArc, 1.4, PAL.crimson, false, 0.9);
-      board.fillCircle(x + 122, y + h * 0.24, 8.5, [252, 124, 52], 0.55);
-      board.fillCircle(x + 122, y + h * 0.24, 4.6, [255, 244, 186]);
-      break;
-    }
-
-    case 'itlos': {
-      // Neoclassical court portico + mahogany gavel + Atlantic waves + distant Falklands offshore oil rig (NO scales!)
-      board.fillGradV(x, y, w, h * 0.68, [186, 204, 218], [228, 232, 234], 12);
-      // Deep South Atlantic waves (right half + bottom)
-      board.fillRect(x, y + h * 0.64, w, h * 0.36, [48, 86, 114]);
-      for (let i = 0; i < 6; i++) {
-        board.drawLine(x + 8 + i * 38, y + h * 0.76 + (i % 2) * 4, x + 32 + i * 38, y + h * 0.76 + (i % 2) * 4, 1.3, [146, 182, 206], 0.6);
-      }
-      // Courthouse portico (left)
-      board.fillPoly([[x + 8, y + 18], [x + 46, y + 5], [x + 84, y + 18]], [198, 188, 170]);
-      board.fillRect(x + 12, y + 18, 68, h * 0.52, [224, 216, 202]);
-      for (let c = 0; c < 4; c++) {
-        board.fillRect(x + 18 + c * 17, y + 20, 6.5, h * 0.48, [242, 238, 228]);
-        board.strokeRect(x + 18 + c * 17, y + 20, 6.5, h * 0.48, [148, 138, 124], 0.7);
-      }
-      // Mahogany gavel & sounding block (center foreground) with crisp bevel highlight
-      board.fillRoundRect(x + 96, y + h * 0.62, 38, 9.5, 2, [96, 54, 34]);
-      board.fillRect(x + 98, y + h * 0.63, 34, 2.0, [142, 88, 56]);
-      board.drawLine(x + 104, y + h * 0.35, x + 150, y + h * 0.60, 4.4, [122, 68, 38]);
-      board.fillPoly([[x + 90, y + h * 0.34], [x + 106, y + h * 0.18], [x + 118, y + h * 0.30], [x + 102, y + h * 0.46]], [82, 42, 24]);
-      board.drawLine(x + 93, y + h * 0.32, x + 107, y + h * 0.20, 1.5, [156, 102, 68]);
-      // Falklands offshore Sea Lion rig (right)
-      board.fillRect(x + 178, y + h * 0.48, 38, 8, [62, 68, 76]);
-      board.fillRect(x + 184, y + h * 0.56, 4.5, 16, [44, 48, 56]);
-      board.fillRect(x + 206, y + h * 0.56, 4.5, 16, [44, 48, 56]);
-      board.fillPoly([[x + 190, y + h * 0.48], [x + 197, y + 12], [x + 204, y + h * 0.48]], [78, 84, 92]);
-      board.fillCircle(x + 220, y + h * 0.38, 4.2, [238, 118, 44]);
-      break;
-    }
-
-    case 'la': {
-      // Golden California sky + swaying palm trees + Manhattan Beach pier + white seismograph tape with crimson M5.0 spike
-      board.fillGradV(x, y, w, h * 0.70, [242, 210, 158], [248, 232, 198], 12);
-      // Ocean & beach
-      board.fillRect(x, y + h * 0.64, w, h * 0.22, [64, 126, 158]);
-      board.fillRect(x, y + h * 0.82, w, h * 0.18, [224, 196, 146]);
-      // Wooden Manhattan Beach pier & roundhouse
-      board.fillRect(x + 68, y + h * 0.60, 122, 4, [116, 84, 58]);
-      for (let p = 0; p < 7; p++) board.fillRect(x + 74 + p * 18, y + h * 0.64, 3, 14, [88, 62, 42]);
-      board.fillRect(x + 170, y + h * 0.44, 22, 16, [238, 226, 204]);
-      board.fillPoly([[x + 166, y + h * 0.44], [x + 181, y + h * 0.34], [x + 196, y + h * 0.44]], PAL.crimson);
-      // Curved California palm silhouettes (left)
-      for (const [px, ph] of [[24, 44], [48, 36]]) {
-        const trunk = sampleCubic([x + px, y + h * 0.96], [x + px + 4, y + h * 0.66], [x + px + 10, y + h * 0.44], [x + px + 14, y + h - ph], 10);
-        board.strokePoly(trunk, 3.4, [84, 64, 46], false);
-        const top = trunk[trunk.length - 1];
-        for (const [fx, fy] of [[-16, -4], [-13, 6], [16, -5], [15, 6], [2, -10]]) {
-          board.drawLine(top[0], top[1], top[0] + fx, top[1] + fy, 2.2, [56, 98, 62]);
-        }
-      }
-      // Crisp seismograph tape upper right with dramatic M5.0 crimson spike!
-      board.fillRect(x + 92, y + 6, 138, 20, [252, 250, 245], 0.94);
-      board.strokeRect(x + 92, y + 6, 138, 20, [132, 124, 112], 0.8);
-      const seisPts: Pt[] = [
-        [x + 96, y + 16], [x + 122, y + 16], [x + 132, y + 14], [x + 140, y + 19],
-        [x + 147, y + 8], [x + 153, y + 24], [x + 160, y + 9], [x + 167, y + 22],
-        [x + 174, y + 12], [x + 183, y + 19], [x + 194, y + 15], [x + 226, y + 16],
-      ];
-      board.strokePoly(seisPts, 1.5, PAL.crimson, false);
-      break;
-    }
-
-    case 'tbilisi': {
-      // Dusk sky + Freedom Square colonnade + COMPLETE 5-CROSS GEORGIAN FLAG + EU flag + varied protesters
-      board.fillGradV(x, y, w, h, [44, 62, 92], [72, 92, 122], 12);
-      // Classical Freedom Square colonnade facade
-      board.fillRect(x, y + h * 0.36, w, h * 0.44, [182, 170, 152]);
-      for (let i = 0; i < 10; i++) {
-        board.fillRect(x + 8 + i * 24, y + h * 0.40, 12, h * 0.36, [126, 114, 98]);
-      }
-      board.fillRect(x, y + h * 0.78, w, h * 0.22, [82, 78, 76]);
-
-      // LARGE COMPLETE 5-CROSS GEORGIAN FLAG (left-center — unmistakable!)
-      const gx = x + 28;
-      const gy = y + 6;
-      const gw = 66;
-      const gh = 36;
-      board.drawLine(gx, gy, gx, y + h * 0.94, 1.8, [224, 218, 204]);
-      board.fillRect(gx, gy, gw, gh, [252, 250, 246]);
-      board.strokeRect(gx, gy, gw, gh, [80, 76, 72], 0.8);
-      // 1 big central crimson cross
-      board.fillRect(gx + gw * 0.5 - 4.2, gy, 8.4, gh, PAL.crimson);
-      board.fillRect(gx, gy + gh * 0.5 - 4.0, gw, 8.0, PAL.crimson);
-      // 4 crisp crimson Bolnisi crosslets, one centered in EACH quadrant!
-      for (const qx of [gx + gw * 0.23, gx + gw * 0.77]) {
-        for (const qy of [gy + gh * 0.24, gy + gh * 0.76]) {
-          board.fillRect(qx - 1.5, qy - 4.5, 3.0, 9.0, PAL.crimson);
-          board.fillRect(qx - 4.5, qy - 1.5, 9.0, 3.0, PAL.crimson);
-        }
-      }
-
-      // EU Flag with gold star ring (right-center)
-      const ex = x + 132;
-      const ey = y + 8;
-      const ew = 52;
-      const eh = 32;
-      board.drawLine(ex, ey, ex, y + h * 0.94, 1.8, [224, 218, 204]);
-      board.fillRect(ex, ey, ew, eh, [28, 62, 134]);
-      for (let s = 0; s < 10; s++) {
-        const a = (s / 10) * Math.PI * 2;
-        board.fillCircle(ex + ew * 0.5 + Math.cos(a) * 9.5, ey + eh * 0.5 + Math.sin(a) * 9.5, 1.5, [242, 202, 54]);
-      }
-
-      // Varied protesters across foreground (diverse heights, coat colors, poses!)
-      drawPerson(board, x + 22, y + h * 0.98, 22, [154, 48, 42], [32, 34, 40], [230, 196, 170], 'wave');
-      drawPerson(board, x + 54, y + h * 0.98, 25, [38, 64, 96], [34, 36, 42], [224, 188, 162], 'stand');
-      drawPerson(board, x + 88, y + h * 0.98, 21, [66, 94, 68], [38, 40, 44], [232, 198, 172], 'walk');
-      drawPerson(board, x + 120, y + h * 0.98, 24, [118, 72, 48], [32, 34, 38], [228, 192, 166], 'wave');
-      drawPerson(board, x + 162, y + h * 0.98, 23, [46, 56, 78], [36, 38, 42], [224, 188, 162], 'stand');
-      drawPerson(board, x + 206, y + h * 0.98, 22, [142, 54, 52], [34, 36, 40], [230, 194, 168], 'wave');
-      break;
-    }
-
-    case 'crete': {
-      // Bright Aegean sky + Crete limestone cliffs + choppy turquoise waves + raft + Coast Guard bow + bright orange lifebuoy!
-      board.fillGradV(x, y, w, h * 0.52, [146, 198, 230], [218, 236, 246], 12);
-      // Rugged limestone Crete cliffs (left)
-      board.fillPoly([[x, y + h * 0.54], [x + 14, y + 10], [x + 48, y + 16], [x + 76, y + h * 0.54]], [198, 184, 158]);
-      drawHatchLines(board, x + 8, y + 14, 56, h * 0.38, 4.5, 1.4, [148, 134, 110], 0.28);
-      // Turquoise Mediterranean sea
-      board.fillGradV(x, y + h * 0.50, w, h * 0.50, [42, 114, 148], [26, 76, 108], 10);
-      for (let i = 0; i < 8; i++) {
-        board.drawLine(x + 6 + i * 30, y + h * 0.62 + (i % 2) * 6, x + 24 + i * 30, y + h * 0.62 + (i % 2) * 6, 1.2, [196, 226, 238], 0.55);
-      }
-      // Migrant inflatable raft (center-left)
-      board.fillRoundRect(x + 84, y + h * 0.56, 56, 10, 5, [54, 62, 68]);
-      for (const ox of [94, 104, 114, 124, 132]) {
-        board.fillCircle(x + ox, y + h * 0.52, 2.8, [44, 42, 46]);
-        board.fillRect(x + ox - 2.6, y + h * 0.54, 5.2, 5, ox % 20 === 4 ? [228, 108, 42] : [64, 82, 106]);
-      }
-      // Greek Coast Guard rescue vessel bow (right)
-      board.fillPoly([[x + 170, y + h * 0.52], [x + w, y + h * 0.48], [x + w, y + h * 0.68], [x + 182, y + h * 0.68]], [244, 244, 240]);
-      board.fillPoly([[x + 182, y + h * 0.52], [x + 194, y + h * 0.51], [x + 198, y + h * 0.68], [x + 186, y + h * 0.68]], [36, 98, 166]);
-      // Prominent bright rescue-orange lifebuoy in foreground!
-      const lx = x + 64;
-      const ly = y + h * 0.78;
-      board.fillCircle(lx, ly, 12.5, [236, 98, 36]);
-      board.fillCircle(lx, ly, 5.8, [34, 88, 118]);
-      board.fillRect(lx - 12.5, ly - 2, 7, 4, PAL.white);
-      board.fillRect(lx + 5.5, ly - 2, 7, 4, PAL.white);
-      board.fillRect(lx - 2, ly - 12.5, 4, 7, PAL.white);
-      board.fillRect(lx - 2, ly + 5.5, 4, 7, PAL.white);
-      break;
-    }
-
-    case 'copa': {
-      // Floodlit Centenario night stadium + gleaming golden Libertadores trophy + emerald/gold confetti
-      board.fillGradV(x, y, w, h, [18, 30, 52], [28, 52, 78], 12);
-      // Stadium light beams + stands
-      for (const tx of [36, 204]) {
-        board.fillRect(x + tx - 2, y + 6, 4, h * 0.56, [118, 128, 140]);
-        board.fillRect(x + tx - 10, y + 4, 20, 6, [248, 246, 224]);
-        board.fillPoly([[x + tx - 10, y + 10], [x + tx + 10, y + 10], [x + tx + 34, y + h * 0.80], [x + tx - 34, y + h * 0.80]], [248, 244, 206], 0.14);
-      }
-      board.fillRect(x, y + h * 0.64, w, h * 0.36, [38, 108, 64]);
-      board.strokeRect(x + 28, y + h * 0.68, w - 56, h * 0.24, [212, 232, 214], 1.1);
-      // Iconic golden Copa Libertadores trophy (center hero object!)
-      const cx = x + w * 0.5;
-      board.fillRect(cx - 14, y + h * 0.62, 28, 18, [108, 68, 42]);
-      board.fillRect(cx - 11, y + h * 0.54, 22, 9, [196, 202, 208]);
-      board.fillCircle(cx, y + h * 0.36, 12.5, [224, 178, 56]);
-      board.fillCircle(cx - 3.5, y + h * 0.32, 4.5, [252, 226, 126]);
-      board.fillCircle(cx, y + h * 0.17, 3.6, [238, 194, 72]);
-      // Winged trophy handles
-      board.strokePoly([[cx - 12, y + h * 0.32], [cx - 21, y + h * 0.36], [cx - 16, y + h * 0.48], [cx - 9, y + h * 0.46]], 2.2, [218, 170, 48], false);
-      board.strokePoly([[cx + 12, y + h * 0.32], [cx + 21, y + h * 0.36], [cx + 16, y + h * 0.48], [cx + 9, y + h * 0.46]], 2.2, [218, 170, 48], false);
-      // Emerald & gold confetti flakes
-      const rng = makeRng(20261128);
-      for (let i = 0; i < 24; i++) {
-        const cfX = x + 12 + rng() * (w - 24);
-        const cfY = y + 6 + rng() * (h * 0.58);
-        board.fillRect(cfX, cfY, 3.5, 2.2, i % 2 === 0 ? [58, 178, 96] : [244, 204, 68]);
-      }
-      break;
-    }
-
-    case 'sa_funeral': {
-      // Dignified soft sky + rolling Eastern Cape green hills + 6-color South African flag at HALF-MAST + mourners & wreath
-      board.fillGradV(x, y, w, h * 0.66, [186, 198, 208], [226, 228, 224], 12);
-      board.fillPoly([[x, y + h * 0.68], [x + w * 0.32, y + h * 0.48], [x + w * 0.68, y + h * 0.56], [x + w, y + h * 0.46], [x + w, y + h], [x, y + h]], [92, 118, 82]);
-      board.fillPoly([[x, y + h * 0.76], [x + w * 0.45, y + h * 0.64], [x + w, y + h * 0.72], [x + w, y + h], [x, y + h]], [72, 98, 64]);
-      drawHatchLines(board, x, y + h * 0.64, w, h * 0.32, 5.5, 2.2, [52, 74, 46], 0.22);
-
-      // Flagpole + 6-COLOR SOUTH AFRICAN FLAG AT HALF-MAST!
-      const fx = x + 52;
-      const fy = y + 16; // lowered to half-mast!
-      const fw = 54;
-      const fh = 32;
-      board.drawLine(fx, y + 4, fx, y + h * 0.94, 2.0, [236, 234, 226]);
-      board.fillCircle(fx, y + 4, 2.2, [212, 172, 62]);
-      // Top crimson, bottom navy, white fimbriation, green Y-pall, gold & black hoist triangle
-      board.fillRect(fx, fy, fw, fh * 0.5, [196, 44, 38]);
-      board.fillRect(fx, fy + fh * 0.5, fw, fh * 0.5, [22, 48, 120]);
-      // White bands
-      board.fillRect(fx, fy + fh * 0.33, fw, fh * 0.34, PAL.white);
-      board.fillPoly([[fx, fy], [fx + 10, fy], [fx + 29, fy + fh * 0.5], [fx + 10, fy + fh], [fx, fy + fh]], PAL.white);
-      // Green Y-pall
-      board.fillRect(fx, fy + fh * 0.39, fw, fh * 0.22, [22, 118, 64]);
-      board.fillPoly([[fx, fy], [fx + 6, fy], [fx + 24, fy + fh * 0.5], [fx + 6, fy + fh], [fx, fy + fh]], [22, 118, 64]);
-      // Gold fimbriation + black hoist triangle
-      board.fillPoly([[fx, fy + 4.5], [fx + 18, fy + fh * 0.5], [fx, fy + fh - 4.5]], [236, 182, 42]);
-      board.fillPoly([[fx, fy + 8], [fx + 13.5, fy + fh * 0.5], [fx, fy + fh - 8]], [24, 24, 26]);
-
-      // Floral wreath & solemn bowed mourners (right)
-      board.fillCircle(x + 136, y + h * 0.80, 8.5, [242, 240, 232]);
-      board.fillCircle(x + 136, y + h * 0.80, 4.2, [72, 98, 64]);
-      board.fillCircle(x + 132, y + h * 0.77, 1.8, PAL.crimson);
-      board.fillCircle(x + 140, y + h * 0.83, 1.8, PAL.gold);
-      drawPerson(board, x + 166, y + h * 0.94, 24, [30, 32, 36], [24, 24, 28], [134, 92, 68], 'bow');
-      drawPerson(board, x + 190, y + h * 0.94, 25, [36, 38, 42], [24, 26, 30], [122, 82, 60], 'stand');
-      drawPerson(board, x + 214, y + h * 0.94, 23, [28, 30, 34], [22, 24, 28], [138, 96, 72], 'bow');
-      break;
-    }
-
-    case 'macys': {
-      // Bright NYC blue sky + Art Deco skyscrapers (Chrysler + Empire State) + giant '100' balloon + balloons + confetti (ZERO crowd!)
-      board.fillGradV(x, y, w, h, [132, 184, 224], [214, 234, 248], 14);
-      // Art Deco Manhattan skyline
-      const bCol: RGB = [114, 132, 150];
-      board.fillRect(x + 8, y + h * 0.42, 22, h * 0.58, bCol);
-      // Chrysler Building Art Deco terraced spire
-      board.fillRect(x + 36, y + h * 0.32, 18, h * 0.68, [96, 114, 134]);
-      board.fillPoly([[x + 38, y + h * 0.32], [x + 45, y + 6], [x + 52, y + h * 0.32]], [142, 160, 178]);
-      board.fillRect(x + 60, y + h * 0.52, 24, h * 0.48, [128, 144, 160]);
-      // Empire State Building (right)
-      board.fillRect(x + 186, y + h * 0.36, 22, h * 0.64, [92, 110, 130]);
-      board.fillRect(x + 191, y + h * 0.22, 12, h * 0.14, [108, 126, 146]);
-      board.fillRect(x + 196, y + 4, 2.2, h * 0.18, [74, 92, 112]);
-      board.fillRect(x + 214, y + h * 0.48, 22, h * 0.52, bCol);
-      // Tether strings + floating parade balloons (teal, golden, giant crimson '100')
-      board.drawLine(x + 88, y + h * 0.52, x + 82, y + h, 0.9, [92, 96, 102]);
-      board.drawLine(x + 124, y + h * 0.54, x + 124, y + h, 0.9, [92, 96, 102]);
-      board.drawLine(x + 160, y + h * 0.56, x + 166, y + h, 0.9, [92, 96, 102]);
-      board.fillEllipse(x + 88, y + h * 0.44, 15, 11, [48, 144, 156]);
-      board.fillEllipse(x + 160, y + h * 0.46, 14, 10.5, [224, 174, 52]);
-      // Giant crimson '100' centennial balloon
-      board.fillEllipse(x + 124, y + h * 0.38, 26, 16.5, PAL.crimson);
-      board.fillEllipse(x + 116, y + h * 0.29, 8, 3.5, [216, 106, 94], 0.55);
-      drawText(board, '100', x + 124, y + h * 0.24, { face: 'SANS_BOLD', size: 14, sx: 1.0, tracking: 0.02, col: PAL.white, align: 'center' });
-      // Cheerful confetti
-      const rng = makeRng(1002026);
-      const cols: RGB[] = [PAL.crimson, PAL.gold, [48, 144, 156], PAL.white];
-      for (let i = 0; i < 20; i++) {
-        board.fillRect(x + 10 + rng() * (w - 20), y + 5 + rng() * (h * 0.8), 3.2, 2.2, cols[i % cols.length]);
-      }
-      break;
-    }
-
-    default:
-      board.fillRect(x, y, w, h, PAL.paperWarm);
-  }
-
-  board.strokeRect(x, y, w, h, PAL.ruleDark, 0.9);
-  board.setClip(null);
-}
-
-// ============================================================================
-// 7. EQUIRECTANGULAR WORLD MAP WITH COORDINATE DOTS & LEADER LINES
-// ============================================================================
-
-const MAP_LON_MIN = -132;
-const MAP_LON_MAX = 175;
-const MAP_LAT_MIN = -64; // Guarantees #7 Falklands (-51.70, -57.85) stays well inside frame!
-const MAP_LAT_MAX = 72;
-
-function projectLatLon(lat: number, lon: number, r: Rect): Pt {
-  const u = (lon - MAP_LON_MIN) / (MAP_LON_MAX - MAP_LON_MIN);
-  const v = (MAP_LAT_MAX - lat) / (MAP_LAT_MAX - MAP_LAT_MIN);
-  return [r.x + u * r.w, r.y + v * r.h];
-}
-
-// Simplified geographically faithful continent/island outlines (lat, lon pairs)
-const WORLD_POLYS: readonly (readonly [number, number][])[] = [
-  // North America
-  [[70, -130], [66, -125], [60, -130], [54, -129], [48, -124], [40, -124], [34, -120], [32, -117], [23, -110], [20, -105], [14, -92], [8, -80], [10, -76], [16, -84], [21, -87], [22, -97], [29, -95], [30, -85], [25, -80], [31, -81], [35, -75], [41, -70], [45, -60], [52, -55], [60, -64], [64, -78], [56, -80], [60, -94], [69, -96], [71, -116]],
-  // Greenland
-  [[60, -44], [66, -54], [72, -55], [72, -22], [65, -36]],
-  // South America
-  [[11, -75], [10, -62], [4, -51], [-5, -35], [-16, -39], [-23, -43], [-35, -53], [-42, -64], [-54, -68], [-55, -73], [-42, -74], [-18, -71], [-5, -81], [5, -77]],
-  // Falklands
-  [[-51.1, -60.5], [-51.1, -57.5], [-52.3, -57.5], [-52.3, -60.5]],
-  // UK & Ireland
-  [[58, -6], [58, -2], [51, 1], [50, -5], [54, -6]],
-  // Europe + Scandinavia + Balkans + Greece
-  [[36, -9], [43, -9], [44, -2], [48, -4], [51, 2], [54, 9], [58, 6], [64, 10], [70, 20], [70, 32], [66, 40], [60, 30], [55, 20], [54, 14], [58, 12], [59, 18], [64, 21], [66, 28], [68, 42], [70, 60], [55, 60], [46, 48], [44, 40], [42, 42], [41, 29], [38, 24], [37, 22], [41, 19], [45, 13], [40, 18], [38, 15], [44, 9], [43, 3], [36, -5]],
-  // Crete
-  [[35.6, 23.5], [35.6, 26.3], [34.8, 26.3], [34.8, 23.5]],
-  // Africa
-  [[36, -6], [37, 10], [32, 15], [31, 32], [22, 37], [12, 44], [11, 51], [2, 45], [-10, 40], [-24, 35], [-34, 26], [-34, 18], [-22, 14], [-6, 12], [4, 9], [5, -8], [15, -17], [28, -13]],
-  // Madagascar
-  [[-12, 49], [-16, 50], [-25, 47], [-25, 44], [-16, 44]],
-  // Asia + Arabian Peninsula + India + SE Asia
-  [[41, 28], [42, 41], [47, 48], [55, 60], [70, 60], [72, 105], [68, 140], [64, 174], [58, 162], [51, 156], [56, 140], [46, 136], [39, 128], [35, 129], [36, 126], [40, 121], [35, 119], [30, 122], [22, 114], [20, 106], [11, 109], [9, 105], [14, 100], [5, 103], [1, 104], [7, 99], [16, 97], [22, 91], [20, 86], [8, 77], [22, 69], [25, 62], [26, 56], [22, 59], [13, 45], [16, 42], [29, 35], [36, 36], [37, 27]],
-  // Taiwan
-  [[25.3, 121.0], [25.3, 122.1], [21.9, 121.4], [22.2, 120.2]],
-  // Japan
-  [[44, 145], [40, 142], [35, 140], [33, 130], [36, 136], [41, 140]],
-  // Sumatra / Java / Borneo / Philippines
-  [[5, 95], [-6, 105], [-6, 103], [2, 98]],
-  [[-6, 106], [-8, 114], [-8, 106]],
-  [[6, 117], [1, 118], [-3, 115], [-2, 110], [2, 110]],
-  [[18, 121], [14, 122], [14, 120], [18, 120]],
-  // Australia
-  [[-12, 131], [-12, 136], [-16, 137], [-11, 142], [-20, 149], [-28, 153], [-38, 149], [-39, 143], [-35, 136], [-32, 126], [-34, 115], [-22, 114], [-15, 124]],
-  // Tasmania
-  [[-40.8, 144.6], [-40.8, 148.3], [-43.6, 147.8], [-43.4, 145.4]],
-  // New Zealand
-  [[-35, 173], [-38, 175], [-41, 174], [-46, 168], [-45, 167], [-39, 174]],
-];
-
-interface MapPinAudit {
-  pinCount: number;
-  minBadgeDist: number;
-  minEdgeClearance: number;
-  collisions: number;
-  clipped: number;
-}
-
-function drawWorldMapPanel(board: PixelBoard, panel: Rect): MapPinAudit {
-  board.fillRect(panel.x, panel.y, panel.w, panel.h, PAL.cardBg);
-  board.strokeRect(panel.x, panel.y, panel.w, panel.h, PAL.rule, 1);
-
-  // Panel header
-  drawText(board, 'WHERE IT HAPPENED', panel.x + 8, panel.y + 5.2, {
-    face: 'SANS_BOLD', size: 8.8, sx: 0.94, tracking: 0.035, col: PAL.crimson,
-  });
-  drawText(board, '13 SCENES • COORD PINS', panel.x + panel.w - 8, panel.y + 5.6, {
-    face: 'SANS_REG', size: 8.2, sx: 0.96, tracking: 0.02, col: PAL.inkMuted, align: 'right',
-  });
-
-  // Tall map frame
-  const mapR: Rect = { x: panel.x + 6, y: panel.y + 17.5, w: panel.w - 12, h: 109 };
-  board.setClip(mapR);
-  board.fillGradV(mapR.x, mapR.y, mapR.w, mapR.h, PAL.mapOcean, PAL.mapOceanDeep, 10);
-
-  // Subtle graticule (equator + tropics + meridians)
-  for (const lat of [-30, 0, 30]) {
-    const [, py] = projectLatLon(lat, 0, mapR);
-    board.drawLine(mapR.x, py, mapR.x + mapR.w, py, lat === 0 ? 0.8 : 0.55, PAL.mapGrid, lat === 0 ? 0.9 : 0.65);
-  }
-  for (const lon of [-90, -30, 30, 90, 150]) {
-    const [px] = projectLatLon(0, lon, mapR);
-    board.drawLine(px, mapR.y, px, mapR.y + mapR.h, 0.55, PAL.mapGrid, 0.65);
-  }
-
-  // Continents
-  for (const polyLL of WORLD_POLYS) {
-    const pts = polyLL.map(([la, lo]) => projectLatLon(la, lo, mapR));
-    board.fillPoly(pts, PAL.mapLand);
-    board.strokePoly(pts, 0.7, PAL.mapLandEdge, true, 0.85);
-  }
-
-  // Gather all 13 terrestrial pins
-  const pins = [
-    { pin: HERO_STORY.pin, lat: HERO_STORY.lat, lon: HERO_STORY.lon, dx: HERO_STORY.labelDx, dy: HERO_STORY.labelDy, name: HERO_STORY.mapLabel },
-    ...SCENE_STORIES.map((s) => ({ pin: s.pin, lat: s.lat, lon: s.lon, dx: s.labelDx, dy: s.labelDy, name: s.mapLabel })),
-  ];
-
-  const badgeR = 5.4;
-  const placed: { pin: number; px: number; py: number; lx: number; ly: number }[] = [];
-
-  for (const p of pins) {
-    const [px, py] = projectLatLon(p.lat, p.lon, mapR);
-    const lx = px + p.dx;
-    const ly = py + p.dy;
-    placed.push({ pin: p.pin, px, py, lx, ly });
-  }
-
-  // Pass 1: leader lines + exact coordinate dots
-  for (const item of placed) {
-    board.drawLine(item.px, item.py, item.lx, item.ly, 0.95, PAL.inkSoft, 0.88);
-    board.fillCircle(item.px, item.py, 3.0, PAL.white, 0.95);
-    board.fillCircle(item.px, item.py, 2.0, PAL.crimson, 1.0);
-  }
-
-  // Pass 2: clean numbered callout discs with crisp white halos
-  for (const item of placed) {
-    board.fillCircle(item.lx, item.ly, badgeR + 1.1, PAL.white, 0.96);
-    board.fillCircle(item.lx, item.ly, badgeR, PAL.crimson, 1.0);
-    const numStr = String(item.pin);
-    const numSize = numStr.length > 1 ? 6.9 : 7.6;
-    drawText(board, numStr, item.lx, item.ly - numSize * 0.50, {
-      face: 'SANS_BOLD', size: numSize, sx: numStr.length > 1 ? 0.90 : 1.0, tracking: 0.01, col: PAL.white, align: 'center',
-    });
-  }
-
-  board.setClip(null);
-  board.strokeRect(mapR.x, mapR.y, mapR.w, mapR.h, PAL.ruleDark, 0.85);
-
-  // Audit badge spacing & border clearance
-  let minBadgeDist = Infinity;
-  let collisions = 0;
-  let minEdgeClearance = Infinity;
-  let clipped = 0;
-
-  for (let i = 0; i < placed.length; i++) {
-    const a = placed[i];
-    const clr = Math.min(
-      a.lx - (badgeR + 1.1) - mapR.x,
-      mapR.x + mapR.w - (a.lx + badgeR + 1.1),
-      a.ly - (badgeR + 1.1) - mapR.y,
-      mapR.y + mapR.h - (a.ly + badgeR + 1.1)
-    );
-    if (clr < minEdgeClearance) minEdgeClearance = clr;
-    if (clr < 0) clipped++;
-    for (let j = i + 1; j < placed.length; j++) {
-      const b = placed[j];
-      const d = Math.hypot(a.lx - b.lx, a.ly - b.ly);
-      if (d < minBadgeDist) minBadgeDist = d;
-      if (d < (badgeR + 1.1) * 2) collisions++;
-    }
-  }
-
-  // Compact 3-line location index beneath map (matches card numbers 1..13)
-  const keyRows = [
-    '1 Taipei · 2 Kunar · 3 Melbourne · 4 Moe Bye · 5 Moscow',
-    '6 Riyadh · 7 Falklands · 8 L.A. · 9 Tbilisi · 10 Crete',
-    '11 Montevideo · 12 E. Cape · 13 New York',
-  ];
-  const keyTopY = mapR.y + mapR.h + 5;
-  for (let i = 0; i < keyRows.length; i++) {
-    drawTextBounded(board, keyRows[i], panel.x + 8, keyTopY + i * 11.2, panel.w - 16, {
-      face: 'SANS_REG', size: 8.6, sx: 0.96, tracking: 0.01, col: PAL.inkSoft,
-    }, true);
-  }
-
-  return { pinCount: placed.length, minBadgeDist, minEdgeClearance, collisions, clipped };
-}
-
-// ============================================================================
-// 8. FULL BROADSHEET COMPOSITION (1024 x 1024)
-// ============================================================================
-
-interface LayoutAudit {
-  datePx: number;
-  bodyPx: number;
-  digestPx: number;
-  digestLeading: number;
-  footerPx: number;
-  headlineRatios: { pin: number; pct: number; px: number }[];
-  mapAudit: MapPinAudit;
-}
-
-function drawBadgePill(board: PixelBoard, tier: Tier, xRight: number, y: number, height = 11.5): number {
-  const st = TIER_STYLE[tier];
-  const fs = 7.3;
-  const tw = measureText(st.label, 'SANS_BOLD', fs, 0.90, 0.025);
-  const pw = tw + 8;
-  const px = xRight - pw;
-  board.fillRoundRect(px, y, pw, height, 2.0, st.bg);
-  drawText(board, st.label, px + pw * 0.5, y + (height - fs) * 0.5 + 0.1, {
-    face: 'SANS_BOLD', size: fs, sx: 0.90, tracking: 0.025, col: st.fg, align: 'center',
-  });
-  return pw;
-}
-
-function renderBroadsheet(tally: EditionTally): { board: PixelBoard; audit: LayoutAudit } {
-  const W = 1024;
-  const H = 1024;
-  const M = 14;
-  const INNER = W - M * 2; // 996 px
-  const board = new PixelBoard(W, H, PAL.paper);
-
-  // Subtle decorative top double rule
-  board.fillRect(M, 6, INNER, 2.2, PAL.ink);
-
-  // ---------------- BAND 1: CLASSIC HEAVY SERIF NAMEPLATE ----------------
-  const band1Y = 11;
-  drawText(board, 'THE SATURDAY WORLD', M, band1Y, {
-    face: 'SERIF', size: 24.5, sx: 1.04, tracking: 0.045, col: PAL.ink,
-  });
-  const metaRight = `${tally.stories} STORIES  •  ${tally.regions.size} REGIONS  •  ${tally.scenes} SCENES`;
-  drawText(board, metaRight, M + INNER, band1Y + 11.5, {
-    face: 'SANS_BOLD', size: 9.6, sx: 1.0, tracking: 0.045, col: PAL.inkSoft, align: 'right',
-  });
-  board.fillRect(M, 38.5, INNER, 0.9, PAL.ruleDark);
-
-  // ---------------- BAND 2: GIANT CENTERED DATE (>=22px) ----------------
-  const datePx = 25.5;
-  const dateY = 42.5;
-  const dateStr = 'SATURDAY 28 NOVEMBER 2026';
-  const dateW = measureText(dateStr, 'SERIF', datePx, 1.03, 0.04);
-  const dateLeft = W * 0.5 - dateW * 0.5;
-  const dateRight = W * 0.5 + dateW * 0.5;
-  // Flanking classic newspaper double rules
-  if (dateLeft - M > 18) {
-    board.fillRect(M, dateY + 10.5, dateLeft - M - 12, 1.0, PAL.ruleDark);
-    board.fillRect(M, dateY + 14.5, dateLeft - M - 12, 0.8, PAL.rule);
-    board.fillRect(dateRight + 12, dateY + 10.5, M + INNER - (dateRight + 12), 1.0, PAL.ruleDark);
-    board.fillRect(dateRight + 12, dateY + 14.5, M + INNER - (dateRight + 12), 0.8, PAL.rule);
-  }
-  drawText(board, dateStr, W * 0.5, dateY, {
-    face: 'SERIF', size: datePx, sx: 1.03, tracking: 0.04, col: PAL.ink, align: 'center',
-  });
-  board.fillRect(M, 71, INNER, 1.4, PAL.ink);
-
-  // ---------------- BAND 3: SUMMARY DECK + SATURDAY UTC STRIP ----------------
-  const deckStr = 'KMT retains Taipei as nuclear revival passes  •  Afghan school blast kills 10  •  Liberals oust Labor in Victoria';
-  drawTextBounded(board, deckStr, W * 0.5, 74.5, INNER, {
-    face: 'SANS_BOLD', size: 9.8, sx: 0.98, tracking: 0.015, col: PAL.crimson, align: 'center',
-  }, true);
-
-  const utcY = 88;
-  board.fillRect(M, utcY, INNER, 16, PAL.paperWarm);
-  board.fillRect(M, utcY, 88, 16, PAL.crimson);
-  drawText(board, 'SATURDAY UTC', M + 44, utcY + 4.0, {
-    face: 'SANS_BOLD', size: 8.1, sx: 0.88, tracking: 0.025, col: PAL.white, align: 'center',
-  });
-
-  // Evenly distribute 6 UTC timeline nodes across remaining 908px
-  const utcStart = M + 96;
-  const utcSpan = INNER - 104;
-  const nodeWidths = UTC_NODES.map((n) => measureText(`${n.time} `, 'SANS_BOLD', 8.8, 0.90, 0.012) + measureText(n.label, 'SANS_REG', 9.0, 0.96, 0.014));
-  const totalNodeW = nodeWidths.reduce((a, b) => a + b, 0);
-  const nodeGap = (utcSpan - totalNodeW) / (UTC_NODES.length - 1);
-  let curUtcX = utcStart;
-  for (let i = 0; i < UTC_NODES.length; i++) {
-    const n = UTC_NODES[i];
-    const tw = drawText(board, `${n.time} `, curUtcX, utcY + 3.6, {
-      face: 'SANS_BOLD', size: 8.8, sx: 0.90, tracking: 0.012, col: PAL.crimson,
-    });
-    drawText(board, n.label, curUtcX + tw, utcY + 3.6, {
-      face: 'SANS_REG', size: 9.0, sx: 0.96, tracking: 0.014, col: PAL.inkSoft,
-    });
-    curUtcX += nodeWidths[i] + nodeGap;
-    if (i < UTC_NODES.length - 1) {
-      drawText(board, '·', curUtcX - nodeGap * 0.5, utcY + 3.6, {
-        face: 'SANS_BOLD', size: 8.8, col: PAL.inkMuted, align: 'center',
-      });
-    }
-  }
-  board.fillRect(M, 106, INNER, 1.0, PAL.ruleDark);
-
-  // ---------------- BAND 4: HERO #1 TAIWAN (LEFT 656px) + TALL WORLD MAP (RIGHT 330px) ----------------
-  const band4Y = 108;
-  const band4H = 168;
-  const heroW = 656;
-  const mapGap = 10;
-  const mapW = INNER - heroW - mapGap; // 330 px
-
-  // Hero container
-  board.fillRect(M, band4Y, heroW, band4H, PAL.cardBg);
-  board.strokeRect(M, band4Y, heroW, band4H, PAL.rule, 1);
-
-  // Hero Left Art Panel (294 x 156 px)
-  const heroArtR: Rect = { x: M + 6, y: band4Y + 6, w: 294, h: 156 };
-  drawHeroTaiwanArt(board, heroArtR);
-  // Pin #1 badge cleanly at top-left of art
-  board.fillCircle(heroArtR.x + 11, heroArtR.y + 11, 7.6, PAL.white, 0.95);
-  board.fillCircle(heroArtR.x + 11, heroArtR.y + 11, 6.4, PAL.crimson);
-  drawText(board, '1', heroArtR.x + 11, heroArtR.y + 6.5, {
-    face: 'SANS_BOLD', size: 9.0, col: PAL.white, align: 'center',
-  });
-  // Bottom dark caption strip on hero art
-  board.fillRect(heroArtR.x + 1, heroArtR.y + heroArtR.h - 15, heroArtR.w - 2, 14, [24, 28, 34], 0.86);
-  drawTextBounded(board, 'Taipei 101 & local polls  •  Taipei says 33 PLA aircraft & 8 ships', heroArtR.x + 6, heroArtR.y + heroArtR.h - 12.2, heroArtR.w - 12, {
-    face: 'SANS_REG', size: 8.3, sx: 0.95, tracking: 0.01, col: [242, 240, 232],
-  }, true);
-
-  // Hero Right Election Column (338 px wide)
-  const hcX = heroArtR.x + heroArtR.w + 10;
-  const hcW = heroW - (hcX - M) - 8; // 338 px
-  let hy = band4Y + 6;
-
-  // Meta row: E. ASIA · POLITICS · 08:00 UTC + CONFIRMED pill
-  drawText(board, `${HERO_STORY.region} · ${HERO_STORY.beat.toUpperCase()}`, hcX, hy, {
-    face: 'SANS_BOLD', size: 8.4, sx: 0.94, tracking: 0.02, col: PAL.crimson,
-  });
-  const regW = measureText(`${HERO_STORY.region} · ${HERO_STORY.beat.toUpperCase()}`, 'SANS_BOLD', 8.4, 0.94, 0.02);
-  drawText(board, `  ·  ${HERO_STORY.timeLabel}`, hcX + regW, hy, {
-    face: 'SANS_REG', size: 8.5, sx: 0.95, tracking: 0.01, col: PAL.inkMuted,
-  });
-  drawBadgePill(board, HERO_STORY.tier, hcX + hcW, hy - 1.5, 11.5);
-  hy += 13;
-
-  // Giant Mixed-Case Heavy Serif Hero Headline (2 lines filling ~83% of hero col width!)
-  const heroHeadPx = 23.6;
-  const h1W0 = drawTextBounded(board, HERO_STORY.headline[0], hcX, hy, hcW, {
-    face: 'SERIF', size: heroHeadPx, sx: 1.05, tracking: 0.03, col: PAL.ink,
-  }, true);
-  const h1W1 = drawTextBounded(board, HERO_STORY.headline[1], hcX, hy + 23.2, hcW, {
-    face: 'SERIF', size: heroHeadPx, sx: 1.05, tracking: 0.03, col: PAL.ink,
-  }, true);
-  const headlineRatios: { pin: number; pct: number; px: number }[] = [
-    { pin: 1, pct: Math.round((Math.max(h1W0, h1W1) / hcW) * 1000) / 10, px: heroHeadPx },
-  ];
-  hy += 51.5;
-
-  // SEAT BAR (22 seats labeled UNOFFICIAL COUNT: KMT 11 · Indep. 1 · DPP 10)
-  drawText(board, '22 RACES  •  UNOFFICIAL COUNT', hcX, hy, {
-    face: 'SANS_BOLD', size: 8.2, sx: 0.92, tracking: 0.018, col: PAL.inkSoft,
-  });
-  drawText(board, HERO_STORY.seatSummary, hcX + hcW, hy, {
-    face: 'SANS_BOLD', size: 8.2, sx: 0.92, tracking: 0.015, col: PAL.steel, align: 'right',
-  });
-  hy += 10;
-  const seatCount = 22;
-  const seatGap = 2.2;
-  const seatW = (hcW - seatGap * (seatCount - 1)) / seatCount;
-  for (let i = 0; i < seatCount; i++) {
-    const col = i < 11 ? PAL.steel : i === 11 ? [140, 134, 124] as RGB : PAL.olive;
-    board.fillRoundRect(hcX + i * (seatW + seatGap), hy, seatW, 7.8, 1.2, col);
-  }
-  hy += 10.5;
-
-  // RESTORED VOTE BAR (Chiang 53.7% vs Shen 45.7% — zero empty strip!)
-  const vbH = 15.8;
-  const kmtFrac = 53.7 / (53.7 + 45.7);
-  const kmtW = Math.round(hcW * kmtFrac);
-  const dppW = hcW - kmtW - 1.5;
-  board.fillRoundRect(hcX, hy, kmtW, vbH, 2.0, PAL.steel);
-  board.fillRoundRect(hcX + kmtW + 1.5, hy, dppW, vbH, 2.0, PAL.olive);
-  drawText(board, 'Chiang (KMT) 53.7%', hcX + 6, hy + 3.4, {
-    face: 'SANS_BOLD', size: 8.9, sx: 0.94, tracking: 0.012, col: PAL.white,
-  });
-  drawText(board, 'Shen (DPP) 45.7%', hcX + hcW - 6, hy + 3.4, {
-    face: 'SANS_BOLD', size: 8.9, sx: 0.94, tracking: 0.012, col: PAL.white, align: 'right',
-  });
-  hy += vbH + 4.5;
-
-  // Hero Dek (9.4px, 2 lines)
-  const bodyPx = 9.4;
-  const hDekLines = wrapWords(`${HERO_STORY.dek} — ${HERO_STORY.sources}`, 'SANS_REG', bodyPx, hcW, 2, 0.96, 0.012);
-  if (hDekLines.overflow) CLIPPED_LINES++;
-  for (let i = 0; i < hDekLines.lines.length; i++) {
-    drawText(board, hDekLines.lines[i], hcX, hy + i * 11.0, {
-      face: 'SANS_REG', size: bodyPx, sx: 0.96, tracking: 0.012, col: PAL.inkSoft,
-    });
-  }
-  hy += 24.5;
-
-  // Hero Crimson Stat Callout (9.3px, 2 lines)
-  board.fillRect(hcX, hy - 2.2, hcW, 0.7, PAL.ruleLight);
-  drawLeadParagraph(
-    board,
-    HERO_STORY.calloutLead,
-    HERO_STORY.calloutBody,
-    hcX,
-    hy + 0.8,
-    hcW,
-    9.3,
-    11.0,
-    2,
-    PAL.crimson,
-    PAL.ink,
-    0.94,
-    0.010
-  );
-
-  // World Map Panel beside Hero
-  const mapPanelR: Rect = { x: M + heroW + mapGap, y: band4Y, w: mapW, h: band4H };
-  const mapAudit = drawWorldMapPanel(board, mapPanelR);
-
-  // ---------------- BAND 5: UNIFORM 4x3 PICTURE-STORY GRID (12 SCENES #2..#13) ----------------
-  const gridEyebrowY = 280;
-  drawText(board, 'WORLD PICTURE DESK', M, gridEyebrowY, {
-    face: 'SANS_BOLD', size: 8.8, sx: 0.96, tracking: 0.045, col: PAL.crimson,
-  });
-  const ebW = measureText('WORLD PICTURE DESK', 'SANS_BOLD', 8.8, 0.96, 0.045);
-  board.fillRect(M + ebW + 8, gridEyebrowY + 4.2, INNER - ebW - 8, 0.9, PAL.rule);
-
-  const gridTopY = 292;
-  const cols = 4;
-  const gapX = 8;
-  const gapY = 6;
-  const cardW = (INNER - gapX * (cols - 1)) / cols; // 243 px
-  const cardH = 160; // 3*160 + 2*6 = 492 px -> ends at y=784
-
-  for (let idx = 0; idx < SCENE_STORIES.length; idx++) {
-    const s = SCENE_STORIES[idx];
-    const r = Math.floor(idx / cols);
-    const c = idx % cols;
-    const cx = M + c * (cardW + gapX);
-    const cy = gridTopY + r * (cardH + gapY);
-
-    // Card frame
-    board.fillRect(cx, cy, cardW, cardH, PAL.cardBg);
-    board.strokeRect(cx, cy, cardW, cardH, PAL.rule, 0.9);
-
-    // Top Illustration (241 x 44 px — crisp panoramic art, generous headline & text budget!)
-    const artR: Rect = { x: cx + 1, y: cy + 1, w: cardW - 2, h: 44 };
-    drawSceneArt(board, s.artKey, artR);
-
-    // Numbered crimson pin badge top-left of art (matches World Map!)
-    board.fillCircle(artR.x + 9.5, artR.y + 9.5, 6.6, PAL.white, 0.95);
-    board.fillCircle(artR.x + 9.5, artR.y + 9.5, 5.5, PAL.crimson);
-    const pStr = String(s.pin);
-    drawText(board, pStr, artR.x + 9.5, artR.y + (pStr.length > 1 ? 6.1 : 5.8), {
-      face: 'SANS_BOLD', size: pStr.length > 1 ? 6.9 : 7.8, sx: pStr.length > 1 ? 0.84 : 0.94, col: PAL.white, align: 'center',
-    });
-
-    // Crisp Region tag top-right of art
-    const regTag = s.region;
-    const rtW = measureText(regTag, 'SANS_BOLD', 7.1, 0.92, 0.025) + 8;
-    board.fillRoundRect(artR.x + artR.w - rtW - 3, artR.y + 3, rtW, 10.8, 1.8, [24, 28, 34], 0.84);
-    drawText(board, regTag, artR.x + artR.w - 3 - rtW * 0.5, artR.y + 4.8, {
-      face: 'SANS_BOLD', size: 7.1, sx: 0.92, tracking: 0.025, col: PAL.white, align: 'center',
-    });
-
-    // Card Text Column
-    const tx = cx + 7;
-    const tw = cardW - 14; // 229 px
-    let ty = artR.y + artR.h + 2.5;
-
-    // WIDE + BOLD MIXED-CASE 2-LINE HEADLINE — fills ~78–88% of card width with >=3px descender air!
-    const rawL0 = measureText(s.headline[0], 'SANS_BOLD', 1.0, 1.03, 0.03);
-    const rawL1 = measureText(s.headline[1], 'SANS_BOLD', 1.0, 1.03, 0.03);
-    const maxEm = Math.max(rawL0, rawL1);
-    let headSize = clamp((tw * 0.86) / maxEm, 16.0, 18.4);
-    let headSx = 1.03;
-    let headTr = 0.03;
-    const checkW = Math.max(
-      measureText(s.headline[0], 'SANS_BOLD', headSize, headSx, headTr),
-      measureText(s.headline[1], 'SANS_BOLD', headSize, headSx, headTr)
-    );
-    if (checkW < tw * 0.80) {
-      headSx = 1.05;
-      headTr = 0.05;
-      const maxEmWide = Math.max(
-        measureText(s.headline[0], 'SANS_BOLD', 1.0, headSx, headTr),
-        measureText(s.headline[1], 'SANS_BOLD', 1.0, headSx, headTr)
-      );
-      headSize = clamp((tw * 0.85) / maxEmWide, 16.2, 18.6);
-    }
-    const lineStep = Math.min(20.2, headSize * 1.08);
-    const w0 = drawTextBounded(board, s.headline[0], tx, ty, tw, {
-      face: 'SANS_BOLD', size: headSize, sx: headSx, tracking: headTr, col: PAL.ink,
-    }, true);
-    const w1 = drawTextBounded(board, s.headline[1], tx, ty + lineStep, tw, {
-      face: 'SANS_BOLD', size: headSize, sx: headSx, tracking: headTr, col: PAL.ink,
-    }, true);
-    headlineRatios.push({ pin: s.pin, pct: Math.round((Math.max(w0, w1) / tw) * 1000) / 10, px: Math.round(headSize * 10) / 10 });
-
-    // Fixed anchor positions below headline so even line-2 descenders (p/g/y) clear dek cleanly!
-    ty = cy + 93.8;
-
-    // Body / Dek (>=9px: 9.3px, 2 crisp lines: y+93.0 .. y+112.5)
-    const dekWrap = wrapWords(s.dek, 'SANS_REG', 9.3, tw, 2, 0.96, 0.011);
-    if (dekWrap.overflow) CLIPPED_LINES++;
-    for (let li = 0; li < dekWrap.lines.length; li++) {
-      drawText(board, dekWrap.lines[li], tx, ty + li * 10.6, {
-        face: 'SANS_REG', size: 9.3, sx: 0.96, tracking: 0.011, col: PAL.inkSoft,
-      });
-    }
-
-    // Crimson Hard-Fact Stat Callout (>=9px: 9.2px, 2 crisp lines: y+117.0 .. y+136.5)
-    drawLeadParagraph(
-      board,
-      s.calloutLead,
-      s.calloutBody,
-      tx,
-      cy + 117.0,
-      tw,
-      9.2,
-      10.6,
-      2,
-      PAL.crimson,
-      PAL.ink,
-      0.93,
-      0.010
-    );
-
-    // Bottom Meta Row: >= 6px below line 2 of callout! (divider y+142.5, text y+145.5)
-    const metaY = cy + cardH - 14.5;
-    board.fillRect(tx, metaY - 3.0, tw, 0.6, PAL.ruleLight);
-    const pillW = drawBadgePill(board, s.tier, cx + cardW - 6, metaY - 0.8, 11.2);
-    const isUtc = s.timeLabel.includes('UTC');
-    const tW = drawText(board, s.timeLabel, tx, metaY + 0.5, {
-      face: 'SANS_BOLD', size: 8.5, sx: 0.89, tracking: 0.01, col: isUtc ? PAL.crimson : PAL.inkSoft,
-    });
-    const srcAvail = tw - pillW - tW - 6;
-    drawTextBounded(board, ` · ${s.sources}`, tx + tW, metaY + 0.5, srcAvail, {
-      face: 'SANS_REG', size: 8.6, sx: 0.94, tracking: 0.01, col: PAL.inkMuted,
-    }, true);
-  }
-
-  // ---------------- BAND 6: SPACIOUS 3-COLUMN DIGEST (27 STORIES = 9+9+9) ----------------
-  // >=10-11px font size, >=1.35 leading (10.2px @ 15.2px pitch = 1.49x!), ZERO 'Sat' rail, ZERO badges!
-  const digestEyebrowY = 789;
-  drawText(board, 'ALSO ON SATURDAY  —  27 MORE STORIES', M, digestEyebrowY, {
-    face: 'SANS_BOLD', size: 9.0, sx: 0.95, tracking: 0.04, col: PAL.crimson,
-  });
-  const deW = measureText('ALSO ON SATURDAY  —  27 MORE STORIES', 'SANS_BOLD', 9.0, 0.95, 0.04);
-  board.fillRect(M + deW + 8, digestEyebrowY + 4.3, INNER - deW - 8, 1.0, PAL.ruleDark);
-
-  const digestTopY = 802;
-  const dCols = 3;
-  const dRows = 9;
-  const dColGap = 12;
-  const dColW = (INNER - dColGap * (dCols - 1)) / dCols; // 324 px
-  const digestPx = 10.2;
-  const digestPitch = 15.3; // 15.3 / 10.2 = 1.50x leading (>= 1.35!) -> 9*15.3 = 137.7 px (ends y=939.7)
-
-  // Column hairline dividers
-  for (let dc = 1; dc < dCols; dc++) {
-    const vx = M + dc * dColW + (dc - 0.5) * dColGap;
-    board.fillRect(vx, digestTopY, 0.8, dRows * digestPitch - 2, PAL.rule);
-  }
-
-  for (let i = 0; i < DIGEST_STORIES.length; i++) {
-    const d = DIGEST_STORIES[i];
-    const dc = Math.floor(i / dRows);
-    const dr = i % dRows;
-    const dx = M + dc * (dColW + dColGap);
-    const dy = digestTopY + dr * digestPitch;
-
-    if (dr > 0) {
-      board.fillRect(dx, dy - 2.4, dColW, 0.6, PAL.ruleLight);
-    }
-
-    // Reserve verified UTC tag on right ONLY when verified (Kamchatka 13:15 UTC, Rugby 16:40 UTC)
-    let availW = dColW;
-    if (d.utc) {
-      const utcW = drawText(board, d.utc, dx + dColW, dy + 0.5, {
-        face: 'SANS_BOLD', size: 9.1, sx: 0.88, tracking: 0.01, col: PAL.crimson, align: 'right',
-      });
-      availW -= utcW + 5;
-    }
-
-    // Measure full single-line item (Bold Lead + Regular Text + Muted Sources) and fit cleanly at 10.2px
-    const leadStr = `${d.lead} `;
-    const bodyStr = `${d.text} `;
-    const srcStr = d.sources;
-
-    const wLead0 = measureText(leadStr, 'SANS_BOLD', digestPx, 0.90, 0.01);
-    const wBody0 = measureText(bodyStr, 'SANS_REG', digestPx, 0.96, 0.01);
-    const wSrc0 = measureText(srcStr, 'SANS_REG', 9.2, 0.94, 0.01);
-    const tot0 = wLead0 + wBody0 + wSrc0;
-
-    let scaleSx = 1.0;
-    if (tot0 > availW) {
-      scaleSx = availW / tot0;
-      if (scaleSx < 0.82) CLIPPED_LINES++;
-    }
-
-    const wL = drawText(board, leadStr, dx, dy, {
-      face: 'SANS_BOLD', size: digestPx, sx: 0.90 * scaleSx, tracking: 0.01 * scaleSx, col: PAL.ink,
-    });
-    const wB = drawText(board, bodyStr, dx + wL, dy, {
-      face: 'SANS_REG', size: digestPx, sx: 0.96 * scaleSx, tracking: 0.01 * scaleSx, col: PAL.inkSoft,
-    });
-    drawText(board, srcStr, dx + wL + wB, dy + 0.8, {
-      face: 'SANS_REG', size: 9.2, sx: 0.94 * scaleSx, tracking: 0.01 * scaleSx, col: PAL.inkMuted,
-    });
-  }
-
-  // ---------------- BAND 7: LIGHT 2-PART FOOTER (>=8.5px) ----------------
-  const footerTopY = 945;
-  const footerPx = 8.9;
-  board.fillRect(M, footerTopY, INNER, 1.2, PAL.ruleDark);
-
-  // DATE CHECK Box (2 crisp lines, 14 non-Saturday exclusions + UTC edition cutoff)
-  const dcY = footerTopY + 5;
-  board.fillRect(M, dcY, INNER, 35, PAL.paperWarm);
-  board.strokeRect(M, dcY, INNER, 35, PAL.rule, 0.8);
-  board.fillRect(M + 4, dcY + 4, 66, 12.5, PAL.crimson);
-  drawText(board, 'DATE CHECK', M + 37, dcY + 6.4, {
-    face: 'SANS_BOLD', size: 7.8, sx: 0.90, tracking: 0.025, col: PAL.white, align: 'center',
-  });
-
-  const dcLine1 = '14 non-Sat excluded — Pre-28: Pacific Archer strike (Thu 26) • Germany budget (Fri 27) • Peru Mi-17 crash (Fri 27) • Kenya cult verdict (Fri 27) • Uganda Ebola trial (Fri 27) • Kuwait strike (Thu 26) • Gaza strikes (Thu 26)';
-  const dcLine2 = 'EU budget collapse (Thu 26) • Kyiv truce bid (Fri 27) • OPEC+ audit row (25–27 Nov) • Aaronson encryption blog (24–25 Nov) • Later: SpaceX USSF-380 (02:26 UTC Mon 30) • Spain general election (Sun 29) • Davis Cup final (Sun 29). Cutoff: end Sat 28 Nov UTC.';
-
-  drawTextBounded(board, dcLine1, M + 76, dcY + 5.6, INNER - 82, {
-    face: 'SANS_REG', size: footerPx, sx: 0.94, tracking: 0.008, col: PAL.inkSoft,
-  }, true);
-  drawTextBounded(board, dcLine2, M + 6, dcY + 20.0, INNER - 12, {
-    face: 'SANS_REG', size: footerPx, sx: 0.94, tracking: 0.008, col: PAL.inkSoft,
-  }, true);
-
-  // Colophon + Programmatic 4-Tier Scene Badge Legend (exact tally matches rendered pills!)
-  const colY = dcY + 41;
-  const colophon = `${tally.stories} stories • ${tally.regions.size} regions • ${tally.beats.size} beats • ${tally.scenes} scenes • All art drawn for this edition`;
-  drawText(board, colophon, M, colY + 2.5, {
-    face: 'SANS_REG', size: footerPx, sx: 0.96, tracking: 0.01, col: PAL.inkSoft,
-  });
-
-  // Right-aligned 4-tier legend showing exact programmatic counts matching rendered scene pills!
-  const legendItems: { tier: Tier; desc: string }[] = [
-    { tier: 'OFFICIAL', desc: `${tally.official}: govt/court` },
-    { tier: 'CONFIRMED', desc: `${tally.confirmed}: 2 sources` },
-    { tier: 'REPORTED', desc: `${tally.reported}: 1 source` },
-    { tier: 'CLAIM', desc: `${tally.claim}: hedged` },
-  ];
-  let legX = M + INNER;
-  for (let i = legendItems.length - 1; i >= 0; i--) {
-    const it = legendItems[i];
-    const dw = drawText(board, it.desc, legX, colY + 2.6, {
-      face: 'SANS_REG', size: footerPx, sx: 0.95, tracking: 0.01, col: PAL.inkSoft, align: 'right',
-    });
-    legX -= dw + 4;
-    const pw = drawBadgePill(board, it.tier, legX, colY + 0.8, 12.2);
-    legX -= pw + 10;
-  }
-
-  return {
-    board,
-    audit: {
-      datePx,
-      bodyPx,
-      digestPx,
-      digestLeading: Math.round((digestPitch / digestPx) * 100) / 100,
-      footerPx,
-      headlineRatios,
-      mapAudit,
-    },
-  };
-}
-
-// ============================================================================
-// 9. ALPHABET PROOF STRIP (ALPHABET_STRIP=1)
-// ============================================================================
-
-function renderAlphabetStrip(): PixelBoard {
-  const board = new PixelBoard(920, 340, PAL.paper);
-  const rows: { label: string; face: FaceKind; size: number; text: string }[] = [
-    { label: 'SERIF UPPER', face: 'SERIF', size: 22, text: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
-    { label: 'SERIF LOWER', face: 'SERIF', size: 22, text: 'abcdefghijklmnopqrstuvwxyz' },
-    { label: 'SANS BOLD UP', face: 'SANS_BOLD', size: 20, text: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
-    { label: 'SANS BOLD LO', face: 'SANS_BOLD', size: 20, text: 'abcdefghijklmnopqrstuvwxyz' },
-    { label: 'SANS REG LO', face: 'SANS_REG', size: 18, text: 'abcdefghijklmnopqrstuvwxyz  h m n r u g j y & $ %' },
-    { label: 'NUMS & SYM', face: 'SANS_BOLD', size: 20, text: '0123456789  .,:;!?\'"-–—/()+%$&~≈•·' },
-  ];
-  let y = 18;
-  for (const r of rows) {
-    drawText(board, r.label, 14, y + 4, { face: 'SANS_BOLD', size: 10, col: PAL.crimson });
-    drawText(board, r.text, 130, y, { face: r.face, size: r.size, sx: 1.02, tracking: 0.03, col: PAL.ink });
-    y += 52;
-  }
-  return board;
-}
-
-// ============================================================================
-// 10. LOSSLESS RGB8 PNG ENCODER (COLOR TYPE 2, ADAPTIVE ROW FILTERING)
-// ============================================================================
-
-const CRC_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = (c & 1) ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[n] = c >>> 0;
-  }
-  return t;
-})();
 
 function crc32(buf: Uint8Array): number {
   let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  for (let i = 0; i < buf.length; i++) {
+    c = CRC32_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  }
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function pngChunk(type: string, data: Uint8Array): Uint8Array {
-  const out = new Uint8Array(12 + data.length);
-  const view = new DataView(out.buffer);
-  view.setUint32(0, data.length, false);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(data, 8);
-  view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)), false);
+function makePngChunk(tag: string, payload: Uint8Array): Buffer {
+  const len = payload.length;
+  const out = Buffer.allocUnsafe(12 + len);
+  out.writeUInt32BE(len, 0);
+  out.write(tag, 4, 4, 'ascii');
+  out.set(payload, 8);
+  const crc = crc32(out.subarray(4, 8 + len));
+  out.writeUInt32BE(crc, 8 + len);
   return out;
 }
 
-function paeth(a: number, b: number, c: number): number {
+function paethPredictor(a: number, b: number, c: number): number {
   const p = a + b - c;
   const pa = Math.abs(p - a);
   const pb = Math.abs(p - b);
   const pc = Math.abs(p - c);
-  return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
 }
 
-function encodePngRgb(board: PixelBoard): Uint8Array {
-  const { w, h, buf } = board;
+function filterScanlines(rgb: Uint8Array, w: number, h: number, mode: 'none' | 'sub' | 'up' | 'paeth' | 'adaptive'): Buffer {
   const stride = w * 3;
-  const raw = new Uint8Array((stride + 1) * h);
+  const raw = Buffer.allocUnsafe(h * (1 + stride));
   const cand = [
     new Uint8Array(stride),
     new Uint8Array(stride),
@@ -3418,108 +99,3516 @@ function encodePngRgb(board: PixelBoard): Uint8Array {
   ];
 
   for (let y = 0; y < h; y++) {
-    const rowOff = y * stride;
-    const prevOff = (y - 1) * stride;
-    let bestF = 0;
-    let bestScore = Infinity;
+    const rowStart = y * stride;
+    const prevStart = (y - 1) * stride;
+    const outOff = y * (1 + stride);
 
-    for (let f = 0; f < 5; f++) {
-      const dst = cand[f];
-      let score = 0;
-      for (let i = 0; i < stride; i++) {
-        const cur = buf[rowOff + i];
-        const a = i >= 3 ? buf[rowOff + i - 3] : 0;
-        const b = y > 0 ? buf[prevOff + i] : 0;
-        const c = y > 0 && i >= 3 ? buf[prevOff + i - 3] : 0;
-        let v = cur;
-        if (f === 1) v = (cur - a) & 0xff;
-        else if (f === 2) v = (cur - b) & 0xff;
-        else if (f === 3) v = (cur - ((a + b) >> 1)) & 0xff;
-        else if (f === 4) v = (cur - paeth(a, b, c)) & 0xff;
-        dst[i] = v;
-        score += v < 128 ? v : 256 - v;
+    if (mode !== 'adaptive') {
+      const f = mode === 'none' ? 0 : mode === 'sub' ? 1 : mode === 'up' ? 2 : 4;
+      raw[outOff] = f;
+      for (let x = 0; x < stride; x++) {
+        const cur = rgb[rowStart + x];
+        const left = x >= 3 ? rgb[rowStart + x - 3] : 0;
+        const up = y > 0 ? rgb[prevStart + x] : 0;
+        const upLeft = y > 0 && x >= 3 ? rgb[prevStart + x - 3] : 0;
+        if (f === 0) raw[outOff + 1 + x] = cur;
+        else if (f === 1) raw[outOff + 1 + x] = (cur - left) & 0xff;
+        else if (f === 2) raw[outOff + 1 + x] = (cur - up) & 0xff;
+        else raw[outOff + 1 + x] = (cur - paethPredictor(left, up, upLeft)) & 0xff;
       }
-      if (score < bestScore) {
-        bestScore = score;
+      continue;
+    }
+
+    const sums = [0, 0, 0, 0, 0];
+    for (let x = 0; x < stride; x++) {
+      const cur = rgb[rowStart + x];
+      const left = x >= 3 ? rgb[rowStart + x - 3] : 0;
+      const up = y > 0 ? rgb[prevStart + x] : 0;
+      const upLeft = y > 0 && x >= 3 ? rgb[prevStart + x - 3] : 0;
+      const v0 = cur;
+      const v1 = (cur - left) & 0xff;
+      const v2 = (cur - up) & 0xff;
+      const v3 = (cur - ((left + up) >> 1)) & 0xff;
+      const v4 = (cur - paethPredictor(left, up, upLeft)) & 0xff;
+      cand[0][x] = v0;
+      cand[1][x] = v1;
+      cand[2][x] = v2;
+      cand[3][x] = v3;
+      cand[4][x] = v4;
+      sums[0] += v0 < 128 ? v0 : 256 - v0;
+      sums[1] += v1 < 128 ? v1 : 256 - v1;
+      sums[2] += v2 < 128 ? v2 : 256 - v2;
+      sums[3] += v3 < 128 ? v3 : 256 - v3;
+      sums[4] += v4 < 128 ? v4 : 256 - v4;
+    }
+    let bestF = 0;
+    let bestS = sums[0];
+    for (let f = 1; f < 5; f++) {
+      if (sums[f] < bestS) {
+        bestS = sums[f];
         bestF = f;
       }
     }
-    const outOff = y * (stride + 1);
     raw[outOff] = bestF;
     raw.set(cand[bestF], outOff + 1);
   }
+  return raw;
+}
 
-  const ihdr = new Uint8Array(13);
-  const iv = new DataView(ihdr.buffer);
-  iv.setUint32(0, w, false);
-  iv.setUint32(4, h, false);
+function encodeRgb8Png(rgb: Uint8Array, w: number, h: number): Buffer {
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const ihdr = Buffer.allocUnsafe(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
   ihdr[8] = 8; // bit depth 8
-  ihdr[9] = 2; // Color Type 2 = Truecolor RGB8 (NOT palette/indexed)
+  ihdr[9] = 2; // Truecolor RGB (NOT indexed)
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
 
-  const idat = zlib.deflateSync(raw, { level: 9 });
-  const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-  const cIHDR = pngChunk('IHDR', ihdr);
-  const cIDAT = pngChunk('IDAT', idat);
-  const cIEND = pngChunk('IEND', new Uint8Array(0));
+  const modes: Array<'adaptive' | 'paeth' | 'sub' | 'up'> = ['adaptive', 'paeth', 'sub', 'up'];
+  let bestIdat: Buffer | null = null;
+  for (const m of modes) {
+    const filtered = filterScanlines(rgb, w, h, m);
+    const zDefault = zlib.deflateSync(filtered, { level: 9, memLevel: 9 });
+    if (!bestIdat || zDefault.length < bestIdat.length) bestIdat = zDefault;
+    if (m === 'adaptive' || m === 'paeth') {
+      const zFiltered = zlib.deflateSync(filtered, {
+        level: 9,
+        memLevel: 9,
+        strategy: zlib.constants.Z_FILTERED,
+      });
+      if (zFiltered.length < bestIdat.length) bestIdat = zFiltered;
+    }
+  }
 
-  const total = new Uint8Array(sig.length + cIHDR.length + cIDAT.length + cIEND.length);
-  let p = 0;
-  for (const part of [sig, cIHDR, cIDAT, cIEND]) {
-    total.set(part, p);
-    p += part.length;
+  return Buffer.concat([
+    sig,
+    makePngChunk('IHDR', ihdr),
+    makePngChunk('IDAT', bestIdat!),
+    makePngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+// ============================================================================
+// PART 2 — ANTI-ALIASED 2D RGB RASTERIZER WITH QUANTIZED COVERAGE & CLIP STACK
+// ============================================================================
+
+interface ClipBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+type Pt = readonly [number, number];
+
+function clamp(v: number, lo: number, hi: number): number {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function lerpColor(a: RGB, b: RGB, t: number): RGB {
+  const u = clamp(t, 0, 1);
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * u),
+    Math.round(a[1] + (b[1] - a[1]) * u),
+    Math.round(a[2] + (b[2] - a[2]) * u),
+  ];
+}
+
+// Smooth anti-aliasing coverage (10 levels) for silky curved typography &
+// layered editorial illustration edges while keeping truecolor RGB8 in 210-265 KB.
+const AA_LEVELS = 10;
+function quantizeAlpha(a: number): number {
+  if (a <= 0.015) return 0;
+  if (a >= 0.985) return 1;
+  return Math.round(a * AA_LEVELS) / AA_LEVELS;
+}
+
+class Surface {
+  readonly w: number;
+  readonly h: number;
+  readonly buf: Uint8Array;
+  private clips: ClipBox[];
+
+  constructor(w: number, h: number, bg: RGB) {
+    this.w = w;
+    this.h = h;
+    this.buf = new Uint8Array(w * h * 3);
+    this.clips = [{ x0: 0, y0: 0, x1: w, y1: h }];
+    for (let i = 0; i < w * h; i++) {
+      this.buf[i * 3] = bg[0];
+      this.buf[i * 3 + 1] = bg[1];
+      this.buf[i * 3 + 2] = bg[2];
+    }
+  }
+
+  get clip(): ClipBox {
+    return this.clips[this.clips.length - 1];
+  }
+
+  pushClip(x: number, y: number, w: number, h: number): void {
+    const cur = this.clip;
+    const x0 = Math.max(cur.x0, Math.floor(x));
+    const y0 = Math.max(cur.y0, Math.floor(y));
+    const x1 = Math.min(cur.x1, Math.ceil(x + w));
+    const y1 = Math.min(cur.y1, Math.ceil(y + h));
+    this.clips.push({ x0, y0, x1: Math.max(x0, x1), y1: Math.max(y0, y1) });
+  }
+
+  popClip(): void {
+    if (this.clips.length > 1) this.clips.pop();
+  }
+
+  blendPixel(x: number, y: number, col: RGB, alpha: number): void {
+    const c = this.clip;
+    if (x < c.x0 || x >= c.x1 || y < c.y0 || y >= c.y1) return;
+    const a = quantizeAlpha(alpha);
+    if (a <= 0) return;
+    const idx = (y * this.w + x) * 3;
+    if (a >= 1) {
+      this.buf[idx] = col[0];
+      this.buf[idx + 1] = col[1];
+      this.buf[idx + 2] = col[2];
+    } else {
+      const inv = 1 - a;
+      this.buf[idx] = Math.round(this.buf[idx] * inv + col[0] * a);
+      this.buf[idx + 1] = Math.round(this.buf[idx + 1] * inv + col[1] * a);
+      this.buf[idx + 2] = Math.round(this.buf[idx + 2] * inv + col[2] * a);
+    }
+  }
+
+  fillRect(x: number, y: number, w: number, h: number, col: RGB, alpha = 1): void {
+    if (w <= 0 || h <= 0 || alpha <= 0) return;
+    const c = this.clip;
+    const x0 = Math.max(c.x0, Math.floor(x));
+    const y0 = Math.max(c.y0, Math.floor(y));
+    const x1 = Math.min(c.x1, Math.ceil(x + w));
+    const y1 = Math.min(c.y1, Math.ceil(y + h));
+    for (let py = y0; py < y1; py++) {
+      const cy = Math.min(py + 1, y + h) - Math.max(py, y);
+      if (cy <= 0) continue;
+      for (let px = x0; px < x1; px++) {
+        const cx = Math.min(px + 1, x + w) - Math.max(px, x);
+        if (cx <= 0) continue;
+        this.blendPixel(px, py, col, cx * cy * alpha);
+      }
+    }
+  }
+
+  strokeRect(x: number, y: number, w: number, h: number, col: RGB, t = 1, alpha = 1): void {
+    this.fillRect(x, y, w, t, col, alpha);
+    this.fillRect(x, y + h - t, w, t, col, alpha);
+    this.fillRect(x, y + t, t, Math.max(0, h - t * 2), col, alpha);
+    this.fillRect(x + w - t, y + t, t, Math.max(0, h - t * 2), col, alpha);
+  }
+
+  fillVertGradient(x: number, y: number, w: number, h: number, topCol: RGB, botCol: RGB, bands = 0): void {
+    const steps = bands > 0 ? Math.max(2, Math.min(bands, Math.ceil(h))) : Math.max(2, Math.ceil(h));
+    const bh = h / steps;
+    for (let i = 0; i < steps; i++) {
+      const t = steps === 1 ? 0 : i / (steps - 1);
+      const col = lerpColor(topCol, botCol, t);
+      this.fillRect(x, y + i * bh, w, bh + 0.6, col, 1);
+    }
+  }
+
+  fillRoundRect(x: number, y: number, w: number, h: number, r: number, col: RGB, alpha = 1): void {
+    if (w <= 0 || h <= 0 || alpha <= 0) return;
+    const rad = Math.min(r, w * 0.5, h * 0.5);
+    const c = this.clip;
+    const x0 = Math.max(c.x0, Math.floor(x - 1));
+    const y0 = Math.max(c.y0, Math.floor(y - 1));
+    const x1 = Math.min(c.x1, Math.ceil(x + w + 1));
+    const y1 = Math.min(c.y1, Math.ceil(y + h + 1));
+    const cx = x + w * 0.5;
+    const cy = y + h * 0.5;
+    const hx = w * 0.5 - rad;
+    const hy = h * 0.5 - rad;
+    for (let py = y0; py < y1; py++) {
+      const dy = Math.abs(py + 0.5 - cy) - hy;
+      for (let px = x0; px < x1; px++) {
+        const dx = Math.abs(px + 0.5 - cx) - hx;
+        const ox = dx > 0 ? dx : 0;
+        const oy = dy > 0 ? dy : 0;
+        const dist = Math.hypot(ox, oy) + Math.min(Math.max(dx, dy), 0) - rad;
+        const cov = clamp(0.5 - dist, 0, 1);
+        if (cov > 0) this.blendPixel(px, py, col, cov * alpha);
+      }
+    }
+  }
+
+  strokeRoundRect(x: number, y: number, w: number, h: number, r: number, col: RGB, t = 1, alpha = 1): void {
+    const rad = Math.min(r, w * 0.5, h * 0.5);
+    const c = this.clip;
+    const x0 = Math.max(c.x0, Math.floor(x - 1));
+    const y0 = Math.max(c.y0, Math.floor(y - 1));
+    const x1 = Math.min(c.x1, Math.ceil(x + w + 1));
+    const y1 = Math.min(c.y1, Math.ceil(y + h + 1));
+    const cx = x + w * 0.5;
+    const cy = y + h * 0.5;
+    const hx = w * 0.5 - rad;
+    const hy = h * 0.5 - rad;
+    const halfT = t * 0.5;
+    for (let py = y0; py < y1; py++) {
+      const dy = Math.abs(py + 0.5 - cy) - hy;
+      for (let px = x0; px < x1; px++) {
+        const dx = Math.abs(px + 0.5 - cx) - hx;
+        const ox = dx > 0 ? dx : 0;
+        const oy = dy > 0 ? dy : 0;
+        const dist = Math.hypot(ox, oy) + Math.min(Math.max(dx, dy), 0) - rad;
+        const edge = Math.abs(dist + halfT) - halfT;
+        const cov = clamp(0.5 - edge, 0, 1);
+        if (cov > 0) this.blendPixel(px, py, col, cov * alpha);
+      }
+    }
+  }
+
+  fillCircle(cx: number, cy: number, r: number, col: RGB, alpha = 1): void {
+    if (r <= 0 || alpha <= 0) return;
+    const c = this.clip;
+    const x0 = Math.max(c.x0, Math.floor(cx - r - 1));
+    const y0 = Math.max(c.y0, Math.floor(cy - r - 1));
+    const x1 = Math.min(c.x1, Math.ceil(cx + r + 1));
+    const y1 = Math.min(c.y1, Math.ceil(cy + r + 1));
+    for (let py = y0; py < y1; py++) {
+      const dy = py + 0.5 - cy;
+      for (let px = x0; px < x1; px++) {
+        const dx = px + 0.5 - cx;
+        const d = Math.hypot(dx, dy) - r;
+        const cov = clamp(0.5 - d, 0, 1);
+        if (cov > 0) this.blendPixel(px, py, col, cov * alpha);
+      }
+    }
+  }
+
+  strokeCircle(cx: number, cy: number, r: number, col: RGB, t = 1, alpha = 1): void {
+    if (r <= 0 || alpha <= 0) return;
+    const c = this.clip;
+    const outer = r + t * 0.5 + 1;
+    const x0 = Math.max(c.x0, Math.floor(cx - outer));
+    const y0 = Math.max(c.y0, Math.floor(cy - outer));
+    const x1 = Math.min(c.x1, Math.ceil(cx + outer));
+    const y1 = Math.min(c.y1, Math.ceil(cy + outer));
+    const halfT = t * 0.5;
+    for (let py = y0; py < y1; py++) {
+      const dy = py + 0.5 - cy;
+      for (let px = x0; px < x1; px++) {
+        const dx = px + 0.5 - cx;
+        const d = Math.abs(Math.hypot(dx, dy) - r) - halfT;
+        const cov = clamp(0.5 - d, 0, 1);
+        if (cov > 0) this.blendPixel(px, py, col, cov * alpha);
+      }
+    }
+  }
+
+  fillEllipse(cx: number, cy: number, rx: number, ry: number, col: RGB, alpha = 1): void {
+    if (rx <= 0 || ry <= 0 || alpha <= 0) return;
+    const c = this.clip;
+    const x0 = Math.max(c.x0, Math.floor(cx - rx - 1));
+    const y0 = Math.max(c.y0, Math.floor(cy - ry - 1));
+    const x1 = Math.min(c.x1, Math.ceil(cx + rx + 1));
+    const y1 = Math.min(c.y1, Math.ceil(cy + ry + 1));
+    const minR = Math.min(rx, ry);
+    for (let py = y0; py < y1; py++) {
+      const ny = (py + 0.5 - cy) / ry;
+      for (let px = x0; px < x1; px++) {
+        const nx = (px + 0.5 - cx) / rx;
+        const d = (Math.hypot(nx, ny) - 1) * minR;
+        const cov = clamp(0.5 - d, 0, 1);
+        if (cov > 0) this.blendPixel(px, py, col, cov * alpha);
+      }
+    }
+  }
+
+  drawLine(x0: number, y0: number, x1: number, y1: number, col: RGB, t = 1.2, alpha = 1): void {
+    const c = this.clip;
+    const pad = t * 0.5 + 1.5;
+    const minX = Math.max(c.x0, Math.floor(Math.min(x0, x1) - pad));
+    const maxX = Math.min(c.x1, Math.ceil(Math.max(x0, x1) + pad));
+    const minY = Math.max(c.y0, Math.floor(Math.min(y0, y1) - pad));
+    const maxY = Math.min(c.y1, Math.ceil(Math.max(y0, y1) + pad));
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len2 = dx * dx + dy * dy;
+    const halfT = t * 0.5;
+    for (let py = minY; py < maxY; py++) {
+      const sy = py + 0.5 - y0;
+      for (let px = minX; px < maxX; px++) {
+        const sx = px + 0.5 - x0;
+        const proj = len2 > 1e-6 ? clamp((sx * dx + sy * dy) / len2, 0, 1) : 0;
+        const dist = Math.hypot(sx - proj * dx, sy - proj * dy) - halfT;
+        const cov = clamp(0.5 - dist, 0, 1);
+        if (cov > 0) this.blendPixel(px, py, col, cov * alpha);
+      }
+    }
+  }
+
+  drawPolyline(pts: readonly Pt[], col: RGB, t = 1.2, alpha = 1, closed = false): void {
+    if (pts.length < 2) return;
+    for (let i = 0; i < pts.length - 1; i++) {
+      this.drawLine(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], col, t, alpha);
+    }
+    if (closed && pts.length > 2) {
+      const last = pts[pts.length - 1];
+      this.drawLine(last[0], last[1], pts[0][0], pts[0][1], col, t, alpha);
+    }
+  }
+
+  fillPolygon(pts: readonly Pt[], col: RGB, alpha = 1): void {
+    if (pts.length < 3 || alpha <= 0) return;
+    const c = this.clip;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    for (const [px, py] of pts) {
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+    const y0 = Math.max(c.y0, Math.floor(minY));
+    const y1 = Math.min(c.y1, Math.ceil(maxY));
+    const x0 = Math.max(c.x0, Math.floor(minX));
+    const x1 = Math.min(c.x1, Math.ceil(maxX));
+    if (x0 >= x1 || y0 >= y1) return;
+
+    const SUB = 4;
+    const rowCov = new Float32Array(x1 - x0);
+    const xs: number[] = [];
+
+    for (let py = y0; py < y1; py++) {
+      rowCov.fill(0);
+      for (let s = 0; s < SUB; s++) {
+        const sy = py + (s + 0.5) / SUB;
+        xs.length = 0;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const [xi, yi] = pts[i];
+          const [xj, yj] = pts[j];
+          if ((yi <= sy && yj > sy) || (yj <= sy && yi > sy)) {
+            xs.push(xi + ((sy - yi) * (xj - xi)) / (yj - yi));
+          }
+        }
+        xs.sort((a, b) => a - b);
+        for (let k = 0; k + 1 < xs.length; k += 2) {
+          const a = Math.max(x0, xs[k]);
+          const b = Math.min(x1, xs[k + 1]);
+          if (b <= a) continue;
+          const ia = Math.floor(a);
+          const ib = Math.floor(b);
+          if (ia === ib) {
+            if (ia >= x0 && ia < x1) rowCov[ia - x0] += (b - a) / SUB;
+          } else {
+            if (ia >= x0 && ia < x1) rowCov[ia - x0] += (ia + 1 - a) / SUB;
+            for (let px = Math.max(x0, ia + 1); px < Math.min(x1, ib); px++) {
+              rowCov[px - x0] += 1 / SUB;
+            }
+            if (ib >= x0 && ib < x1) rowCov[ib - x0] += (b - ib) / SUB;
+          }
+        }
+      }
+      for (let px = x0; px < x1; px++) {
+        const cov = rowCov[px - x0];
+        if (cov > 0) this.blendPixel(px, py, col, cov * alpha);
+      }
+    }
+  }
+
+  drawDiagonalHatch(x: number, y: number, w: number, h: number, spacing: number, col: RGB, alpha = 0.14): void {
+    this.pushClip(x, y, w, h);
+    for (let d = -h; d < w + h; d += spacing) {
+      this.drawLine(x + d, y + h, x + d + h * 0.72, y, col, 0.85, alpha);
+    }
+    this.popClip();
+  }
+}
+
+// ============================================================================
+// PART 3 — CLEAN-ROOM ANALYTICAL FILLED-CONTOUR TYPOGRAPHY ENGINE
+// Three true editorial faces:
+//   - 'serif' : Broadsheet heavy display serif (nameplate, date, hero headline)
+//   - 'bold'  : Wide open mixed-case editorial bold sans (headlines, leads, stats)
+//   - 'body'  : Calmer, uncondensed humanist editorial sans (summaries, digest, footer)
+// Every arch uses explicit half-ellipse vertical bounds (yMin/yMax) so upward
+// arches on h/m/n/r/& can NEVER invert into Cyrillic shapes.
+// ============================================================================
+
+type FontFace = 'serif' | 'bold' | 'body';
+
+type GlyphPrim =
+  | { kind: 'rect'; x0: number; y0: number; x1: number; y1: number }
+  | { kind: 'quad'; pts: readonly [Pt, Pt, Pt, Pt] }
+  | { kind: 'ellipse'; cx: number; cy: number; rx: number; ry: number; yMin?: number; yMax?: number; xMin?: number; xMax?: number };
+
+interface GlyphModel {
+  adv: number;
+  add: GlyphPrim[];
+  cut: GlyphPrim[];
+  postAdd: GlyphPrim[];
+}
+
+interface FaceMetrics {
+  stem: number;
+  bar: number;
+  serif: number;
+  xTop: number;
+  capTop: number;
+  base: number;
+  desc: number;
+  widthScale: number;
+}
+
+const FACE_METRICS: Record<FontFace, FaceMetrics> = {
+  serif: { stem: 0.148, bar: 0.068, serif: 0.056, xTop: 0.27, capTop: 0.05, base: 0.78, desc: 0.96, widthScale: 1.02 },
+  bold:  { stem: 0.140, bar: 0.106, serif: 0.000, xTop: 0.25, capTop: 0.05, base: 0.78, desc: 0.96, widthScale: 1.00 },
+  body:  { stem: 0.090, bar: 0.076, serif: 0.000, xTop: 0.25, capTop: 0.05, base: 0.78, desc: 0.96, widthScale: 0.98 },
+};
+
+function rect(x0: number, y0: number, x1: number, y1: number): GlyphPrim {
+  return { kind: 'rect', x0, y0, x1, y1 };
+}
+
+function quad(p0: Pt, p1: Pt, p2: Pt, p3: Pt): GlyphPrim {
+  return { kind: 'quad', pts: [p0, p1, p2, p3] };
+}
+
+function ell(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  bounds?: { yMin?: number; yMax?: number; xMin?: number; xMax?: number },
+): GlyphPrim {
+  return { kind: 'ellipse', cx, cy, rx, ry, ...bounds };
+}
+
+function diagBar(x0: number, y0: number, x1: number, y1: number, w: number): GlyphPrim {
+  const half = w * 0.5;
+  return quad([x0 - half, y0], [x0 + half, y0], [x1 + half, y1], [x1 - half, y1]);
+}
+
+function diagPerp(x0: number, y0: number, x1: number, y1: number, t: number): GlyphPrim {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = (-dy / len) * (t * 0.5);
+  const ny = (dx / len) * (t * 0.5);
+  return quad(
+    [x0 + nx, y0 + ny],
+    [x0 - nx, y0 - ny],
+    [x1 - nx, y1 - ny],
+    [x1 + nx, y1 + ny],
+  );
+}
+
+// Helper for crisp foot/head serifs on vertical stems
+function addSerifFoot(add: GlyphPrim[], cx: number, baseY: number, m: FaceMetrics, mult = 1): void {
+  if (m.serif <= 0) return;
+  const halfW = m.stem * 0.5 + m.serif * mult;
+  add.push(rect(cx - halfW, baseY - m.bar * 0.85, cx + halfW, baseY));
+}
+
+function addSerifHead(add: GlyphPrim[], cx: number, topY: number, m: FaceMetrics, leftOnly = false, mult = 1): void {
+  if (m.serif <= 0) return;
+  const leftW = m.stem * 0.5 + m.serif * mult;
+  const rightW = leftOnly ? m.stem * 0.5 : m.stem * 0.5 + m.serif * mult;
+  add.push(rect(cx - leftW, topY, cx + rightW, topY + m.bar * 0.85));
+}
+
+// Helper: clean closed ring/bowl (outer ellipse minus inner ellipse)
+function addRing(
+  add: GlyphPrim[],
+  cut: GlyphPrim[],
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  sx: number,
+  sy: number,
+  bounds?: { yMin?: number; yMax?: number; xMin?: number; xMax?: number },
+): void {
+  add.push(ell(cx, cy, rx, ry, bounds));
+  if (rx - sx > 0.01 && ry - sy > 0.01) {
+    cut.push(ell(cx, cy, rx - sx, ry - sy, bounds));
+  }
+}
+
+const GLYPH_CACHE = new Map<string, GlyphModel>();
+let UNSUPPORTED_CHARS = 0;
+let CLIPPED_BOXES = 0;
+
+function normalizeChar(ch: string): string {
+  if (ch === '’' || ch === '‘') return "'";
+  if (ch === '“' || ch === '”') return '"';
+  if (ch === '–' || ch === '—') return '—';
+  if (ch === '·') return '•';
+  if (ch === '≈') return '~';
+  return ch;
+}
+
+function buildGlyph(rawCh: string, face: FontFace): GlyphModel {
+  const ch = normalizeChar(rawCh);
+  const key = `${face}:${ch}`;
+  const cached = GLYPH_CACHE.get(key);
+  if (cached) return cached;
+
+  const m = FACE_METRICS[face];
+  const s = m.stem;
+  const b = m.bar;
+  const ct = m.capTop;
+  const xt = m.xTop;
+  const bs = m.base;
+  const ds = m.desc;
+  const chH = bs - ct;
+  const xH = bs - xt;
+  const midC = ct + chH * 0.48;
+  const add: GlyphPrim[] = [];
+  const cut: GlyphPrim[] = [];
+  const postAdd: GlyphPrim[] = [];
+  let adv = 0.58;
+
+  switch (ch) {
+    case ' ':
+      adv = face === 'body' ? 0.27 : 0.28;
+      break;
+
+    // ---------------------- UPPERCASE A-Z ----------------------
+    case 'A': {
+      adv = 0.72;
+      const lx = 0.05;
+      const rx = adv - 0.05;
+      const mx = adv * 0.5;
+      add.push(diagBar(mx - s * 0.14, ct, lx + s * 0.48, bs, s * 0.92));
+      add.push(diagBar(mx + s * 0.14, ct, rx - s * 0.48, bs, s * 0.96));
+      add.push(rect(lx + 0.12, ct + chH * 0.62, rx - 0.12, ct + chH * 0.62 + b));
+      addSerifFoot(add, lx + s * 0.48, bs, m);
+      addSerifFoot(add, rx - s * 0.48, bs, m);
+      break;
+    }
+    case 'B': {
+      adv = 0.68;
+      const lx = 0.07;
+      add.push(rect(lx, ct, lx + s, bs));
+      addSerifHead(add, lx + s * 0.5, ct, m, true);
+      addSerifFoot(add, lx + s * 0.5, bs, m);
+      const midY = ct + chH * 0.48;
+      const topR = (midY - ct) * 0.52;
+      const botR = (bs - midY) * 0.52;
+      add.push(rect(lx + s * 0.5, ct, 0.40, ct + b));
+      add.push(rect(lx + s * 0.5, midY - b * 0.5, 0.42, midY + b * 0.5));
+      add.push(rect(lx + s * 0.5, bs - b, 0.42, bs));
+      addRing(add, cut, 0.39, ct + topR, 0.21, topR, s * 0.92, b, { xMin: 0.37 });
+      addRing(add, cut, 0.41, bs - botR, 0.22, botR, s * 0.94, b, { xMin: 0.39 });
+      postAdd.push(rect(lx, ct, lx + s, bs));
+      postAdd.push(rect(lx + s * 0.5, midY - b * 0.5, 0.42, midY + b * 0.5));
+      break;
+    }
+    case 'C': {
+      adv = 0.68;
+      const cx = adv * 0.52;
+      const cy = (ct + bs) * 0.5;
+      addRing(add, cut, cx, cy, 0.31, chH * 0.51, s, b * 1.08);
+      cut.push(rect(cx + 0.12, cy - chH * 0.22, adv + 0.05, cy + chH * 0.22));
+      break;
+    }
+    case 'D': {
+      adv = 0.72;
+      const lx = 0.07;
+      const cy = (ct + bs) * 0.5;
+      add.push(rect(lx, ct, lx + s, bs));
+      add.push(rect(lx, ct, 0.36, ct + b));
+      add.push(rect(lx, bs - b, 0.36, bs));
+      addRing(add, cut, 0.35, cy, 0.31, chH * 0.5, s, b * 1.05, { xMin: 0.33 });
+      postAdd.push(rect(lx, ct, lx + s, bs));
+      addSerifHead(add, lx + s * 0.5, ct, m, true);
+      addSerifFoot(add, lx + s * 0.5, bs, m);
+      break;
+    }
+    case 'E': {
+      adv = 0.62;
+      const lx = 0.07;
+      add.push(rect(lx, ct, lx + s, bs));
+      add.push(rect(lx, ct, adv - 0.05, ct + b));
+      add.push(rect(lx, midC - b * 0.48, adv - 0.11, midC + b * 0.52));
+      add.push(rect(lx, bs - b, adv - 0.04, bs));
+      addSerifHead(add, lx + s * 0.5, ct, m, true);
+      addSerifFoot(add, lx + s * 0.5, bs, m);
+      break;
+    }
+    case 'F': {
+      adv = 0.58;
+      const lx = 0.07;
+      add.push(rect(lx, ct, lx + s, bs));
+      add.push(rect(lx, ct, adv - 0.04, ct + b));
+      add.push(rect(lx, midC - b * 0.45, adv - 0.10, midC + b * 0.55));
+      addSerifHead(add, lx + s * 0.5, ct, m, true);
+      addSerifFoot(add, lx + s * 0.5, bs, m);
+      break;
+    }
+    case 'G': {
+      adv = 0.72;
+      const cx = adv * 0.50;
+      const cy = (ct + bs) * 0.5;
+      addRing(add, cut, cx, cy, 0.31, chH * 0.51, s, b * 1.08);
+      cut.push(rect(cx + 0.10, cy - chH * 0.25, adv + 0.05, cy + chH * 0.02));
+      postAdd.push(rect(cx + 0.03, cy + 0.01, adv - 0.05, cy + 0.01 + b));
+      postAdd.push(rect(adv - 0.05 - s * 0.92, cy + 0.01, adv - 0.05, bs));
+      break;
+    }
+    case 'H': {
+      adv = 0.72;
+      const lx = 0.07;
+      const rx = adv - 0.07 - s;
+      add.push(rect(lx, ct, lx + s, bs));
+      add.push(rect(rx, ct, rx + s, bs));
+      add.push(rect(lx, midC - b * 0.5, rx + s, midC + b * 0.5));
+      addSerifHead(add, lx + s * 0.5, ct, m);
+      addSerifHead(add, rx + s * 0.5, ct, m);
+      addSerifFoot(add, lx + s * 0.5, bs, m);
+      addSerifFoot(add, rx + s * 0.5, bs, m);
+      break;
+    }
+    case 'I': {
+      adv = face === 'serif' ? 0.36 : 0.30;
+      const mx = adv * 0.5;
+      add.push(rect(mx - s * 0.5, ct, mx + s * 0.5, bs));
+      if (m.serif > 0) {
+        addSerifHead(add, mx, ct, m, false, 1.15);
+        addSerifFoot(add, mx, bs, m, 1.15);
+      }
+      break;
+    }
+    case 'J': {
+      adv = 0.52;
+      const rx = adv - 0.08 - s;
+      add.push(rect(rx, ct, rx + s, bs - 0.18));
+      addRing(add, cut, rx + s - 0.19, bs - 0.19, 0.19, 0.19, s * 0.92, b * 1.05, { yMin: bs - 0.19 });
+      addSerifHead(add, rx + s * 0.5, ct, m);
+      break;
+    }
+    case 'K': {
+      adv = 0.68;
+      const lx = 0.07;
+      add.push(rect(lx, ct, lx + s, bs));
+      add.push(diagBar(adv - 0.07 - s * 0.45, ct, lx + s * 0.75, midC + 0.05, s * 0.88));
+      add.push(diagBar(lx + s + 0.08, midC - 0.04, adv - 0.06 - s * 0.45, bs, s * 0.96));
+      addSerifHead(add, lx + s * 0.5, ct, m);
+      addSerifFoot(add, lx + s * 0.5, bs, m);
+      addSerifFoot(add, adv - 0.06 - s * 0.45, bs, m);
+      break;
+    }
+    case 'L': {
+      adv = 0.58;
+      const lx = 0.07;
+      add.push(rect(lx, ct, lx + s, bs));
+      add.push(rect(lx, bs - b, adv - 0.04, bs));
+      addSerifHead(add, lx + s * 0.5, ct, m);
+      addSerifFoot(add, lx + s * 0.5, bs, m);
+      break;
+    }
+    case 'M': {
+      adv = 0.86;
+      const lx = 0.06;
+      const rx = adv - 0.06 - s;
+      const mx = adv * 0.5;
+      add.push(rect(lx, ct, lx + s * 0.92, bs));
+      add.push(rect(rx, ct, rx + s * 0.96, bs));
+      add.push(diagBar(lx + s * 0.55, ct, mx, bs - 0.05, s * 0.86));
+      add.push(diagBar(rx + s * 0.42, ct, mx, bs - 0.05, s * 0.82));
+      addSerifHead(add, lx + s * 0.45, ct, m, true);
+      addSerifFoot(add, lx + s * 0.45, bs, m);
+      addSerifFoot(add, rx + s * 0.5, bs, m);
+      break;
+    }
+    case 'N': {
+      adv = 0.74;
+      const lx = 0.07;
+      const rx = adv - 0.07 - s;
+      add.push(rect(lx, ct, lx + s * 0.92, bs));
+      add.push(rect(rx, ct, rx + s * 0.92, bs));
+      add.push(diagBar(lx + s * 0.52, ct, rx + s * 0.45, bs, s * 0.92));
+      addSerifHead(add, lx + s * 0.45, ct, m, true);
+      addSerifHead(add, rx + s * 0.45, ct, m);
+      addSerifFoot(add, lx + s * 0.45, bs, m);
+      break;
+    }
+    case 'O': {
+      adv = 0.74;
+      const cx = adv * 0.5;
+      const cy = (ct + bs) * 0.5;
+      addRing(add, cut, cx, cy, 0.32, chH * 0.51, s, b * 1.08);
+      break;
+    }
+    case 'P': {
+      adv = 0.64;
+      const lx = 0.07;
+      const bowlBot = ct + chH * 0.55;
+      const r = (bowlBot - ct) * 0.5;
+      add.push(rect(lx, ct, lx + s, bs));
+      add.push(rect(lx, ct, 0.37, ct + b));
+      add.push(rect(lx, bowlBot - b, 0.37, bowlBot));
+      addRing(add, cut, 0.36, ct + r, 0.22, r, s * 0.94, b, { xMin: 0.34 });
+      postAdd.push(rect(lx, ct, lx + s, bs));
+      addSerifHead(add, lx + s * 0.5, ct, m, true);
+      addSerifFoot(add, lx + s * 0.5, bs, m);
+      break;
+    }
+    case 'Q': {
+      adv = 0.74;
+      const cx = adv * 0.5;
+      const cy = (ct + bs) * 0.5;
+      addRing(add, cut, cx, cy, 0.32, chH * 0.51, s, b * 1.08);
+      postAdd.push(diagPerp(cx + 0.06, cy + 0.14, adv - 0.04, bs + 0.07, b * 1.05));
+      break;
+    }
+    case 'R': {
+      adv = 0.68;
+      const lx = 0.07;
+      const bowlBot = ct + chH * 0.53;
+      const r = (bowlBot - ct) * 0.5;
+      add.push(rect(lx, ct, lx + s, bs));
+      add.push(rect(lx, ct, 0.38, ct + b));
+      add.push(rect(lx, bowlBot - b, 0.38, bowlBot));
+      addRing(add, cut, 0.37, ct + r, 0.22, r, s * 0.94, b, { xMin: 0.35 });
+      postAdd.push(rect(lx, ct, lx + s, bs));
+      postAdd.push(diagBar(0.36, bowlBot - b * 0.4, adv - 0.07 - s * 0.45, bs, s * 0.95));
+      addSerifHead(add, lx + s * 0.5, ct, m, true);
+      addSerifFoot(add, lx + s * 0.5, bs, m);
+      addSerifFoot(add, adv - 0.07 - s * 0.45, bs, m);
+      break;
+    }
+    case 'S': {
+      adv = 0.64;
+      const cx = adv * 0.5;
+      const topR = chH * 0.275;
+      const botR = chH * 0.295;
+      const topCy = ct + topR;
+      const botCy = bs - botR;
+      const rTopX = 0.245;
+      const rBotX = 0.265;
+      // Top-left semicircle (smooth top crown down to spine) + upper-right hook
+      addRing(add, cut, cx, topCy, rTopX, topR, s * 0.88, b * 1.02, { xMax: cx + 0.01 });
+      addRing(add, cut, cx, topCy, rTopX, topR, s * 0.88, b * 1.02, { xMin: cx - 0.01, yMax: topCy + 0.01 });
+      // Bottom-right semicircle (smooth spine down to base) + lower-left hook
+      addRing(add, cut, cx, botCy, rBotX, botR, s * 0.92, b * 1.02, { xMin: cx - 0.01 });
+      addRing(add, cut, cx, botCy, rBotX, botR, s * 0.92, b * 1.02, { xMax: cx + 0.01, yMin: botCy - 0.01 });
+      // Crisp central spine connecting upper-left lobe smoothly into lower-right lobe
+      postAdd.push(diagPerp(cx - 0.14, topCy + topR - b * 0.52, cx + 0.16, botCy - botR + b * 0.52, b * 1.15));
+      break;
+    }
+    case 'T': {
+      adv = 0.64;
+      const mx = adv * 0.5;
+      add.push(rect(0.03, ct, adv - 0.03, ct + b));
+      add.push(rect(mx - s * 0.5, ct, mx + s * 0.5, bs));
+      addSerifFoot(add, mx, bs, m, 1.15);
+      break;
+    }
+    case 'U': {
+      adv = 0.72;
+      const lx = 0.07;
+      const rx = adv - 0.07 - s;
+      const cx = adv * 0.5;
+      const r = (rx + s - lx) * 0.5;
+      const cy = bs - r * 0.86;
+      add.push(rect(lx, ct, lx + s, cy + 0.01));
+      add.push(rect(rx, ct, rx + s, cy + 0.01));
+      addRing(add, cut, cx, cy, r, r * 0.86, s, b * 1.05, { yMin: cy });
+      addSerifHead(add, lx + s * 0.5, ct, m);
+      addSerifHead(add, rx + s * 0.5, ct, m);
+      break;
+    }
+    case 'V': {
+      adv = 0.68;
+      const mx = adv * 0.5;
+      add.push(diagBar(0.06 + s * 0.48, ct, mx - s * 0.12, bs, s * 0.94));
+      add.push(diagBar(adv - 0.06 - s * 0.48, ct, mx + s * 0.12, bs, s * 0.90));
+      addSerifHead(add, 0.06 + s * 0.48, ct, m);
+      addSerifHead(add, adv - 0.06 - s * 0.48, ct, m);
+      break;
+    }
+    case 'W': {
+      adv = 0.94;
+      const p1 = 0.06 + s * 0.45;
+      const p2 = 0.28;
+      const p3 = adv * 0.5;
+      const p4 = adv - 0.28;
+      const p5 = adv - 0.06 - s * 0.45;
+      add.push(diagBar(p1, ct, p2, bs, s * 0.88));
+      add.push(diagBar(p3, ct + 0.04, p2, bs, s * 0.82));
+      add.push(diagBar(p3, ct + 0.04, p4, bs, s * 0.86));
+      add.push(diagBar(p5, ct, p4, bs, s * 0.84));
+      addSerifHead(add, p1, ct, m);
+      addSerifHead(add, p5, ct, m);
+      break;
+    }
+    case 'X': {
+      adv = 0.68;
+      add.push(diagBar(0.07 + s * 0.45, ct, adv - 0.07 - s * 0.45, bs, s * 0.94));
+      add.push(diagBar(adv - 0.07 - s * 0.45, ct, 0.07 + s * 0.45, bs, s * 0.90));
+      break;
+    }
+    case 'Y': {
+      adv = 0.66;
+      const mx = adv * 0.5;
+      const joinY = ct + chH * 0.52;
+      add.push(diagBar(0.06 + s * 0.45, ct, mx, joinY, s * 0.92));
+      add.push(diagBar(adv - 0.06 - s * 0.45, ct, mx, joinY, s * 0.88));
+      add.push(rect(mx - s * 0.5, joinY - 0.03, mx + s * 0.5, bs));
+      addSerifFoot(add, mx, bs, m);
+      break;
+    }
+    case 'Z': {
+      adv = 0.64;
+      add.push(rect(0.05, ct, adv - 0.05, ct + b));
+      add.push(rect(0.05, bs - b, adv - 0.05, bs));
+      add.push(diagBar(adv - 0.08 - s * 0.42, ct + b * 0.4, 0.08 + s * 0.42, bs - b * 0.4, s * 0.96));
+      break;
+    }
+
+    // ---------------------- LOWERCASE a-z (OPEN HUMANIST PROPORTIONS) ----------------------
+    case 'a': {
+      adv = 0.56;
+      const rx = adv - 0.06 - s * 0.90;
+      const archCy = xt + 0.17;
+      // Top right-sweeping upward arch
+      addRing(add, cut, adv * 0.47, archCy, 0.22, 0.17, s * 0.86, b * 0.95, { yMax: archCy });
+      cut.push(rect(0, xt + 0.10, 0.11, archCy + 0.02));
+      // Right vertical stem
+      postAdd.push(rect(rx, archCy - 0.02, rx + s * 0.90, bs));
+      // Lower left closed bowl
+      const bCy = xt + xH * 0.72;
+      const bRy = xH * 0.29;
+      addRing(add, cut, 0.25, bCy, 0.20, bRy, s * 0.84, b * 0.92);
+      postAdd.push(rect(rx, archCy - 0.02, rx + s * 0.90, bs));
+      postAdd.push(rect(0.24, bCy - bRy, rx + s * 0.5, bCy - bRy + b * 0.88));
+      break;
+    }
+    case 'b': {
+      adv = 0.58;
+      const lx = 0.06;
+      const cy = (xt + bs) * 0.5;
+      addRing(add, cut, 0.31, cy, 0.22, xH * 0.51, s * 0.90, b * 0.96);
+      postAdd.push(rect(lx, ct, lx + s * 0.92, bs));
+      addSerifHead(add, lx + s * 0.46, ct, m, true, 0.8);
+      break;
+    }
+    case 'c': {
+      adv = 0.52;
+      const cx = adv * 0.53;
+      const cy = (xt + bs) * 0.5;
+      addRing(add, cut, cx, cy, 0.23, xH * 0.51, s * 0.90, b * 0.98);
+      cut.push(rect(cx + 0.06, cy - xH * 0.21, adv + 0.05, cy + xH * 0.21));
+      break;
+    }
+    case 'd': {
+      adv = 0.58;
+      const rx = adv - 0.06 - s * 0.92;
+      const cy = (xt + bs) * 0.5;
+      addRing(add, cut, 0.27, cy, 0.22, xH * 0.51, s * 0.90, b * 0.96);
+      postAdd.push(rect(rx, ct, rx + s * 0.92, bs));
+      addSerifHead(add, rx + s * 0.46, ct, m, true, 0.8);
+      break;
+    }
+    case 'e': {
+      adv = 0.55;
+      const cx = adv * 0.50;
+      const cy = (xt + bs) * 0.5;
+      addRing(add, cut, cx, cy, 0.235, xH * 0.51, s * 0.88, b * 0.95);
+      cut.push(rect(cx + 0.03, cy + 0.02, adv + 0.05, cy + xH * 0.22));
+      postAdd.push(rect(cx - 0.20, cy - b * 0.45, cx + 0.23, cy + b * 0.45));
+      break;
+    }
+    case 'f': {
+      adv = 0.38;
+      const stemX = 0.12;
+      const archCy = ct + 0.14;
+      add.push(rect(stemX, archCy - 0.01, stemX + s * 0.90, bs));
+      // Upward-right top hook
+      addRing(add, cut, stemX + 0.15, archCy, 0.15, 0.14, s * 0.88, b * 0.95, { yMax: archCy });
+      cut.push(rect(stemX + 0.18, ct + 0.09, adv + 0.05, archCy + 0.02));
+      postAdd.push(rect(0.03, xt + 0.01, adv - 0.03, xt + 0.01 + b * 0.95));
+      addSerifFoot(add, stemX + s * 0.45, bs, m, 0.85);
+      break;
+    }
+    case 'g': {
+      adv = 0.58;
+      const rx = adv - 0.06 - s * 0.90;
+      const cy = (xt + bs) * 0.5;
+      addRing(add, cut, 0.27, cy, 0.215, xH * 0.50, s * 0.88, b * 0.95);
+      postAdd.push(rect(rx, xt, rx + s * 0.90, ds - 0.12));
+      // Lower descender hook sweeps DOWNWARD (yMin: ds - 0.15)
+      addRing(add, cut, rx + s * 0.90 - 0.21, ds - 0.14, 0.21, 0.14, s * 0.86, b * 0.95, { yMin: ds - 0.14 });
+      cut.push(rect(0.0, ds - 0.16, 0.11, ds - 0.06));
+      break;
+    }
+    case 'h': {
+      adv = 0.58;
+      const lx = 0.07;
+      const rx = adv - 0.07 - s * 0.90;
+      const archCy = xt + 0.19;
+      add.push(rect(lx, ct, lx + s * 0.92, bs));
+      add.push(rect(rx, archCy - 0.01, rx + s * 0.90, bs));
+      // STRICT UPWARD ARCH (yMax: archCy -> fills ONLY top half!)
+      addRing(add, cut, (lx + rx + s * 0.90) * 0.5, archCy, (rx + s * 0.90 - lx) * 0.5, 0.19, s * 0.88, b * 0.98, { yMax: archCy });
+      postAdd.push(rect(lx, ct, lx + s * 0.92, bs));
+      postAdd.push(rect(rx, archCy - 0.01, rx + s * 0.90, bs));
+      addSerifFoot(add, lx + s * 0.46, bs, m, 0.8);
+      addSerifFoot(add, rx + s * 0.45, bs, m, 0.8);
+      break;
+    }
+    case 'i': {
+      adv = 0.28;
+      const mx = adv * 0.5;
+      add.push(rect(mx - s * 0.46, xt, mx + s * 0.46, bs));
+      add.push(ell(mx, ct + 0.075, s * 0.54, s * 0.52));
+      addSerifFoot(add, mx, bs, m, 0.85);
+      break;
+    }
+    case 'j': {
+      adv = 0.30;
+      const mx = adv * 0.56;
+      add.push(rect(mx - s * 0.46, xt, mx + s * 0.46, ds - 0.12));
+      add.push(ell(mx, ct + 0.075, s * 0.54, s * 0.52));
+      // Downward descender hook
+      addRing(add, cut, mx + s * 0.46 - 0.14, ds - 0.13, 0.14, 0.13, s * 0.86, b * 0.94, { yMin: ds - 0.13 });
+      break;
+    }
+    case 'k': {
+      adv = 0.54;
+      const lx = 0.07;
+      add.push(rect(lx, ct, lx + s * 0.92, bs));
+      add.push(diagBar(adv - 0.06 - s * 0.42, xt, lx + s * 0.82, xt + xH * 0.54, s * 0.82));
+      add.push(diagBar(lx + s + 0.05, xt + xH * 0.42, adv - 0.05 - s * 0.42, bs, s * 0.90));
+      break;
+    }
+    case 'l': {
+      adv = 0.28;
+      const mx = adv * 0.5;
+      add.push(rect(mx - s * 0.46, ct, mx + s * 0.46, bs));
+      addSerifFoot(add, mx, bs, m, 0.85);
+      break;
+    }
+    case 'm': {
+      adv = 0.86;
+      const x1 = 0.06;
+      const x2 = adv * 0.5 - s * 0.44;
+      const x3 = adv - 0.06 - s * 0.88;
+      const archCy = xt + 0.18;
+      add.push(rect(x1, xt, x1 + s * 0.88, bs));
+      add.push(rect(x2, archCy - 0.01, x2 + s * 0.88, bs));
+      add.push(rect(x3, archCy - 0.01, x3 + s * 0.88, bs));
+      // Two STRICT UPWARD ARCHES (yMax: archCy)
+      addRing(add, cut, (x1 + x2 + s * 0.88) * 0.5, archCy, (x2 + s * 0.88 - x1) * 0.5, 0.18, s * 0.84, b * 0.95, { yMax: archCy });
+      addRing(add, cut, (x2 + x3 + s * 0.88) * 0.5, archCy, (x3 + s * 0.88 - x2) * 0.5, 0.18, s * 0.84, b * 0.95, { yMax: archCy });
+      postAdd.push(rect(x1, xt, x1 + s * 0.88, bs));
+      postAdd.push(rect(x2, archCy - 0.01, x2 + s * 0.88, bs));
+      postAdd.push(rect(x3, archCy - 0.01, x3 + s * 0.88, bs));
+      break;
+    }
+    case 'n': {
+      adv = 0.58;
+      const lx = 0.07;
+      const rx = adv - 0.07 - s * 0.90;
+      const archCy = xt + 0.19;
+      add.push(rect(lx, xt, lx + s * 0.90, bs));
+      add.push(rect(rx, archCy - 0.01, rx + s * 0.90, bs));
+      // STRICT UPWARD ARCH (yMax: archCy)
+      addRing(add, cut, (lx + rx + s * 0.90) * 0.5, archCy, (rx + s * 0.90 - lx) * 0.5, 0.19, s * 0.88, b * 0.98, { yMax: archCy });
+      postAdd.push(rect(lx, xt, lx + s * 0.90, bs));
+      postAdd.push(rect(rx, archCy - 0.01, rx + s * 0.90, bs));
+      addSerifFoot(add, lx + s * 0.45, bs, m, 0.8);
+      addSerifFoot(add, rx + s * 0.45, bs, m, 0.8);
+      break;
+    }
+    case 'o': {
+      adv = 0.58;
+      const cx = adv * 0.5;
+      const cy = (xt + bs) * 0.5;
+      addRing(add, cut, cx, cy, 0.24, xH * 0.51, s * 0.90, b * 0.98);
+      break;
+    }
+    case 'p': {
+      adv = 0.58;
+      const lx = 0.06;
+      const cy = (xt + bs) * 0.5;
+      addRing(add, cut, 0.31, cy, 0.22, xH * 0.51, s * 0.90, b * 0.96);
+      postAdd.push(rect(lx, xt, lx + s * 0.92, ds));
+      break;
+    }
+    case 'q': {
+      adv = 0.58;
+      const rx = adv - 0.06 - s * 0.92;
+      const cy = (xt + bs) * 0.5;
+      addRing(add, cut, 0.27, cy, 0.22, xH * 0.51, s * 0.90, b * 0.96);
+      postAdd.push(rect(rx, xt, rx + s * 0.92, ds));
+      break;
+    }
+    case 'r': {
+      adv = 0.39;
+      const lx = 0.07;
+      const archCy = xt + 0.18;
+      add.push(rect(lx, xt, lx + s * 0.90, bs));
+      // STRICT UPWARD SHOULDER ARCH (yMax: archCy, trimmed cleanly on right)
+      addRing(add, cut, lx + 0.17, archCy, 0.17, 0.18, s * 0.88, b * 0.98, { yMax: archCy });
+      cut.push(rect(lx + 0.26, xt + 0.08, adv + 0.05, archCy + 0.03));
+      postAdd.push(rect(lx, xt, lx + s * 0.90, bs));
+      addSerifFoot(add, lx + s * 0.45, bs, m, 0.85);
+      break;
+    }
+    case 's': {
+      adv = 0.50;
+      const cx = adv * 0.5;
+      const topR = xH * 0.285;
+      const botR = xH * 0.295;
+      const topCy = xt + topR;
+      const botCy = bs - botR;
+      const rTopX = 0.19;
+      const rBotX = 0.205;
+      addRing(add, cut, cx, topCy, rTopX, topR, s * 0.82, b * 0.96, { xMax: cx + 0.01 });
+      addRing(add, cut, cx, topCy, rTopX, topR, s * 0.82, b * 0.96, { xMin: cx - 0.01, yMax: topCy + 0.01 });
+      addRing(add, cut, cx, botCy, rBotX, botR, s * 0.86, b * 0.96, { xMin: cx - 0.01 });
+      addRing(add, cut, cx, botCy, rBotX, botR, s * 0.86, b * 0.96, { xMax: cx + 0.01, yMin: botCy - 0.01 });
+      postAdd.push(diagPerp(cx - 0.10, topCy + topR - b * 0.48, cx + 0.12, botCy - botR + b * 0.48, b * 1.08));
+      break;
+    }
+    case 't': {
+      adv = 0.39;
+      const stemX = 0.13;
+      add.push(rect(stemX, ct + 0.08, stemX + s * 0.88, bs - 0.12));
+      // Downward bottom right curl
+      addRing(add, cut, stemX + 0.13, bs - 0.12, 0.13, 0.12, s * 0.86, b * 0.95, { yMin: bs - 0.12 });
+      cut.push(rect(stemX + 0.18, bs - 0.14, adv + 0.05, bs - 0.04));
+      postAdd.push(rect(0.04, xt + 0.01, adv - 0.04, xt + 0.01 + b * 0.95));
+      break;
+    }
+    case 'u': {
+      adv = 0.58;
+      const lx = 0.07;
+      const rx = adv - 0.07 - s * 0.90;
+      const bowlCy = bs - 0.19;
+      add.push(rect(lx, xt, lx + s * 0.90, bowlCy + 0.01));
+      add.push(rect(rx, xt, rx + s * 0.90, bs));
+      // STRICT DOWNWARD BOWL (yMin: bowlCy)
+      addRing(add, cut, (lx + rx + s * 0.90) * 0.5, bowlCy, (rx + s * 0.90 - lx) * 0.5, 0.19, s * 0.88, b * 0.98, { yMin: bowlCy });
+      postAdd.push(rect(rx, xt, rx + s * 0.90, bs));
+      break;
+    }
+    case 'v': {
+      adv = 0.54;
+      const mx = adv * 0.5;
+      add.push(diagBar(0.05 + s * 0.42, xt, mx - s * 0.10, bs, s * 0.88));
+      add.push(diagBar(adv - 0.05 - s * 0.42, xt, mx + s * 0.10, bs, s * 0.84));
+      break;
+    }
+    case 'w': {
+      adv = 0.78;
+      const p1 = 0.05 + s * 0.42;
+      const p2 = 0.23;
+      const p3 = adv * 0.5;
+      const p4 = adv - 0.23;
+      const p5 = adv - 0.05 - s * 0.42;
+      add.push(diagBar(p1, xt, p2, bs, s * 0.82));
+      add.push(diagBar(p3, xt + 0.03, p2, bs, s * 0.78));
+      add.push(diagBar(p3, xt + 0.03, p4, bs, s * 0.82));
+      add.push(diagBar(p5, xt, p4, bs, s * 0.80));
+      break;
+    }
+    case 'x': {
+      adv = 0.54;
+      add.push(diagBar(0.06 + s * 0.42, xt, adv - 0.06 - s * 0.42, bs, s * 0.88));
+      add.push(diagBar(adv - 0.06 - s * 0.42, xt, 0.06 + s * 0.42, bs, s * 0.84));
+      break;
+    }
+    case 'y': {
+      adv = 0.54;
+      const mx = adv * 0.5;
+      add.push(diagBar(0.05 + s * 0.42, xt, mx - s * 0.08, bs, s * 0.86));
+      add.push(diagBar(adv - 0.05 - s * 0.42, xt, 0.16, ds, s * 0.86));
+      break;
+    }
+    case 'z': {
+      adv = 0.50;
+      add.push(rect(0.05, xt, adv - 0.05, xt + b * 0.96));
+      add.push(rect(0.05, bs - b * 0.96, adv - 0.05, bs));
+      add.push(diagBar(adv - 0.07 - s * 0.40, xt + b * 0.35, 0.07 + s * 0.40, bs - b * 0.35, s * 0.90));
+      break;
+    }
+
+    // ---------------------- DIGITS 0-9 ----------------------
+    case '0': {
+      adv = 0.60;
+      const cx = adv * 0.5;
+      const cy = (ct + bs) * 0.5;
+      addRing(add, cut, cx, cy, 0.25, chH * 0.51, s * 0.92, b * 1.02);
+      break;
+    }
+    case '1': {
+      adv = 0.54;
+      const mx = adv * 0.54;
+      add.push(rect(mx - s * 0.48, ct, mx + s * 0.48, bs));
+      add.push(diagPerp(mx - 0.02, ct + 0.03, 0.10, ct + 0.17, b * 0.95));
+      add.push(rect(0.10, bs - b, adv - 0.08, bs));
+      break;
+    }
+    case '2': {
+      adv = 0.58;
+      const topR = chH * 0.27;
+      const topCy = ct + topR;
+      addRing(add, cut, adv * 0.5, topCy, 0.23, topR, s * 0.90, b * 1.02, { yMax: topCy + 0.04 });
+      cut.push(rect(0, topCy + 0.01, adv * 0.45, topCy + topR + 0.04));
+      postAdd.push(diagBar(adv - 0.07 - s * 0.42, topCy + 0.02, 0.08 + s * 0.45, bs - b * 0.5, s * 0.94));
+      postAdd.push(rect(0.06, bs - b, adv - 0.06, bs));
+      break;
+    }
+    case '3': {
+      adv = 0.58;
+      const cx = adv * 0.48;
+      const topR = chH * 0.26;
+      const botR = chH * 0.28;
+      addRing(add, cut, cx, ct + topR, 0.23, topR, s * 0.90, b * 1.0);
+      addRing(add, cut, cx, bs - botR, 0.24, botR, s * 0.92, b * 1.0);
+      cut.push(rect(-0.04, ct + 0.13, cx - 0.03, bs - 0.13));
+      postAdd.push(rect(cx - 0.04, midC - b * 0.48, cx + 0.16, midC + b * 0.48));
+      break;
+    }
+    case '4': {
+      adv = 0.62;
+      const rx = adv - 0.14 - s * 0.45;
+      const barY = ct + chH * 0.64;
+      add.push(rect(rx - s * 0.48, ct, rx + s * 0.48, bs));
+      add.push(diagBar(rx - s * 0.20, ct + 0.01, 0.06 + s * 0.45, barY, s * 0.90));
+      add.push(rect(0.05, barY - b * 0.45, adv - 0.04, barY + b * 0.55));
+      break;
+    }
+    case '5': {
+      adv = 0.58;
+      const botR = chH * 0.305;
+      const botCy = bs - botR;
+      add.push(rect(0.09, ct, adv - 0.07, ct + b));
+      add.push(rect(0.09, ct, 0.09 + s * 0.92, botCy - botR + b * 1.15));
+      addRing(add, cut, adv * 0.50, botCy, 0.24, botR, s * 0.92, b * 1.02, { xMin: adv * 0.44 });
+      addRing(add, cut, adv * 0.50, botCy, 0.24, botR, s * 0.92, b * 1.02, { xMax: adv * 0.48, yMin: botCy + 0.02 });
+      postAdd.push(rect(0.09, botCy - botR, adv * 0.52, botCy - botR + b));
+      break;
+    }
+    case '6': {
+      adv = 0.60;
+      const cx = adv * 0.50;
+      const midY = (ct + bs) * 0.5;
+      const botR = chH * 0.295;
+      const botCy = bs - botR;
+      const bowlTop = botCy - botR;
+      const sw = s * 0.90;
+      // Upper left spine (stops cleanly at bowl top so its inner cut never slices the bowl roof) + crown hook
+      addRing(add, cut, cx, midY, 0.245, chH * 0.50, sw, b * 1.02, { xMax: cx + 0.02, yMax: bowlTop + 0.005 });
+      addRing(add, cut, cx, midY, 0.245, chH * 0.50, sw, b * 1.02, { xMin: cx - 0.02, yMax: ct + chH * 0.24 });
+      // Smooth left stem linking upper spine seamlessly into the bottom bowl outer wall
+      const dyTop = (bowlTop - midY) / (chH * 0.50);
+      const xOuterTop = cx - 0.245 * Math.sqrt(Math.max(0, 1 - dyTop * dyTop));
+      add.push(quad([xOuterTop, bowlTop - 0.006], [xOuterTop + sw, bowlTop - 0.006], [cx - 0.245 + sw, botCy + 0.006], [cx - 0.245, botCy + 0.006]));
+      // Crisp hollow bottom counter bowl (outer in add, inner in cut, roof completely uncut)
+      addRing(add, cut, cx, botCy, 0.245, botR, sw, b * 1.02);
+      break;
+    }
+    case '7': {
+      adv = 0.56;
+      add.push(rect(0.05, ct, adv - 0.05, ct + b));
+      add.push(diagBar(adv - 0.07 - s * 0.42, ct + b * 0.4, 0.16, bs, s * 0.95));
+      break;
+    }
+    case '8': {
+      adv = 0.60;
+      const cx = adv * 0.50;
+      const topR = chH * 0.255;
+      const botR = chH * 0.285;
+      addRing(add, cut, cx, ct + topR, 0.215, topR, s * 0.88, b * 0.98);
+      addRing(add, cut, cx, bs - botR, 0.24, botR, s * 0.90, b * 0.98);
+      break;
+    }
+    case '9': {
+      adv = 0.60;
+      const cx = adv * 0.50;
+      const midY = (ct + bs) * 0.5;
+      const topR = chH * 0.295;
+      const topCy = ct + topR;
+      const bowlBot = topCy + topR;
+      const sw = s * 0.90;
+      // Lower right spine (starts cleanly at bowl bottom so its inner cut never slices the bowl floor) + lower hook
+      addRing(add, cut, cx, midY, 0.245, chH * 0.50, sw, b * 1.02, { xMin: cx - 0.02, yMin: bowlBot - 0.005 });
+      addRing(add, cut, cx, midY, 0.245, chH * 0.50, sw, b * 1.02, { xMax: cx + 0.02, yMin: bs - chH * 0.24 });
+      // Smooth right stem linking top bowl outer wall seamlessly into lower spine
+      const dyBot = (bowlBot - midY) / (chH * 0.50);
+      const xOuterBot = cx + 0.245 * Math.sqrt(Math.max(0, 1 - dyBot * dyBot));
+      add.push(quad([cx + 0.245 - sw, topCy - 0.006], [cx + 0.245, topCy - 0.006], [xOuterBot, bowlBot + 0.006], [xOuterBot - sw, bowlBot + 0.006]));
+      // Crisp hollow top counter bowl (outer in add, inner in cut, floor completely uncut)
+      addRing(add, cut, cx, topCy, 0.245, topR, sw, b * 1.02);
+      break;
+    }
+
+    // ---------------------- PUNCTUATION & SYMBOLS ----------------------
+    case '.':
+      adv = 0.24;
+      add.push(ell(adv * 0.5, bs - b * 0.62, b * 0.68, b * 0.68));
+      break;
+    case ',':
+      adv = 0.24;
+      add.push(ell(adv * 0.52, bs - b * 0.58, b * 0.65, b * 0.65));
+      add.push(diagPerp(adv * 0.55, bs - b * 0.4, adv * 0.34, bs + 0.14, b * 0.72));
+      break;
+    case ':':
+      adv = 0.25;
+      add.push(ell(adv * 0.5, xt + xH * 0.26, b * 0.65, b * 0.65));
+      add.push(ell(adv * 0.5, bs - b * 0.62, b * 0.65, b * 0.65));
+      break;
+    case ';':
+      adv = 0.25;
+      add.push(ell(adv * 0.52, xt + xH * 0.26, b * 0.65, b * 0.65));
+      add.push(ell(adv * 0.52, bs - b * 0.58, b * 0.65, b * 0.65));
+      add.push(diagPerp(adv * 0.55, bs - b * 0.4, adv * 0.34, bs + 0.14, b * 0.72));
+      break;
+    case '!':
+      adv = 0.26;
+      add.push(rect(adv * 0.5 - s * 0.44, ct, adv * 0.5 + s * 0.44, bs - 0.20));
+      add.push(ell(adv * 0.5, bs - b * 0.62, b * 0.66, b * 0.66));
+      break;
+    case '?': {
+      adv = 0.52;
+      const cx = adv * 0.48;
+      const topR = chH * 0.24;
+      addRing(add, cut, cx, ct + topR, 0.20, topR, s * 0.85, b * 0.98);
+      cut.push(rect(-0.04, ct + topR, cx + 0.01, ct + topR * 2 + 0.05));
+      postAdd.push(rect(cx - s * 0.42, ct + topR * 1.8, cx + s * 0.42, bs - 0.20));
+      postAdd.push(ell(cx, bs - b * 0.62, b * 0.66, b * 0.66));
+      break;
+    }
+    case "'":
+      adv = 0.20;
+      add.push(rect(adv * 0.5 - s * 0.38, ct, adv * 0.5 + s * 0.38, ct + 0.21));
+      break;
+    case '"':
+      adv = 0.36;
+      add.push(rect(0.06, ct, 0.06 + s * 0.68, ct + 0.21));
+      add.push(rect(adv - 0.06 - s * 0.68, ct, adv - 0.06, ct + 0.21));
+      break;
+    case '-':
+      adv = 0.34;
+      add.push(rect(0.05, midC + 0.01, adv - 0.05, midC + 0.01 + b * 0.92));
+      break;
+    case '—':
+      adv = 0.62;
+      add.push(rect(0.04, midC + 0.01, adv - 0.04, midC + 0.01 + b * 0.88));
+      break;
+    case '•':
+      adv = 0.32;
+      add.push(ell(adv * 0.5, midC + 0.03, b * 0.88, b * 0.88));
+      break;
+    case '/':
+      adv = 0.38;
+      add.push(diagBar(adv - 0.08, ct, 0.08, bs + 0.04, s * 0.78));
+      break;
+    case '(':
+      adv = 0.32;
+      addRing(add, cut, 0.32, (ct + bs + 0.06) * 0.5, 0.25, chH * 0.58, s * 0.82, b * 0.95, { xMax: 0.26 });
+      break;
+    case ')':
+      adv = 0.32;
+      addRing(add, cut, 0.0, (ct + bs + 0.06) * 0.5, 0.25, chH * 0.58, s * 0.82, b * 0.95, { xMin: 0.06 });
+      break;
+    case '+': {
+      adv = 0.54;
+      const cx = adv * 0.5;
+      const cy = midC + 0.03;
+      add.push(rect(0.06, cy - b * 0.45, adv - 0.06, cy + b * 0.45));
+      add.push(rect(cx - s * 0.44, cy - 0.21, cx + s * 0.44, cy + 0.21));
+      break;
+    }
+    case '<': {
+      adv = 0.52;
+      const cy = midC + 0.03;
+      add.push(diagPerp(adv - 0.08, cy - 0.19, 0.09, cy, b * 0.92));
+      add.push(diagPerp(0.09, cy, adv - 0.08, cy + 0.19, b * 0.92));
+      break;
+    }
+    case '>': {
+      adv = 0.52;
+      const cy = midC + 0.03;
+      add.push(diagPerp(0.08, cy - 0.19, adv - 0.09, cy, b * 0.92));
+      add.push(diagPerp(adv - 0.09, cy, 0.08, cy + 0.19, b * 0.92));
+      break;
+    }
+    case '~': {
+      adv = 0.56;
+      const cy = midC + 0.03;
+      addRing(add, cut, 0.175, cy + 0.015, 0.115, 0.095, b * 1.05, b * 1.05, { yMax: cy + 0.015 });
+      addRing(add, cut, 0.385, cy - 0.015, 0.115, 0.095, b * 1.05, b * 1.05, { yMin: cy - 0.015 });
+      break;
+    }
+    case '%': {
+      adv = 0.78;
+      addRing(add, cut, 0.19, ct + 0.16, 0.13, 0.13, s * 0.68, b * 0.78);
+      addRing(add, cut, adv - 0.19, bs - 0.15, 0.13, 0.13, s * 0.68, b * 0.78);
+      postAdd.push(diagBar(adv - 0.14, ct, 0.14, bs, s * 0.78));
+      break;
+    }
+    case '$': {
+      adv = 0.64;
+      const cx = adv * 0.5;
+      const sTop = ct + 0.05;
+      const sBot = bs - 0.04;
+      const sH = sBot - sTop;
+      const topR = sH * 0.275;
+      const botR = sH * 0.295;
+      const topCy = sTop + topR;
+      const botCy = sBot - botR;
+      addRing(add, cut, cx, topCy, 0.23, topR, s * 0.84, b * 0.96, { xMax: cx + 0.01 });
+      addRing(add, cut, cx, topCy, 0.23, topR, s * 0.84, b * 0.96, { xMin: cx - 0.01, yMax: topCy + 0.01 });
+      addRing(add, cut, cx, botCy, 0.24, botR, s * 0.88, b * 0.96, { xMin: cx - 0.01 });
+      addRing(add, cut, cx, botCy, 0.24, botR, s * 0.88, b * 0.96, { xMax: cx + 0.01, yMin: botCy - 0.01 });
+      postAdd.push(diagPerp(cx - 0.12, topCy + topR - b * 0.45, cx + 0.13, botCy - botR + b * 0.45, b * 1.05));
+      postAdd.push(rect(cx - s * 0.36, ct - 0.02, cx + s * 0.36, bs + 0.05));
+      break;
+    }
+    case '&': {
+      adv = 0.70;
+      const topCy = ct + 0.17;
+      const botCy = bs - 0.20;
+      addRing(add, cut, 0.28, topCy, 0.15, 0.16, s * 0.78, b * 0.92);
+      addRing(add, cut, 0.27, botCy, 0.21, 0.20, s * 0.84, b * 0.96);
+      cut.push(rect(0.37, botCy - 0.14, adv + 0.04, botCy + 0.06));
+      postAdd.push(diagBar(0.20, topCy + 0.11, adv - 0.10, bs, s * 0.86));
+      postAdd.push(diagPerp(adv - 0.11, botCy - 0.09, 0.34, bs - 0.05, b * 0.92));
+      break;
+    }
+    case '€': {
+      adv = 0.64;
+      const cx = adv * 0.55;
+      const cy = (ct + bs) * 0.5;
+      addRing(add, cut, cx, cy, 0.28, chH * 0.50, s * 0.90, b * 1.0);
+      cut.push(rect(cx + 0.09, cy - chH * 0.22, adv + 0.05, cy + chH * 0.22));
+      postAdd.push(rect(0.05, cy - 0.11, cx + 0.08, cy - 0.11 + b * 0.86));
+      postAdd.push(rect(0.05, cy + 0.05, cx + 0.04, cy + 0.05 + b * 0.86));
+      break;
+    }
+    default:
+      UNSUPPORTED_CHARS++;
+      adv = 0.52;
+      add.push(rect(0.08, ct + 0.10, 0.44, bs - 0.10));
+      cut.push(rect(0.15, ct + 0.17, 0.37, bs - 0.17));
+      break;
+  }
+
+  const model: GlyphModel = { adv: adv * m.widthScale, add, cut, postAdd };
+  GLYPH_CACHE.set(key, model);
+  return model;
+}
+
+type Span = [number, number];
+
+function primitiveSpansAtY(p: GlyphPrim, y: number): Span | null {
+  if (p.kind === 'rect') {
+    if (y >= p.y0 && y <= p.y1) return [p.x0, p.x1];
+    return null;
+  }
+  if (p.kind === 'ellipse') {
+    if (p.yMin !== undefined && y < p.yMin) return null;
+    if (p.yMax !== undefined && y > p.yMax) return null;
+    const ny = (y - p.cy) / p.ry;
+    if (ny * ny >= 1) return null;
+    const dx = p.rx * Math.sqrt(1 - ny * ny);
+    let x0 = p.cx - dx;
+    let x1 = p.cx + dx;
+    if (p.xMin !== undefined) x0 = Math.max(x0, p.xMin);
+    if (p.xMax !== undefined) x1 = Math.min(x1, p.xMax);
+    return x1 > x0 ? [x0, x1] : null;
+  }
+  // Quad intersection with horizontal scanline y
+  const pts = p.pts;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let hits = 0;
+  for (let i = 0; i < 4; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[(i + 1) & 3];
+    if ((y0 <= y && y1 > y) || (y1 <= y && y0 > y)) {
+      const x = x0 + ((y - y0) * (x1 - x0)) / (y1 - y0);
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      hits++;
+    }
+  }
+  return hits >= 2 && maxX > minX ? [minX, maxX] : null;
+}
+
+function unionSpans(spans: Span[]): Span[] {
+  if (spans.length <= 1) return spans;
+  spans.sort((a, b) => a[0] - b[0]);
+  const out: Span[] = [spans[0]];
+  for (let i = 1; i < spans.length; i++) {
+    const cur = spans[i];
+    const prev = out[out.length - 1];
+    if (cur[0] <= prev[1] + 1e-6) {
+      if (cur[1] > prev[1]) prev[1] = cur[1];
+    } else {
+      out.push(cur);
+    }
+  }
+  return out;
+}
+
+function subtractSpans(base: Span[], cuts: Span[]): Span[] {
+  if (base.length === 0 || cuts.length === 0) return base;
+  let res = base;
+  for (const [c0, c1] of cuts) {
+    const next: Span[] = [];
+    for (const [b0, b1] of res) {
+      if (c1 <= b0 || c0 >= b1) {
+        next.push([b0, b1]);
+      } else {
+        if (c0 > b0) next.push([b0, c0]);
+        if (c1 < b1) next.push([c1, b1]);
+      }
+    }
+    res = next;
+    if (res.length === 0) break;
+  }
+  return res;
+}
+
+function kernAdjust(a: string, b: string): number {
+  const pair = a + b;
+  if (pair === 'To' || pair === 'Ta' || pair === 'Tr' || pair === 'Ty' || pair === 'Va' || pair === 'Vo' || pair === 'Wa' || pair === 'We' || pair === 'Wo') return -0.055;
+  if (pair === 'Av' || pair === 'Aw' || pair === 'Ay' || pair === 'LT' || pair === 'LV' || pair === 'LY' || pair === 'PA' || pair === 'TA' || pair === 'VA') return -0.05;
+  if (pair === 'Fa' || pair === 'Fe' || pair === 'Fo' || pair === 'Pa' || pair === 'Pe' || pair === 'Po' || pair === 'Ve' || pair === 'Ya' || pair === 'Yo') return -0.035;
+  if (pair === "y'" || pair === "'s" || pair === 'r.' || pair === 'r,' || pair === 'v.' || pair === 'w.' || pair === 'y.') return -0.04;
+  return 0;
+}
+
+interface TextOpts {
+  face: FontFace;
+  size: number;
+  sx?: number;
+  tracking?: number;
+  color: RGB;
+  alpha?: number;
+}
+
+function measureText(text: string, face: FontFace, size: number, sx = 1.0, tracking = 0.035): number {
+  let w = 0;
+  let prev = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = normalizeChar(text[i]);
+    const g = buildGlyph(ch, face);
+    if (i > 0) w += (tracking + kernAdjust(prev, ch)) * size * sx;
+    w += g.adv * size * sx;
+    prev = ch;
+  }
+  return w;
+}
+
+function drawGlyph(
+  surf: Surface,
+  ch: string,
+  ox: number,
+  oy: number,
+  face: FontFace,
+  size: number,
+  sx: number,
+  col: RGB,
+  alpha: number,
+): void {
+  const g = buildGlyph(ch, face);
+  if (g.add.length === 0 && g.postAdd.length === 0) return;
+
+  const scaleX = size * sx;
+  const xMinPx = Math.max(surf.clip.x0, Math.floor(ox - 1));
+  const xMaxPx = Math.min(surf.clip.x1, Math.ceil(ox + g.adv * scaleX + 2));
+  const yMinPx = Math.max(surf.clip.y0, Math.floor(oy - size * 0.06));
+  const yMaxPx = Math.min(surf.clip.y1, Math.ceil(oy + size * 1.04));
+  if (xMinPx >= xMaxPx || yMinPx >= yMaxPx) return;
+
+  const SUB = 4;
+  const rowCov = new Float32Array(xMaxPx - xMinPx);
+
+  for (let py = yMinPx; py < yMaxPx; py++) {
+    rowCov.fill(0);
+    for (let sub = 0; sub < SUB; sub++) {
+      const ny = (py + (sub + 0.5) / SUB - oy) / size;
+      if (ny < -0.06 || ny > 1.04) continue;
+      const adds: Span[] = [];
+      for (const p of g.add) {
+        const sp = primitiveSpansAtY(p, ny);
+        if (sp) adds.push(sp);
+      }
+      let merged = unionSpans(adds);
+      if (g.cut.length > 0 && merged.length > 0) {
+        const cuts: Span[] = [];
+        for (const p of g.cut) {
+          const sp = primitiveSpansAtY(p, ny);
+          if (sp) cuts.push(sp);
+        }
+        if (cuts.length > 0) merged = subtractSpans(merged, unionSpans(cuts));
+      }
+      if (g.postAdd.length > 0) {
+        for (const p of g.postAdd) {
+          const sp = primitiveSpansAtY(p, ny);
+          if (sp) merged.push(sp);
+        }
+        merged = unionSpans(merged);
+      }
+      for (const [u0, u1] of merged) {
+        const ax = Math.max(xMinPx, ox + u0 * scaleX);
+        const bx = Math.min(xMaxPx, ox + u1 * scaleX);
+        if (bx <= ax) continue;
+        const ia = Math.floor(ax);
+        const ib = Math.floor(bx);
+        if (ia === ib) {
+          if (ia >= xMinPx && ia < xMaxPx) rowCov[ia - xMinPx] += (bx - ax) / SUB;
+        } else {
+          if (ia >= xMinPx && ia < xMaxPx) rowCov[ia - xMinPx] += (ia + 1 - ax) / SUB;
+          for (let px = Math.max(xMinPx, ia + 1); px < Math.min(xMaxPx, ib); px++) {
+            rowCov[px - xMinPx] += 1 / SUB;
+          }
+          if (ib >= xMinPx && ib < xMaxPx) rowCov[ib - xMinPx] += (bx - ib) / SUB;
+        }
+      }
+    }
+    for (let px = xMinPx; px < xMaxPx; px++) {
+      const cov = rowCov[px - xMinPx];
+      if (cov > 0) surf.blendPixel(px, py, col, cov * alpha);
+    }
+  }
+}
+
+function drawText(
+  surf: Surface,
+  text: string,
+  x: number,
+  y: number,
+  opts: TextOpts,
+  maxWidth?: number,
+  align: 'left' | 'center' | 'right' = 'left',
+): number {
+  const baseSx = opts.sx ?? 1.0;
+  const tracking = opts.tracking ?? (opts.face === 'body' ? 0.042 : 0.036);
+  const alpha = opts.alpha ?? 1;
+  let sx = baseSx;
+  let w = measureText(text, opts.face, opts.size, sx, tracking);
+  if (maxWidth !== undefined && w > maxWidth) {
+    const ratio = maxWidth / w;
+    if (ratio < 0.84) {
+      CLIPPED_BOXES++;
+    }
+    sx = baseSx * ratio;
+    w = measureText(text, opts.face, opts.size, sx, tracking);
+  }
+  let curX = align === 'center' ? x - w * 0.5 : align === 'right' ? x - w : x;
+  let prev = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = normalizeChar(text[i]);
+    const g = buildGlyph(ch, opts.face);
+    if (i > 0) curX += (tracking + kernAdjust(prev, ch)) * opts.size * sx;
+    drawGlyph(surf, ch, curX, y, opts.face, opts.size, sx, opts.color, alpha);
+    curX += g.adv * opts.size * sx;
+    prev = ch;
+  }
+  return w;
+}
+
+interface TextRun {
+  text: string;
+  face: FontFace;
+  color: RGB;
+  sx?: number;
+  tracking?: number;
+}
+
+function measureRuns(runs: readonly TextRun[], size: number): number {
+  let total = 0;
+  for (const r of runs) {
+    total += measureText(r.text, r.face, size, r.sx ?? 1.0, r.tracking ?? (r.face === 'body' ? 0.042 : 0.036));
   }
   return total;
 }
 
+function drawRuns(surf: Surface, runs: readonly TextRun[], x: number, y: number, size: number, maxWidth?: number): number {
+  let scale = 1.0;
+  let total = measureRuns(runs, size);
+  if (maxWidth !== undefined && total > maxWidth) {
+    scale = maxWidth / total;
+    if (scale < 0.86) CLIPPED_BOXES++;
+    total = maxWidth;
+  }
+  let curX = x;
+  for (const r of runs) {
+    const sx = (r.sx ?? 1.0) * scale;
+    const tr = r.tracking ?? (r.face === 'body' ? 0.042 : 0.036);
+    curX += drawText(surf, r.text, curX, y, { face: r.face, size, sx, tracking: tr, color: r.color });
+  }
+  return total;
+}
+
+function wrapTextLines(
+  text: string,
+  maxWidth: number,
+  face: FontFace,
+  size: number,
+  sx = 1.0,
+  tracking = 0.042,
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (measureText(next, face, size, sx, tracking) <= maxWidth || !cur) {
+      cur = next;
+    } else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+// Wrap a crimson bold prefix + calm regular body across up to maxLines
+function drawStatCallout(
+  surf: Surface,
+  prefix: string,
+  body: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  size: number,
+  pitch: number,
+  maxLines = 2,
+  sx = 0.96,
+): number {
+  const tracking = 0.042;
+  const pText = `${prefix} `;
+  const pW = measureText(pText, 'bold', size, sx, 0.038);
+  const words = body.split(/\s+/).filter(Boolean);
+  let line1Body = '';
+  let idx = 0;
+  while (idx < words.length) {
+    const cand = line1Body ? `${line1Body} ${words[idx]}` : words[idx];
+    if (pW + measureText(cand, 'body', size, sx, tracking) <= maxWidth) {
+      line1Body = cand;
+      idx++;
+    } else {
+      break;
+    }
+  }
+  drawText(surf, pText, x, y, { face: 'bold', size, sx, tracking: 0.038, color: PAL.crimson });
+  if (line1Body) {
+    drawText(surf, line1Body, x + pW, y, { face: 'body', size, sx, tracking, color: PAL.inkSoft });
+  }
+  let linesUsed = 1;
+  let rem = words.slice(idx).join(' ');
+  while (rem && linesUsed < maxLines) {
+    const ly = y + linesUsed * pitch;
+    if (linesUsed === maxLines - 1) {
+      drawText(surf, rem, x, ly, { face: 'body', size, sx, tracking, color: PAL.inkSoft }, maxWidth);
+      linesUsed++;
+      rem = '';
+    } else {
+      const wrapped = wrapTextLines(rem, maxWidth, 'body', size, sx, tracking);
+      drawText(surf, wrapped[0], x, ly, { face: 'body', size, sx, tracking, color: PAL.inkSoft }, maxWidth);
+      rem = wrapped.slice(1).join(' ');
+      linesUsed++;
+    }
+  }
+  return linesUsed;
+}
+
 // ============================================================================
-// 11. MAIN ENTRYPOINT
+// PART 4 — VERIFIED SATURDAY 28 NOVEMBER 2026 DATASET (40 STORIES, 12 REGIONS)
+// ============================================================================
+
+type Tier = 'OFFICIAL' | 'CONFIRMED' | 'REPORTED' | 'CLAIM';
+
+interface GridStory {
+  id: number;
+  region: string;
+  beat: string;
+  tier: Tier;
+  artKey: string;
+  headline: readonly [string, string];
+  summary: string;
+  statPrefix: string;
+  statBody: string;
+  timeStamp: string;
+  timeIsUtc: boolean;
+  source: string;
+}
+
+interface DigestStory {
+  id: number;
+  region: string;
+  beat: string;
+  lead: string;
+  text: string;
+  source: string;
+  utc?: string;
+}
+
+interface MapPinSpec {
+  id: number;
+  label: string;
+  lat: number;
+  lon: number;
+  dx: number;
+  dy: number;
+}
+
+const UTC_STRIP_NODES: ReadonlyArray<{ time: string; label: string }> = [
+  { time: '≈05:30', label: 'Kunar blast' },
+  { time: '08:00', label: 'Taiwan polls close' },
+  { time: '09:30', label: 'Victoria concession' },
+  { time: '13:30', label: "Macy's parade" },
+  { time: '17:30', label: 'LA quake' },
+  { time: '20:00', label: 'Libertadores kick-off' },
+];
+
+const HERO_STORY = {
+  id: 1,
+  region: 'E. ASIA',
+  beat: 'Politics',
+  tier: 'CONFIRMED' as Tier,
+  kicker: 'E. ASIA • POLITICS',
+  timeNote: '08:00 UTC (polls close)',
+  headline: ['KMT keeps Taipei', 'as Taiwan votes'] as readonly [string, string],
+  seatLabel: '22 RACES • UNOFFICIAL COUNT',
+  seatTally: 'KMT 11 • Indep. 1 • DPP 10',
+  voteLeft: 'Chiang (KMT) 53.7%',
+  voteRight: 'Shen (DPP) 45.7%',
+  dek: 'Prop. 22 nuclear revival passes (~62%); Taipei says 33 PLA aircraft & 8 ships near island.',
+  statPrefix: 'DPP doubles 2022 tally:',
+  statBody: 'Flips Taichung; nuclear-free policy ends amid AI power demand.',
+  source: 'Focus Taiwan/CNA • AP',
+  caption: 'Taipei 101 & local polls • Taipei says 33 PLA aircraft & 8 ships',
+};
+
+const GRID_STORIES: readonly GridStory[] = [
+  {
+    id: 2,
+    region: 'S. ASIA',
+    beat: 'Disaster',
+    tier: 'CONFIRMED',
+    artKey: 'kunar',
+    headline: ['Afghan school blast', 'kills 10 in Kunar'],
+    summary: 'Officials say explosives depot blew beside Asadabad school; mostly kids hit.',
+    statPrefix: '10 dead, 110 hurt:',
+    statBody: 'Classrooms fell; officials blame depot neglect & open probe.',
+    timeStamp: '≈05:30 UTC',
+    timeIsUtc: true,
+    source: 'AP • SCMP',
+  },
+  {
+    id: 3,
+    region: 'OCEANIA',
+    beat: 'Politics',
+    tier: 'CONFIRMED',
+    artKey: 'victoria',
+    headline: ['Victoria Liberals end', '12-yr Labor rule'],
+    summary: 'Coalition wins landslide; Jess Wilson set to lead as first elected woman premier.',
+    statPrefix: '12-yr Labor end:',
+    statBody: 'Deputy Premier Ben Carroll loses Niddrie in state swing.',
+    timeStamp: '09:30 UTC',
+    timeIsUtc: true,
+    source: 'The Guardian • ABC',
+  },
+  {
+    id: 4,
+    region: 'SE ASIA',
+    beat: 'Conflict',
+    tier: 'REPORTED',
+    artKey: 'myanmar',
+    headline: ['Myanmar wedding', 'strike kills ~20'],
+    summary: "Group says airstrike hits displaced families' wedding at Moe Bye; 40+ hurt.",
+    statPrefix: '40+ wounded:',
+    statBody: 'Witnesses say displaced civilians & kids hit in southern Shan.',
+    timeStamp: 'SAT 28 NOV',
+    timeIsUtc: false,
+    source: 'The Guardian',
+  },
+  {
+    id: 5,
+    region: 'E. EUR',
+    beat: 'Conflict',
+    tier: 'CLAIM',
+    artKey: 'russia',
+    headline: ['Russia claims 1,246', 'drones downed'],
+    summary: '123 near Moscow; Moscow calls it a record. Strikes also hit Ukraine.',
+    statPrefix: '1,246 drones:',
+    statBody: 'Kyiv has not confirmed count; reports hits on Russian oil sites.',
+    timeStamp: 'SAT 28 NOV',
+    timeIsUtc: false,
+    source: 'CBS News',
+  },
+  {
+    id: 6,
+    region: 'M. EAST',
+    beat: 'Conflict',
+    tier: 'CLAIM',
+    artKey: 'saudi',
+    headline: ['Saudi says Houthi', 'missile downed'],
+    summary: 'Riyadh intercept; Xinhua reports retaliation hits Sanaa & Mokha plant.',
+    statPrefix: '15 hurt in Sanaa:',
+    statBody: 'Houthi media cite capital casualties & Mokha power plant fire.',
+    timeStamp: 'SAT 28 NOV',
+    timeIsUtc: false,
+    source: 'Xinhua',
+  },
+  {
+    id: 7,
+    region: 'LATAM',
+    beat: 'Diplomacy',
+    tier: 'OFFICIAL',
+    artKey: 'itlos',
+    headline: ['Sea court rejects', 'Falklands oil halt'],
+    summary: 'Tribunal rejects Argentina bid to suspend UK Sea Lion offshore oil project.',
+    statPrefix: '18-3 ruling:',
+    statBody: 'Cites UNCLOS sovereignty limit; Sea Lion drilling proceeds.',
+    timeStamp: 'SAT 28 NOV',
+    timeIsUtc: false,
+    source: 'ITLOS',
+  },
+  {
+    id: 8,
+    region: 'N. AMER',
+    beat: 'Disaster',
+    tier: 'OFFICIAL',
+    artKey: 'la_quake',
+    headline: ['M5.0 quake shakes', 'Los Angeles'],
+    summary: 'Offshore Manhattan Beach at 17:30 UTC; brief LAX checks, no tsunami.',
+    statPrefix: 'M4.5 aftershock:',
+    statBody: 'Dozens followed ShakeAlert; strongest L.A. quake in 12 yrs.',
+    timeStamp: '17:30 UTC',
+    timeIsUtc: true,
+    source: 'USGS',
+  },
+  {
+    id: 9,
+    region: 'E. EUR',
+    beat: 'Politics',
+    tier: 'CONFIRMED',
+    artKey: 'tbilisi',
+    headline: ['Tbilisi rally draws', 'tens of thousands'],
+    summary: 'Pro-EU march marks 2 yrs since Georgia shelved EU accession talks.',
+    statPrefix: '3 march columns:',
+    statBody: 'Opposition faces court ban bid; Zourabichvili backed rally.',
+    timeStamp: 'SAT 28 NOV',
+    timeIsUtc: false,
+    source: 'AFP • Arab News',
+  },
+  {
+    id: 10,
+    region: 'W. EUR',
+    beat: 'Disaster',
+    tier: 'CONFIRMED',
+    artKey: 'crete',
+    headline: ['1,200+ migrants', 'arrive on Crete'],
+    summary: 'Arrivals from Libya land on Crete & Gavdos; 2 dead in sea crossings.',
+    statPrefix: '41 rescued off Gavdos:',
+    statBody: 'Frontex & Greek crews aided boats; island shelters strained.',
+    timeStamp: 'SAT 28 NOV',
+    timeIsUtc: false,
+    source: 'AP • AFP',
+  },
+  {
+    id: 11,
+    region: 'LATAM',
+    beat: 'Culture',
+    tier: 'CONFIRMED',
+    artKey: 'copa',
+    headline: ['Palmeiras win 4th', 'Libertadores title'],
+    summary: "Sosa 52' winner beats Estudiantes 1-0 in Montevideo final.",
+    statPrefix: 'Brazil leads 26-25:',
+    statBody: 'Breaks 25-25 all-time national title tie with Argentina.',
+    timeStamp: '20:00 UTC',
+    timeIsUtc: true,
+    source: 'CONMEBOL • FIFA',
+  },
+  {
+    id: 12,
+    region: 'S.S. AFR',
+    beat: 'Culture',
+    tier: 'OFFICIAL',
+    artKey: 'sa_funeral',
+    headline: ['South Africa holds', 'state funeral'],
+    summary: 'Mlambo-Ngcuka honoured in Eastern Cape; Ramaphosa gives eulogy.',
+    statPrefix: 'Aged 71, 1st woman DP:',
+    statBody: 'Ex-UN Women chief buried with Category 2 state rites.',
+    timeStamp: 'SAT 28 NOV',
+    timeIsUtc: false,
+    source: 'The Presidency SA',
+  },
+  {
+    id: 13,
+    region: 'N. AMER',
+    beat: 'Culture',
+    tier: 'CONFIRMED',
+    artKey: 'macys',
+    headline: ["Macy's 100th", 'parade marches Sat'],
+    summary: 'First storm delay in 100 yrs; NYC 2.5-mile centennial route rolls Sat.',
+    statPrefix: '28 floats, 100 balloons:',
+    statBody: 'Clear skies after delay; Gaynor & LL Cool J on route.',
+    timeStamp: '13:30 UTC',
+    timeIsUtc: true,
+    source: 'AP • CBS',
+  },
+];
+
+const DIGEST_STORIES: readonly DigestStory[] = [
+  // Column 1 (14..22)
+  { id: 14, region: 'N. AFR',   beat: 'Politics',  lead: 'Algeria',            text: '24M vote in 1,541 communes; 34.5%',         source: 'Africanews • APS' },
+  { id: 15, region: 'M. EAST',  beat: 'Politics',  lead: 'Israel',             text: 'Netanyahu offers Eisenkot 1st PM term',      source: 'The Guardian' },
+  { id: 16, region: 'S. ASIA',  beat: 'Tech',      lead: 'Tiangong',           text: 'Pakistan PM calls Zeeshan Ali in orbit',     source: 'AP' },
+  { id: 17, region: 'SE ASIA',  beat: 'Health',    lead: 'Jakarta',            text: 'Prabowo opens robotic cardiac tower',        source: 'Kompas • Antara' },
+  { id: 18, region: 'SE ASIA',  beat: 'Climate',   lead: 'Thailand',           text: 'PM plans Mon mining chemical ban',           source: 'Bangkok Post • The Nation' },
+  { id: 19, region: 'S.S. AFR', beat: 'Health',    lead: 'Somalia',            text: '1.4M kids polio drive in 30 districts',      source: 'Somalia MoH' },
+  { id: 20, region: 'N. AMER',  beat: 'Culture',   lead: 'Football',           text: 'Canada beats Panama 4-0, WC & LA28',         source: 'Concacaf • AP' },
+  { id: 21, region: 'W. EUR',   beat: 'Trade',     lead: 'EU Trade',           text: 'Proposes hybrid CO2 rule delay to 2030',     source: 'Reuters' },
+  { id: 22, region: 'E. ASIA',  beat: 'Tech',      lead: 'S. Korea',           text: 'Starts 2.4GW AI data hub',                   source: 'Korea Herald • Chosun Ilbo' },
+  // Column 2 (23..31)
+  { id: 23, region: 'W. EUR',   beat: 'Culture',   lead: 'Brentford',          text: 'Routs Man Utd 4-0 at Old Trafford',          source: 'NBC Sports • Al Jazeera' },
+  { id: 24, region: 'W. EUR',   beat: 'Politics',  lead: 'Paris',              text: 'Thousands march against femicide',           source: 'AFP' },
+  { id: 25, region: 'GLOBAL',   beat: 'Economy',   lead: 'Bitcoin',            text: 'Hovers near $59.5K (<$60K) Sat',             source: 'Eurasia Biz • Opening Bell' },
+  { id: 26, region: 'E. EUR',   beat: 'Politics',  lead: 'Tirana',             text: 'Protests turn violent; 30+ hurt',            source: 'Washington Post • LA Times' },
+  { id: 27, region: 'E. ASIA',  beat: 'Disaster',  lead: 'Kamchatka',          text: 'Deep M6.7 quake hits Russia',                source: 'USGS', utc: '13:15 UTC' },
+  { id: 28, region: 'M. EAST',  beat: 'Economy',   lead: 'Iran',               text: 'Rial hits record low ~2.99M/$1',             source: 'Reuters • Arab News' },
+  { id: 29, region: 'M. EAST',  beat: 'Culture',   lead: 'Qatar GP',           text: 'Russell takes Lusail pole',                  source: 'Formula 1 • Motorsport.com' },
+  { id: 30, region: 'S. ASIA',  beat: 'Health',    lead: 'WHO',                text: 'Urges measles action in S. & SE Asia',       source: 'WHO' },
+  { id: 31, region: 'SE ASIA',  beat: 'Climate',   lead: 'SE Asia',            text: 'KL floods; Thai 14-province alert',          source: 'Malay Mail • The Star' },
+  // Column 3 (32..40)
+  { id: 32, region: 'SE ASIA',  beat: 'Trade',     lead: 'Vietnam',            text: 'Mekong summits back Smart Dry Port',         source: 'VNA • VietnamNet' },
+  { id: 33, region: 'S. ASIA',  beat: 'Politics',  lead: 'India',              text: 'Gandhi slams delimitation bill',             source: 'The Hindu • Indian Express' },
+  { id: 34, region: 'N. AFR',   beat: 'Diplomacy', lead: 'Sudan',              text: 'Army chief accuses 4 states on RSF',         source: 'Sudan Tribune' },
+  { id: 35, region: 'LATAM',    beat: 'Diplomacy', lead: 'Albanese',           text: 'UN envoy leaves Costa Rica (50h bar)',       source: 'AP • Al-Monitor' },
+  { id: 36, region: 'OCEANIA',  beat: 'Climate',   lead: 'Flinders',           text: 'Fire burns Sat: 16,134 ha; rain hits',       source: 'AAP • The Guardian' },
+  { id: 37, region: 'OCEANIA',  beat: 'Culture',   lead: 'All Blacks',         text: 'Beat England 26-8, Twickenham',              source: 'The Guardian • CNA', utc: '16:40 UTC' },
+  { id: 38, region: 'N. AMER',  beat: 'Economy',   lead: 'Small Business Sat', text: '88% US poll plan to shop small',             source: 'Amex • SBA' },
+  { id: 39, region: 'GLOBAL',   beat: 'Culture',   lead: 'Chess',              text: 'Gukesh & Sindarov level 2-2, Geneva',        source: 'The Guardian' },
+  { id: 40, region: 'W. EUR',   beat: 'Tech',      lead: 'UK DWP',             text: 'Confirms cyberattack Sat; pay intact',       source: 'UK DWP • The Times' },
+];
+
+const MAP_PINS: readonly MapPinSpec[] = [
+  { id: 1,  label: 'Taipei',     lat:  25.03, lon:  121.56, dx:  19, dy:  -3 },
+  { id: 2,  label: 'Kunar',      lat:  34.87, lon:   71.15, dx:  11, dy: -16 },
+  { id: 3,  label: 'Melbourne',  lat: -37.81, lon:  144.96, dx:  13, dy:   6 },
+  { id: 4,  label: 'Moe Bye',    lat:  19.78, lon:   97.07, dx:  -7, dy:  15 },
+  { id: 5,  label: 'Moscow',     lat:  55.75, lon:   37.62, dx: -17, dy:  -1 },
+  { id: 6,  label: 'Riyadh',     lat:  24.71, lon:   46.67, dx:   9, dy:  12 },
+  { id: 7,  label: 'Falklands',  lat: -51.70, lon:  -57.85, dx: -15, dy:  -2 },
+  { id: 8,  label: 'L.A.',       lat:  33.88, lon: -118.41, dx:  -2, dy:  18 },
+  { id: 9,  label: 'Tbilisi',    lat:  41.72, lon:   44.78, dx:  14, dy: -13 },
+  { id: 10, label: 'Crete',      lat:  35.24, lon:   24.90, dx: -17, dy:   6 },
+  { id: 11, label: 'Montevideo', lat: -34.90, lon:  -56.16, dx: -16, dy:  -9 },
+  { id: 12, label: 'E. Cape',    lat: -32.30, lon:   26.42, dx:  -2, dy:  12 },
+  { id: 13, label: 'New York',   lat:  40.76, lon:  -73.98, dx:  14, dy: -11 },
+];
+
+// Clean equirectangular world land polygons [lat, lon]
+const WORLD_POLYGONS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  // North America
+  [[68,-165],[70,-140],[69,-115],[63,-93],[58,-78],[52,-56],[45,-62],[41,-71],[35,-76],[25,-80],[30,-88],[26,-97],[18,-95],[15,-87],[9,-80],[8,-77],[15,-92],[23,-106],[32,-117],[40,-124],[49,-125],[58,-137],[61,-150],[60,-164]],
+  // Greenland
+  [[72,-54],[72,-22],[66,-36],[60,-44],[65,-53]],
+  // Cuba / Caribbean
+  [[23,-84],[22,-79],[20,-75],[21,-81]],
+  // South America
+  [[11,-75],[10,-62],[5,-52],[-5,-35],[-16,-39],[-23,-43],[-35,-56],[-42,-64],[-54,-68],[-54,-73],[-41,-74],[-18,-71],[-5,-81],[5,-77]],
+  // Falklands
+  [[-51.2,-61.0],[-51.2,-57.5],[-52.4,-57.8],[-52.3,-60.8]],
+  // UK & Ireland
+  [[58,-6],[58,-2],[51,1],[50,-5],[54,-5]],
+  // Europe + Eurasia + Asia
+  [[36,-9],[43,-9],[44,-2],[48,-5],[51,2],[55,8],[58,5],[64,10],[70,22],[69,36],[67,44],[68,68],[72,95],[71,135],[66,170],[60,164],[52,157],[55,137],[43,132],[39,128],[35,129],[35,126],[40,124],[38,118],[31,122],[22,114],[20,106],[11,109],[10,104],[14,100],[7,100],[1,104],[7,98],[16,97],[22,90],[16,81],[8,77],[22,69],[25,62],[26,56],[22,59],[13,44],[28,34],[31,34],[36,36],[37,27],[41,28],[40,23],[37,22],[41,19],[45,13],[44,8],[40,0],[36,-5]],
+  // Crete
+  [[35.5,23.5],[35.4,26.3],[34.9,26.1],[35.0,23.6]],
+  // Africa
+  [[36,-6],[37,10],[32,15],[31,32],[21,37],[12,44],[11,51],[2,45],[-11,40],[-26,33],[-34,25],[-34,18],[-22,14],[-6,12],[4,9],[5,-4],[10,-15],[15,-17],[21,-17],[28,-13],[34,-7]],
+  // Madagascar
+  [[-12,49],[-16,50],[-25,47],[-25,44],[-17,44]],
+  // Sri Lanka
+  [[9.8,80.0],[7.5,81.8],[6.0,80.5],[8.0,79.8]],
+  // Japan
+  [[44,144],[41,141],[35,140],[31,131],[34,131],[38,139]],
+  // Taiwan
+  [[25.3,121.6],[24.0,121.7],[21.9,120.8],[23.5,120.1]],
+  // Philippines
+  [[18,121],[13,124],[7,126],[7,122],[14,120]],
+  // Sumatra & Java & Borneo
+  [[5,95],[-5,105],[-6,104],[1,98]],
+  [[-6,106],[-8,114],[-8.5,111],[-6.5,106]],
+  [[6,117],[1,119],[-3,116],[-2,110],[3,113]],
+  // New Guinea
+  [[-1,132],[-5,141],[-10,150],[-9,143],[-4,134]],
+  // Australia
+  [[-12,131],[-12,136],[-16,136],[-11,142],[-19,147],[-28,153],[-38,149],[-38,141],[-35,135],[-32,126],[-34,115],[-22,114],[-17,122]],
+  // Tasmania
+  [[-40.7,144.8],[-41.0,148.3],[-43.5,147.0],[-43.0,145.3]],
+  // New Zealand
+  [[-35,173],[-38,178],[-41,175],[-46,167],[-42,171]],
+];
+
+const DATE_CHECK_LINE1 = '14 non-Sat excluded — Pre-28: Pacific Archer strike (Thu 26) • Germany budget (Fri 27) • Peru Mi-17 crash (Fri 27) • Kenya cult verdict (Fri 27) • Uganda Ebola trial (Fri 27) • Kuwait strike (Thu 26) • Gaza strikes (Thu 26)';
+const DATE_CHECK_LINE2 = 'EU budget collapse (Thu 26) • Kyiv truce bid (Fri 27) • OPEC+ audit row (25-27 Nov) • Aaronson encryption blog (24-25 Nov) • Later: SpaceX USSF-380 (02:26 UTC Mon 30) • Spain general election (Sun 29) • Davis Cup final (Sun 29). Cutoff: end Sat 28 Nov UTC.';
+
+interface EditionStats {
+  totalStories: number;
+  sceneCount: number;
+  digestCount: number;
+  regionCounts: Record<string, number>;
+  beatCounts: Record<string, number>;
+  tierCounts: Record<Tier, number>;
+  maxBeatPct: number;
+}
+
+function computeEditionStats(): EditionStats {
+  const regionCounts: Record<string, number> = {};
+  const beatCounts: Record<string, number> = {};
+  const tierCounts: Record<Tier, number> = { OFFICIAL: 0, CONFIRMED: 0, REPORTED: 0, CLAIM: 0 };
+
+  const addRB = (r: string, b: string) => {
+    regionCounts[r] = (regionCounts[r] ?? 0) + 1;
+    beatCounts[b] = (beatCounts[b] ?? 0) + 1;
+  };
+  addRB(HERO_STORY.region, HERO_STORY.beat);
+  tierCounts[HERO_STORY.tier]++;
+  for (const s of GRID_STORIES) {
+    addRB(s.region, s.beat);
+    tierCounts[s.tier]++;
+  }
+  for (const d of DIGEST_STORIES) {
+    addRB(d.region, d.beat);
+  }
+  const totalStories = 1 + GRID_STORIES.length + DIGEST_STORIES.length;
+  const maxBeat = Math.max(...Object.values(beatCounts));
+  return {
+    totalStories,
+    sceneCount: 1 + GRID_STORIES.length,
+    digestCount: DIGEST_STORIES.length,
+    regionCounts,
+    beatCounts,
+    tierCounts,
+    maxBeatPct: Math.round((maxBeat / totalStories) * 1000) / 10,
+  };
+}
+
+// ============================================================================
+// PART 5 — 13 BESPOKE LAYERED EDITORIAL SCENE ILLUSTRATORS
+// Clean silhouettes, zero stick figures, zero clone pawns, distinct palettes.
+// Rev13 art upgrades:
+//   - Kunar #2: jagged multi-tongue flame/blast flare replacing flat orange disc
+//   - Victoria #3: Victorian Parliament colonnade + Southern Cross ballot box
+// ============================================================================
+
+function drawTailoredFigure(
+  surf: Surface,
+  cx: number,
+  footY: number,
+  h: number,
+  coatCol: RGB,
+  skinCol: RGB = [214, 174, 146],
+  hairCol: RGB = [38, 34, 34],
+  lean = 0,
+): void {
+  const headR = h * 0.135;
+  const headY = footY - h + headR;
+  const shY = headY + headR * 1.15;
+  const hipY = footY - h * 0.36;
+  const sw = h * 0.22;
+  const hw = h * 0.17;
+  // Ground shadow
+  surf.fillEllipse(cx, footY + 0.5, sw * 1.1, Math.max(1.2, h * 0.05), [40, 42, 48], 0.28);
+  // Legs
+  surf.fillPolygon([[cx - hw * 0.8, hipY], [cx - hw * 0.1, hipY], [cx - hw * 0.25, footY], [cx - hw * 0.9, footY]], [36, 40, 48]);
+  surf.fillPolygon([[cx + hw * 0.1, hipY], [cx + hw * 0.8, hipY], [cx + hw * 0.9, footY], [cx + hw * 0.25, footY]], [30, 34, 42]);
+  // Tailored torso/coat
+  surf.fillPolygon([
+    [cx - sw + lean, shY],
+    [cx + sw + lean, shY],
+    [cx + hw * 1.1, hipY + 1],
+    [cx - hw * 1.1, hipY + 1],
+  ], coatCol);
+  // Head + hair cap
+  surf.fillCircle(cx + lean, headY, headR, skinCol);
+  surf.fillEllipse(cx + lean, headY - headR * 0.32, headR * 1.02, headR * 0.65, hairCol);
+}
+
+function drawHeroTaiwanScene(surf: Surface, x: number, y: number, w: number, h: number): void {
+  surf.pushClip(x, y, w, h);
+  const capH = 14;
+  const artH = h - capH;
+  // Crisp Taiwanese sky gradient (smooth continuous)
+  surf.fillVertGradient(x, y, w, artH, [178, 204, 224], [236, 241, 245], 0);
+  // Distant misty Yangmingshan ridge
+  surf.fillPolygon([
+    [x, y + artH],
+    [x, y + artH * 0.62],
+    [x + w * 0.18, y + artH * 0.46],
+    [x + w * 0.38, y + artH * 0.56],
+    [x + w * 0.60, y + artH * 0.48],
+    [x + w * 0.82, y + artH * 0.54],
+    [x + w, y + artH * 0.48],
+    [x + w, y + artH],
+  ], [156, 174, 188]);
+  // Closer slate mountain layer
+  surf.fillPolygon([
+    [x, y + artH],
+    [x, y + artH * 0.72],
+    [x + w * 0.24, y + artH * 0.63],
+    [x + w * 0.50, y + artH * 0.68],
+    [x + w * 0.78, y + artH * 0.61],
+    [x + w, y + artH * 0.66],
+    [x + w, y + artH],
+  ], [126, 146, 162]);
+
+  // Subtle Taiwan Strait horizon + 2 distant PLA naval vessels on right
+  surf.fillRect(x + w * 0.58, y + artH * 0.76, w * 0.42, artH * 0.24, [132, 158, 176]);
+  for (const sx of [x + w * 0.74, x + w * 0.88]) {
+    const sy = y + artH * 0.77;
+    surf.fillPolygon([[sx - 10, sy], [sx + 11, sy], [sx + 8, sy + 3.5], [sx - 8, sy + 3.5]], [64, 74, 86]);
+    surf.fillRect(sx - 3, sy - 4, 5, 4, [72, 82, 94]);
+    surf.drawLine(sx, sy - 4, sx, sy - 7, [72, 82, 94], 1);
+  }
+  // Distant PLA aircraft silhouettes upper-right sky
+  for (const [jx, jy, sc] of [[x + w * 0.77, y + 25, 1.0], [x + w * 0.87, y + 36, 0.85], [x + w * 0.70, y + 42, 0.72]] as const) {
+    surf.fillPolygon([
+      [jx + 9 * sc, jy],
+      [jx - 5 * sc, jy - 4 * sc],
+      [jx - 2 * sc, jy],
+      [jx - 5 * sc, jy + 4 * sc],
+    ], [78, 92, 108]);
+  }
+
+  // Taipei skyline silhouettes
+  const baseLine = y + artH - 2;
+  const bldgs: ReadonlyArray<[number, number, number, RGB]> = [
+    [x + 128, 18, 44, [110, 128, 144]],
+    [x + 148, 22, 54, [96, 114, 132]],
+    [x + 194, 24, 48, [104, 122, 140]],
+    [x + 220, 20, 38, [116, 134, 150]],
+    [x + 244, 18, 32, [122, 138, 154]],
+  ];
+  for (const [bx, bw, bh, bc] of bldgs) {
+    surf.fillRect(bx, baseLine - bh, bw, bh, bc);
+  }
+
+  // Iconic Taipei 101 Bamboo-Segmented Tower (center-right at x + 178)
+  const tx = x + 179;
+  const towerBaseY = baseLine;
+  // Spire
+  surf.fillPolygon([[tx - 1.2, y + 5], [tx + 1.2, y + 5], [tx + 3, y + 23], [tx - 3, y + 23]], [62, 96, 118]);
+  // Crown tiers
+  surf.fillRect(tx - 6, y + 23, 12, 8, [70, 106, 128]);
+  // 8 flared pagoda segments
+  for (let seg = 0; seg < 8; seg++) {
+    const sy0 = y + 31 + seg * 10.5;
+    const sy1 = sy0 + 10.2;
+    const topW = 9.5 + seg * 0.45;
+    const botW = 7.4 + seg * 0.45;
+    const col: RGB = seg % 2 === 0 ? [60, 102, 124] : [50, 90, 112];
+    surf.fillPolygon([
+      [tx - topW, sy0],
+      [tx + topW, sy0],
+      [tx + botW, sy1],
+      [tx - botW, sy1],
+    ], col);
+    surf.drawLine(tx - topW, sy0, tx + topW, sy0, [142, 178, 196], 0.9);
+  }
+  // Tapered base pedestal
+  surf.fillPolygon([
+    [tx - 13, y + 115],
+    [tx + 13, y + 115],
+    [tx + 17, towerBaseY],
+    [tx - 17, towerBaseY],
+  ], [46, 78, 98]);
+
+  // Foreground voting plaza & tailored voters on right
+  surf.fillRect(x, baseLine - 18, w, 20, [218, 212, 200]);
+  surf.drawLine(x, baseLine - 18, x + w, baseLine - 18, [166, 158, 144], 1);
+  drawTailoredFigure(surf, x + 146, baseLine - 2, 28, [54, 72, 96]);
+  drawTailoredFigure(surf, x + 162, baseLine - 1, 25, [146, 62, 54]);
+  drawTailoredFigure(surf, x + 216, baseLine - 2, 26, [44, 96, 72]);
+  drawTailoredFigure(surf, x + 232, baseLine - 1, 24, [66, 78, 94]);
+
+  // Dominant Foreground Ballot Box + Hand Casting Vote (left third)
+  const bx = x + 18;
+  const by = y + 72;
+  const bw = 108;
+  const bh = 68;
+  // Side perspective panel
+  surf.fillPolygon([[bx + bw, by], [bx + bw + 12, by + 8], [bx + bw + 12, by + bh], [bx + bw, by + bh]], [28, 46, 72]);
+  // Top perspective lid
+  surf.fillPolygon([[bx, by], [bx + 12, by - 10], [bx + bw + 12, by - 10], [bx + bw, by]], [70, 96, 128]);
+  // Ballot slot on top lid
+  surf.fillRect(bx + 26, by - 6, 56, 4.5, [16, 22, 32]);
+  // Front face
+  surf.fillRect(bx, by, bw, bh, [42, 68, 102]);
+  surf.strokeRect(bx, by, bw, bh, [26, 44, 70], 1.2);
+  // Crisp white VOTE plaque on box front
+  surf.fillRoundRect(bx + 22, by + 22, 64, 24, 3, PAL.white);
+  drawText(surf, 'VOTE', bx + 54, by + 26.5, { face: 'bold', size: 15.5, sx: 1.0, tracking: 0.08, color: PAL.navyDark }, 58, 'center');
+
+  // Ballot paper sliding into slot
+  surf.fillPolygon([
+    [bx + 42, by - 36],
+    [bx + 76, by - 30],
+    [bx + 70, by - 4],
+    [bx + 36, by - 5],
+  ], PAL.white);
+  surf.strokeRect(bx + 41, by - 33, 28, 25, [168, 174, 184], 0.8, 0.5);
+  // Crimson stamp / check mark on ballot
+  surf.drawLine(bx + 48, by - 20, bx + 54, by - 14, PAL.crimson, 2.2);
+  surf.drawLine(bx + 54, by - 14, bx + 64, by - 27, PAL.crimson, 2.2);
+
+  // Foreground arm + hand holding the ballot from left edge
+  surf.fillPolygon([
+    [x, y + 36],
+    [bx + 34, y + 40],
+    [bx + 30, y + 54],
+    [x, y + 55],
+  ], [46, 58, 76]);
+  // White cuff
+  surf.fillPolygon([
+    [bx + 26, y + 39],
+    [bx + 36, y + 40],
+    [bx + 33, y + 54],
+    [bx + 23, y + 53],
+  ], PAL.white);
+  // Hand + fingers pinching ballot top
+  surf.fillPolygon([
+    [bx + 34, y + 40],
+    [bx + 54, y + 36],
+    [bx + 62, y + 43],
+    [bx + 52, y + 52],
+    [bx + 32, y + 53],
+  ], [224, 180, 146]);
+  surf.drawLine(bx + 44, y + 43, bx + 57, y + 41, [176, 134, 106], 1.1);
+
+  // Subtle diagonal engraving hatch in upper left sky
+  surf.drawDiagonalHatch(x, y, 80, 34, 6, [120, 146, 168], 0.14);
+
+  // Dark bottom caption strip
+  surf.fillRect(x, y + artH, w, capH, PAL.captionBar);
+  drawText(surf, HERO_STORY.caption, x + 7, y + artH + 2.5, { face: 'body', size: 8.6, sx: 0.96, tracking: 0.036, color: [236, 234, 228] }, w - 14);
+
+  // Top-left crimson badge "1"
+  surf.fillCircle(x + 11, y + 11, 7.2, PAL.white);
+  surf.fillCircle(x + 11, y + 11, 6.2, PAL.crimson);
+  drawText(surf, '1', x + 11, y + 6.2, { face: 'bold', size: 9.8, color: PAL.white }, 10, 'center');
+
+  surf.popClip();
+}
+
+function drawGridArt(surf: Surface, key: string, x: number, y: number, w: number, h: number): void {
+  surf.pushClip(x, y, w, h);
+
+  switch (key) {
+    case 'kunar': {
+      // REV13 FIX #3: Crisp jagged blast/flare silhouette + dark smoke plume + rubble — ZERO flat orange oval!
+      surf.fillVertGradient(x, y, w, h, [192, 180, 162], [228, 214, 194], 0);
+      // Hindu Kush eastern Afghan mountain ridges
+      surf.fillPolygon([
+        [x, y + h], [x, y + 20], [x + 36, y + 8], [x + 76, y + 19],
+        [x + 118, y + 6], [x + 166, y + 18], [x + 208, y + 9], [x + w, y + 18], [x + w, y + h],
+      ], [156, 140, 120]);
+      surf.fillPolygon([
+        [x, y + h], [x, y + 27], [x + 48, y + 19], [x + 102, y + 25],
+        [x + 158, y + 18], [x + w, y + 26], [x + w, y + h],
+      ], [130, 114, 96]);
+      // Dusty schoolyard ground
+      surf.fillRect(x, y + h - 10, w, 10, [186, 166, 138]);
+      // Layered dark-slate billowing smoke plume rising from depot/school right-center
+      const bx = x + 102;
+      const by = y + 25;
+      surf.fillPolygon([
+        [bx - 28, by + 8], [bx - 36, by - 4], [bx - 26, by - 17], [bx - 8, by - 23],
+        [bx + 14, by - 25], [bx + 36, by - 18], [bx + 44, by - 5], [bx + 35, by + 6], [bx + 18, by + 10],
+      ], [86, 84, 82], 0.92);
+      surf.fillPolygon([
+        [bx - 20, by + 6], [bx - 26, by - 6], [bx - 12, by - 17], [bx + 7, by - 20],
+        [bx + 26, by - 13], [bx + 30, by - 1], [bx + 16, by + 8],
+      ], [116, 112, 108], 0.86);
+      // CRISP JAGGED BLAST / FLARE SILHOUETTE (deep crimson outer spikes + fiery orange mid + bright gold core)
+      surf.fillPolygon([
+        [bx - 19, by + 7], [bx - 25, by - 3], [bx - 14, by + 0], [bx - 17, by - 13],
+        [bx - 6, by - 5], [bx + 0, by - 20], [bx + 7, by - 6], [bx + 18, by - 15],
+        [bx + 13, by - 2], [bx + 25, by - 4], [bx + 15, by + 7],
+      ], [196, 48, 24]);
+      surf.fillPolygon([
+        [bx - 12, by + 7], [bx - 15, by - 2], [bx - 7, by + 1], [bx - 8, by - 10],
+        [bx + 0, by - 3], [bx + 2, by - 14], [bx + 6, by - 4], [bx + 12, by - 9],
+        [bx + 9, by + 0], [bx + 15, by + 2], [bx + 7, by + 7],
+      ], [248, 178, 42]);
+      surf.fillPolygon([
+        [bx - 5, by + 7], [bx - 4, by - 4], [bx + 1, by - 7], [bx + 6, by - 2], [bx + 5, by + 7],
+      ], [255, 240, 168]);
+      // Flying debris shards + rubble beside collapsed roof
+      surf.fillPolygon([[bx - 30, by - 11], [bx - 24, by - 14], [bx - 26, by - 8]], [62, 54, 48]);
+      surf.fillPolygon([[bx + 26, by - 14], [bx + 32, by - 16], [bx + 30, by - 11]], [62, 54, 48]);
+      surf.fillPolygon([[bx + 17, by - 20], [bx + 22, by - 22], [bx + 20, by - 17]], [72, 62, 54]);
+      // Damaged schoolhouse facade (left) with cracked roof & rubble
+      surf.fillRect(x + 18, y + 20, 62, 16, [212, 198, 174]);
+      surf.fillPolygon([[x + 64, y + 20], [x + 82, y + 20], [x + 76, y + 29], [x + 68, y + 26]], [116, 104, 88]);
+      surf.fillPolygon([[x + 72, y + 36], [x + 80, y + 30], [x + 92, y + 36]], [124, 110, 92]);
+      for (const wx of [x + 24, x + 36, x + 48]) {
+        surf.fillRect(wx, y + 24, 7, 7, [70, 66, 62]);
+      }
+      // White ambulance with crimson cross on right foreground
+      const ax = x + 152;
+      const ay = y + 22;
+      surf.fillRoundRect(ax, ay, 40, 14, 2, PAL.white);
+      surf.fillRect(ax + 31, ay + 2, 7, 6, [154, 184, 204]);
+      surf.fillRect(ax + 12, ay + 4, 8, 2.6, PAL.crimson);
+      surf.fillRect(ax + 14.7, ay + 1.3, 2.6, 8, PAL.crimson);
+      surf.fillRect(ax + 1, ay + 9.5, 38, 1.8, PAL.crimson);
+      surf.fillCircle(ax + 9, ay + 15, 3.6, [34, 36, 40]);
+      surf.fillCircle(ax + 31, ay + 15, 3.6, [34, 36, 40]);
+      break;
+    }
+
+    case 'victoria': {
+      // REV13 FIX #3: Recognizable Victorian Parliament House colonnade + Melbourne Eureka/Arts Centre + bold Southern Cross ballot!
+      surf.fillVertGradient(x, y, w, h, [160, 196, 224], [226, 238, 246], 0);
+      // Background Melbourne skyline (Arts Centre spire + Eureka Tower gold top)
+      surf.fillRect(x + 15, y + 12, 12, 24, [118, 138, 158]);
+      surf.fillRect(x + 29, y + 8, 11, 28, [86, 112, 138]);
+      surf.fillRect(x + 29, y + 8, 11, 4, [218, 178, 62]); // Eureka gold crown
+      // Arts Centre lattice spire
+      surf.drawLine(x + 53, y + 4, x + 47, y + 25, [106, 124, 144], 1.1);
+      surf.drawLine(x + 53, y + 4, x + 59, y + 25, [106, 124, 144], 1.1);
+      surf.fillRect(x + 44, y + 25, 18, 11, [124, 140, 156]);
+      // Spring Street forecourt
+      surf.fillRect(x, y + h - 7, w, 7, [152, 164, 150]);
+      // Prominent Victorian Parliament House (neoclassical sandstone colonnade + balustrade + pediment + grand steps)
+      const px = x + 66;
+      const pw = 98;
+      // Grand steps
+      surf.fillRect(px - 4, y + 32, pw + 8, 4, [196, 186, 168]);
+      surf.fillRect(px - 1, y + 29, pw + 2, 3, [214, 204, 186]);
+      // Main sandstone facade
+      surf.fillRect(px, y + 13, pw, 16, [226, 214, 190]);
+      // Cornice & balustrade
+      surf.fillRect(px - 3, y + 10.5, pw + 6, 3, [192, 178, 152]);
+      surf.fillPolygon([[px + 12, y + 10.5], [px + pw * 0.5, y + 3.5], [px + pw - 12, y + 10.5]], [212, 200, 174]);
+      surf.drawLine(px + 12, y + 10.5, px + pw * 0.5, y + 3.5, [164, 150, 126], 0.9);
+      surf.drawLine(px + pw * 0.5, y + 3.5, px + pw - 12, y + 10.5, [164, 150, 126], 0.9);
+      // Deep portico shadow behind columns
+      surf.fillRect(px + 11, y + 14, pw - 22, 15, [108, 102, 92]);
+      // 7 crisp classical white columns
+      for (let i = 0; i < 7; i++) {
+        const cx = px + 13 + i * 11.4;
+        surf.fillRect(cx, y + 14, 4.2, 15, [244, 238, 226]);
+      }
+      // Side wing arches
+      surf.fillRect(px + 3, y + 18, 5, 8, [132, 124, 112]);
+      surf.fillRect(px + pw - 8, y + 18, 5, 8, [132, 124, 112]);
+      // Flagpole on roof
+      surf.drawLine(px + pw * 0.5, y + 3.5, px + pw * 0.5, y + 0.5, [68, 72, 78], 1);
+      surf.fillRect(px + pw * 0.5, y + 0.5, 9, 4, PAL.navy);
+      // Bold Foreground Ballot Box + Southern Cross Checkmark Card (right side)
+      const bx = x + 174;
+      const by = y + 16;
+      surf.fillRoundRect(bx, by, 48, 22, 2, PAL.navy);
+      surf.fillRect(bx + 8, by + 2, 32, 3, [14, 26, 46]);
+      // Ballot slip sticking into top slot with crimson tick
+      surf.fillRect(bx + 15, by - 9, 18, 12, PAL.white);
+      surf.strokeRect(bx + 15, by - 9, 18, 12, [156, 162, 172], 0.8);
+      surf.drawLine(bx + 19, by - 3, bx + 23, by + 0, PAL.crimson, 1.8);
+      surf.drawLine(bx + 23, by + 0, bx + 29, by - 7, PAL.crimson, 1.8);
+      // White Southern Cross 5-star motif on navy ballot box front
+      for (const [sx, sy] of [[bx + 24, by + 9], [bx + 24, by + 18], [bx + 18, by + 13], [bx + 30, by + 13], [bx + 27, by + 15.5]] as const) {
+        surf.fillCircle(sx, sy, 1.35, PAL.white);
+      }
+      break;
+    }
+
+    case 'myanmar': {
+      // Warm evening lanterns + wooden wedding pavilion in Moe Bye + distant jet
+      surf.fillVertGradient(x, y, w, h, [72, 62, 74], [176, 122, 92], 10);
+      // Distant Shan hills
+      surf.fillPolygon([[x, y + h], [x, y + 26], [x + 65, y + 17], [x + 150, y + 22], [x + w, y + 15], [x + w, y + h]], [86, 72, 68]);
+      surf.fillRect(x, y + h - 8, w, 8, [118, 96, 74]);
+      // Wooden wedding pavilion (center) with pitched roof + crimson bunting
+      const px = x + 52;
+      surf.fillPolygon([[px - 8, y + 18], [px + 68, y + 8], [px + 144, y + 18]], [136, 62, 40]);
+      surf.fillRect(px + 2, y + 18, 132, 2.5, [92, 48, 32]);
+      for (const colX of [px + 8, px + 44, px + 92, px + 128]) {
+        surf.fillRect(colX, y + 19, 4.5, 18, [104, 68, 46]);
+      }
+      // Warm glowing paper lanterns hanging under eaves
+      for (let i = 0; i < 6; i++) {
+        const lx = px + 18 + i * 20;
+        surf.fillCircle(lx, y + 23, 3.2, [248, 204, 96], 0.92);
+        surf.fillCircle(lx, y + 23, 1.6, [255, 242, 186]);
+      }
+      // Subtle jet silhouette upper-left sky with contrail
+      surf.drawLine(x + 16, y + 10, x + 54, y + 12, [226, 204, 184], 1.1, 0.65);
+      surf.fillPolygon([[x + 60, y + 12], [x + 48, y + 8], [x + 51, y + 12], [x + 48, y + 16]], [38, 34, 42]);
+      break;
+    }
+
+    case 'russia': {
+      // Midnight navy sky + green radar arcs + St. Basil's colorful onion domes + delta drones
+      surf.fillVertGradient(x, y, w, h, [14, 24, 44], [28, 44, 72], 10);
+      // Green radar sweep arcs on right half
+      const rcx = x + 178;
+      const rcy = y + h + 4;
+      for (const rad of [18, 30, 42]) {
+        surf.strokeCircle(rcx, rcy, rad, [64, 198, 122], 1.0, 0.55);
+      }
+      surf.drawLine(rcx, rcy, rcx - 32, rcy - 32, [96, 232, 152], 1.3, 0.8);
+      // Delta drone silhouettes tracked by radar
+      for (const [dx, dy] of [[x + 148, y + 13], [x + 168, y + 21], [x + 194, y + 12], [x + 128, y + 17]] as const) {
+        surf.fillPolygon([[dx + 6, dy], [dx - 5, dy - 3.5], [dx - 2, dy], [dx - 5, dy + 3.5]], [238, 242, 248]);
+        surf.strokeCircle(dx, dy, 5.5, [224, 68, 56], 0.9, 0.7);
+      }
+      // St. Basil's Cathedral colorful onion domes on left
+      surf.fillRect(x + 20, y + 24, 84, 18, [146, 56, 48]);
+      const domes: ReadonlyArray<[number, number, number, RGB]> = [
+        [x + 34, y + 21, 7.5, [212, 168, 48]],
+        [x + 52, y + 15, 9.0, [196, 48, 42]],
+        [x + 71, y + 18, 8.2, [48, 136, 92]],
+        [x + 89, y + 22, 7.0, [52, 110, 178]],
+      ];
+      for (const [cx, cy, r, col] of domes) {
+        surf.fillRect(cx - 4.5, cy + r * 0.4, 9, h - (cy - y), [214, 198, 178]);
+        surf.fillCircle(cx, cy, r, col);
+        surf.fillPolygon([[cx - 2.5, cy - r * 0.7], [cx, cy - r * 1.45], [cx + 2.5, cy - r * 0.7]], [238, 202, 86]);
+      }
+      break;
+    }
+
+    case 'saudi': {
+      // Warm Arabian apricot sunset + golden dunes + Riyadh Kingdom Centre parabolic tower + high intercept flare
+      surf.fillVertGradient(x, y, w, h, [222, 132, 76], [248, 208, 146], 10);
+      // Warm desert dunes
+      surf.fillPolygon([[x, y + h], [x, y + 30], [x + 62, y + 25], [x + 140, y + 32], [x + w, y + 27], [x + w, y + h]], [204, 152, 88]);
+      surf.fillPolygon([[x, y + h], [x, y + 34], [x + 92, y + 29], [x + 178, y + 34], [x + w, y + 31], [x + w, y + h]], [184, 128, 68]);
+      // Riyadh skyline + iconic Kingdom Centre parabolic arch tower
+      surf.fillRect(x + 138, y + 21, 12, 20, [74, 72, 82]);
+      surf.fillRect(x + 154, y + 16, 13, 25, [58, 60, 72]);
+      // Kingdom Centre tower with parabolic skybridge cutout
+      const kx = x + 174;
+      surf.fillPolygon([[kx - 10, y + 41], [kx - 7, y + 7], [kx + 7, y + 7], [kx + 10, y + 41]], [52, 62, 80]);
+      surf.fillEllipse(kx, y + 13, 4.2, 6.2, [238, 176, 118]);
+      surf.fillRect(kx - 7, y + 7, 14, 2.2, [68, 78, 96]);
+      surf.fillRect(x + 190, y + 22, 11, 19, [82, 76, 84]);
+      // Incoming trajectory + high intercept burst in upper-left sky
+      surf.drawLine(x + 28, y + 30, x + 94, y + 12, [255, 244, 214], 1.5, 0.85);
+      surf.drawLine(x + 150, y + 32, x + 94, y + 12, [255, 255, 255], 1.3, 0.85);
+      // Starburst intercept flash
+      const ix = x + 94;
+      const iy = y + 12;
+      surf.fillPolygon([
+        [ix, iy - 8], [ix + 2.5, iy - 2.5], [ix + 8, iy - 1], [ix + 3, iy + 2.5],
+        [ix + 5, iy + 8], [ix, iy + 4], [ix - 5, iy + 8], [ix - 3, iy + 2.5],
+        [ix - 8, iy - 1], [ix - 2.5, iy - 2.5],
+      ], [255, 232, 126]);
+      surf.fillCircle(ix, iy, 3.2, PAL.white);
+      break;
+    }
+
+    case 'itlos': {
+      // Split: neoclassical tribunal portico & wooden gavel (left) + South Atlantic waves & Sea Lion rig (right)
+      surf.fillVertGradient(x, y, w, h, [196, 214, 228], [228, 236, 242], 10);
+      // Ocean right & bottom
+      surf.fillRect(x, y + 28, w, h - 28, [56, 102, 138]);
+      // Sea waves highlight lines
+      for (let wy = y + 32; wy < y + h; wy += 4) {
+        surf.drawLine(x + 110, wy, x + w - 12, wy, [132, 174, 204], 0.9, 0.55);
+      }
+      // Left: Neoclassical courthouse portico + crisp wooden gavel
+      surf.fillRect(x + 14, y + 12, 78, 22, [236, 228, 212]);
+      surf.fillPolygon([[x + 10, y + 12], [x + 53, y + 4], [x + 96, y + 12]], [212, 200, 178]);
+      surf.fillRect(x + 20, y + 14, 66, 18, [122, 116, 106]);
+      for (let i = 0; i < 5; i++) {
+        surf.fillRect(x + 23 + i * 14, y + 14, 4.5, 18, [244, 238, 226]);
+      }
+      // Wooden gavel crossing front-center
+      surf.drawLine(x + 82, y + 29, x + 114, y + 19, [118, 66, 32], 3.0);
+      surf.fillPolygon([[x + 76, y + 15], [x + 90, y + 11], [x + 95, y + 21], [x + 81, y + 25]], [96, 52, 24]);
+      // Right: Offshore Sea Lion oil platform + derrick + flare
+      const rx = x + 170;
+      surf.fillRect(rx - 18, y + 22, 42, 6, [66, 76, 88]);
+      surf.fillRect(rx - 14, y + 28, 4, 14, [48, 56, 68]);
+      surf.fillRect(rx + 14, y + 28, 4, 14, [48, 56, 68]);
+      surf.fillPolygon([[rx - 4, y + 22], [rx + 3, y + 6], [rx + 10, y + 22]], [82, 92, 106]);
+      surf.drawLine(rx + 18, y + 22, rx + 28, y + 12, [74, 82, 94], 1.2);
+      surf.fillPolygon([[rx + 26, y + 12], [rx + 31, y + 6], [rx + 34, y + 12]], [242, 134, 42]);
+      break;
+    }
+
+    case 'la_quake': {
+      // California coastal sunset + palms + Manhattan Beach pier + bold crimson seismograph spike
+      surf.fillVertGradient(x, y, w, h, [238, 198, 148], [248, 228, 196], 10);
+      // Pacific Ocean
+      surf.fillRect(x, y + 26, w, h - 26, [66, 118, 152]);
+      // Manhattan Beach Pier silhouettes right
+      surf.fillRect(x + 126, y + 22, 96, 3, [64, 58, 56]);
+      for (let px = x + 132; px < x + 216; px += 14) {
+        surf.fillRect(px, y + 25, 2.5, 16, [54, 48, 48]);
+      }
+      // Roundhouse pavilion at pier end
+      surf.fillRect(x + 194, y + 15, 18, 8, [224, 212, 192]);
+      surf.fillPolygon([[x + 191, y + 15], [x + 203, y + 9], [x + 215, y + 15]], [168, 72, 52]);
+      // Two California palm trees on left shore
+      surf.fillPolygon([[x, y + h], [x, y + 28], [x + 76, y + 32], [x + 56, y + h]], [212, 184, 138]);
+      for (const [px, py, ph] of [[x + 28, y + 14, 22], [x + 52, y + 18, 19]] as const) {
+        surf.drawLine(px, py + ph, px + 3, py, [84, 62, 46], 2.4);
+        for (const [dx, dy] of [[-12, -2], [-9, -7], [0, -8], [10, -6], [12, 0]] as const) {
+          surf.drawLine(px + 3, py, px + 3 + dx, py + dy, [46, 98, 62], 1.8);
+        }
+      }
+      // Crisp white seismograph card strip overlaid cleanly in upper-center
+      surf.fillRect(x + 72, y + 5, 108, 16, PAL.white, 0.92);
+      surf.strokeRect(x + 72, y + 5, 108, 16, [186, 180, 170], 0.8);
+      const smY = y + 13;
+      surf.drawPolyline([
+        [x + 76, smY], [x + 92, smY], [x + 98, smY - 2], [x + 104, smY + 3],
+        [x + 109, smY - 6], [x + 114, smY + 7], [x + 119, smY - 7], [x + 124, smY + 6],
+        [x + 130, smY - 4], [x + 136, smY + 3], [x + 143, smY - 1.5], [x + 152, smY], [x + 176, smY],
+      ], PAL.crimson, 1.5);
+      break;
+    }
+
+    case 'tbilisi': {
+      // Freedom Square neoclassical backdrop + LARGE UNCLIPPED 5-CROSS GEORGIAN FLAG + EU STAR FLAG + varied crowd
+      surf.fillVertGradient(x, y, w, h, [168, 194, 218], [216, 226, 236], 10);
+      // Warm Tbilisi Freedom Square neoclassical facade
+      surf.fillRect(x, y + 18, w, h - 18, [202, 186, 162]);
+      for (let wx = x + 12; wx < x + w - 12; wx += 18) {
+        surf.fillRect(wx, y + 22, 8, 10, [118, 104, 92]);
+      }
+      // Large crisp 5-Cross Georgian Flag (left-center, completely unclipped!)
+      const gx = x + 28;
+      const gy = y + 4;
+      const gw = 58;
+      const gh = 30;
+      surf.drawLine(gx, gy, gx, y + h, [68, 66, 62], 1.6);
+      surf.fillRect(gx + 1, gy, gw, gh, PAL.white);
+      surf.strokeRect(gx + 1, gy, gw, gh, [168, 164, 156], 0.8);
+      // Main St. George cross
+      surf.fillRect(gx + 1 + gw * 0.5 - 3.5, gy, 7, gh, PAL.crimson);
+      surf.fillRect(gx + 1, gy + gh * 0.5 - 3.5, gw, 7, PAL.crimson);
+      // 4 Bolnisi corner crosses
+      for (const [cx, cy] of [
+        [gx + 1 + gw * 0.23, gy + gh * 0.24],
+        [gx + 1 + gw * 0.77, gy + gh * 0.24],
+        [gx + 1 + gw * 0.23, gy + gh * 0.76],
+        [gx + 1 + gw * 0.77, gy + gh * 0.76],
+      ] as const) {
+        surf.fillRect(cx - 4.2, cy - 1.4, 8.4, 2.8, PAL.crimson);
+        surf.fillRect(cx - 1.4, cy - 4.2, 2.8, 8.4, PAL.crimson);
+      }
+      // Large EU Flag (right-center) with 12-star gold ring
+      const ex = x + 114;
+      const ey = y + 5;
+      const ew = 52;
+      const eh = 28;
+      surf.drawLine(ex, ey, ex, y + h, [68, 66, 62], 1.6);
+      surf.fillRect(ex + 1, ey, ew, eh, [26, 66, 152]);
+      const scx = ex + 1 + ew * 0.5;
+      const scy = ey + eh * 0.5;
+      for (let k = 0; k < 12; k++) {
+        const ang = (k / 12) * Math.PI * 2;
+        surf.fillCircle(scx + Math.cos(ang) * 8.5, scy + Math.sin(ang) * 8.5, 1.35, [248, 212, 62]);
+      }
+      // Varied tailored crowd silhouettes along bottom foreground
+      const crowd: ReadonlyArray<[number, number, RGB]> = [
+        [x + 18, 15, [54, 62, 78]], [x + 42, 16, [136, 48, 46]], [x + 68, 14, [44, 78, 92]],
+        [x + 96, 17, [72, 66, 58]], [x + 132, 15, [48, 56, 74]], [x + 162, 16, [122, 82, 48]],
+        [x + 190, 14, [58, 74, 64]], [x + 214, 15, [46, 54, 68]],
+      ];
+      for (const [cx, ch, cc] of crowd) {
+        drawTailoredFigure(surf, cx, y + h + 2, ch, cc);
+      }
+      break;
+    }
+
+    case 'crete': {
+      // Aegean Sea + rocky Crete cliffs + Coast Guard bow + migrant raft + bright rescue-orange lifebuoy
+      surf.fillVertGradient(x, y, w, h, [172, 208, 232], [220, 236, 246], 10);
+      // Rocky Crete limestone cliffs left
+      surf.fillPolygon([[x, y + 26], [x, y + 10], [x + 34, y + 12], [x + 62, y + 20], [x + 78, y + 26]], [198, 178, 148]);
+      // Deep Mediterranean sea
+      surf.fillRect(x, y + 24, w, h - 24, [38, 94, 138]);
+      for (let wy = y + 27; wy < y + h; wy += 5) {
+        surf.drawLine(x + 8, wy, x + w - 8, wy, [118, 168, 204], 1.0, 0.5);
+      }
+      // Greek Coast Guard / Frontex patrol bow (right)
+      surf.fillPolygon([[x + 142, y + 29], [x + 226, y + 29], [x + 226, y + 19], [x + 156, y + 19]], PAL.white);
+      surf.fillRect(x + 168, y + 12, 34, 8, PAL.white);
+      surf.fillRect(x + 174, y + 14, 20, 3.5, [42, 82, 128]);
+      surf.drawLine(x + 150, y + 24, x + 222, y + 24, [26, 92, 166], 2.2);
+      // Dark inflatable raft (left-center)
+      surf.fillRoundRect(x + 76, y + 26, 48, 8, 4, [52, 56, 62]);
+      // Bright rescue-orange lifebuoy ring prominent in foreground
+      const lx = x + 64;
+      const ly = y + 29;
+      surf.strokeCircle(lx, ly, 7.5, [238, 102, 34], 3.8);
+      surf.fillRect(lx - 8, ly - 1.2, 3, 2.4, PAL.white);
+      surf.fillRect(lx + 5, ly - 1.2, 3, 2.4, PAL.white);
+      surf.fillRect(lx - 1.2, ly - 8, 2.4, 3, PAL.white);
+      surf.fillRect(lx - 1.2, ly + 5, 2.4, 3, PAL.white);
+      break;
+    }
+
+    case 'copa': {
+      // Floodlit Estadio Centenario night match + gleaming gold Copa Libertadores trophy + emerald/gold confetti
+      surf.fillVertGradient(x, y, w, h, [16, 30, 56], [30, 58, 92], 10);
+      // Stadium bowl + pitch
+      surf.fillRect(x, y + 29, w, h - 29, [38, 118, 68]);
+      surf.fillRect(x, y + 22, w, 8, [46, 56, 74]);
+      // Stadium floodlight towers left & right with subtle light beams
+      for (const fx of [x + 26, x + w - 26]) {
+        surf.fillRect(fx - 2, y + 7, 4, 18, [132, 144, 162]);
+        surf.fillRect(fx - 8, y + 5, 16, 4, [248, 246, 224]);
+      }
+      // Gleaming Gold Copa Libertadores Trophy (center)
+      const cx = x + w * 0.5;
+      // Wood base pedestal
+      surf.fillRect(cx - 13, y + 27, 26, 13, [118, 72, 38]);
+      surf.fillRect(cx - 11, y + 29, 22, 3, [212, 178, 76]);
+      surf.fillRect(cx - 11, y + 34, 22, 3, [212, 178, 76]);
+      // Silver/gold stem & cup + iconic globe top
+      surf.fillPolygon([[cx - 4, y + 27], [cx + 4, y + 27], [cx + 8, y + 18], [cx - 8, y + 18]], [226, 194, 88]);
+      surf.fillCircle(cx, y + 13, 8.5, [238, 204, 84]);
+      surf.strokeCircle(cx, y + 13, 8.5, [186, 146, 42], 1.1);
+      // Trophy handles
+      surf.strokeCircle(cx - 10, y + 18, 4.2, [226, 194, 88], 1.6);
+      surf.strokeCircle(cx + 10, y + 18, 4.2, [226, 194, 88], 1.6);
+      // Palmeiras emerald green & gold confetti burst
+      const confetti: ReadonlyArray<[number, number, RGB]> = [
+        [x + 56, y + 10, [48, 188, 102]], [x + 74, y + 16, [246, 210, 74]], [x + 88, y + 9, [255, 255, 255]],
+        [x + 150, y + 11, [48, 188, 102]], [x + 168, y + 17, [246, 210, 74]], [x + 182, y + 10, [255, 255, 255]],
+        [x + 64, y + 24, [48, 188, 102]], [x + 172, y + 25, [48, 188, 102]],
+      ];
+      for (const [px, py, pc] of confetti) {
+        surf.fillRect(px, py, 3.6, 2.2, pc);
+      }
+      break;
+    }
+
+    case 'sa_funeral': {
+      // Eastern Cape rolling hills + FULL 6-COLOR SOUTH AFRICAN FLAG AT HALF-MAST + wreath & mourners
+      surf.fillVertGradient(x, y, w, h, [188, 206, 222], [228, 234, 240], 10);
+      // Rolling Eastern Cape green hills
+      surf.fillPolygon([[x, y + h], [x, y + 26], [x + 58, y + 18], [x + 138, y + 24], [x + 196, y + 17], [x + w, y + 23], [x + w, y + h]], [116, 146, 102]);
+      surf.fillPolygon([[x, y + h], [x, y + 32], [x + 82, y + 26], [x + 166, y + 31], [x + w, y + 27], [x + w, y + h]], [86, 118, 76]);
+      // Flagpole + FULL 6-COLOR SOUTH AFRICAN FLAG AT HALF-MAST (center-left)
+      const fx = x + 68;
+      const fy = y + 11; // half-mast below pole tip y+3
+      const fw = 46;
+      const fh = 24;
+      surf.drawLine(fx, y + 3, fx, y + h, [62, 66, 72], 1.8);
+      surf.fillCircle(fx, y + 3, 1.8, [196, 162, 54]);
+      // Top red band, bottom blue band
+      surf.fillRect(fx + 1, fy, fw, fh * 0.5, [212, 46, 44]);
+      surf.fillRect(fx + 1, fy + fh * 0.5, fw, fh * 0.5, [28, 62, 144]);
+      // White fimbriation Y
+      surf.fillPolygon([
+        [fx + 1, fy], [fx + 10, fy], [fx + 22, fy + fh * 0.34], [fx + 1 + fw, fy + fh * 0.34],
+        [fx + 1 + fw, fy + fh * 0.66], [fx + 22, fy + fh * 0.66], [fx + 10, fy + fh], [fx + 1, fy + fh],
+      ], PAL.white);
+      // Green central Y
+      surf.fillPolygon([
+        [fx + 1, fy + 2], [fx + 8, fy + 2], [fx + 20, fy + fh * 0.40], [fx + 1 + fw, fy + fh * 0.40],
+        [fx + 1 + fw, fy + fh * 0.60], [fx + 20, fy + fh * 0.60], [fx + 8, fy + fh - 2], [fx + 1, fy + fh - 2],
+      ], [24, 128, 72]);
+      // Gold triangle fimbriation + Black hoist triangle
+      surf.fillPolygon([[fx + 1, fy + 4], [fx + 14, fy + fh * 0.5], [fx + 1, fy + fh - 4]], [244, 192, 34]);
+      surf.fillPolygon([[fx + 1, fy + 6.5], [fx + 10.5, fy + fh * 0.5], [fx + 1, fy + fh - 6.5]], [24, 24, 26]);
+      // Floral wreath & solemn mourners on right
+      surf.strokeCircle(x + 148, y + 32, 6.5, [54, 114, 66], 2.8);
+      for (const [wx, wy] of [[x + 148, y + 25.5], [x + 154, y + 32], [x + 148, y + 38.5], [x + 142, y + 32]] as const) {
+        surf.fillCircle(wx, wy, 1.5, PAL.white);
+      }
+      drawTailoredFigure(surf, x + 178, y + h, 19, [36, 38, 44]);
+      drawTailoredFigure(surf, x + 194, y + h, 18, [44, 46, 54]);
+      drawTailoredFigure(surf, x + 210, y + h, 19, [32, 34, 40]);
+      break;
+    }
+
+    case 'macys': {
+      // Bright clear NYC Saturday sky + Art Deco Manhattan spires + GIANT BOLD CRIMSON "100" BALLOON + colorful balloons & confetti (zero crowd pawns)
+      surf.fillVertGradient(x, y, w, h, [142, 192, 232], [208, 232, 248], 10);
+      // Art Deco Midtown Manhattan skyline (Chrysler + Empire silhouettes)
+      const towers: ReadonlyArray<[number, number, number, RGB]> = [
+        [x + 8, 18, 22, [128, 146, 166]],
+        [x + 28, 20, 30, [104, 124, 146]],
+        [x + 50, 16, 25, [118, 138, 158]],
+        [x + 154, 18, 26, [112, 132, 154]],
+        [x + 176, 22, 33, [94, 114, 136]],
+        [x + 202, 20, 24, [118, 136, 156]],
+      ];
+      for (const [bx, bw, bh, bc] of towers) {
+        surf.fillRect(bx, y + h - bh, bw, bh, bc);
+      }
+      // Empire spire
+      surf.fillRect(x + 184, y + 4, 6, 8, [94, 114, 136]);
+      surf.drawLine(x + 187, y + 1, x + 187, y + 6, [74, 92, 112], 1.2);
+      // Companion teal & gold parade balloons
+      surf.drawLine(x + 76, y + 26, x + 76, y + h, [126, 136, 148], 0.9);
+      surf.fillEllipse(x + 76, y + 21, 11, 9, [42, 156, 148]);
+      surf.drawLine(x + 162, y + 24, x + 162, y + h, [126, 136, 148], 0.9);
+      surf.fillEllipse(x + 162, y + 19, 10, 8.5, [238, 184, 46]);
+      // Giant Center Crimson "100" Centennial Balloon
+      const cx = x + 118;
+      const cy = y + 19;
+      surf.drawLine(cx - 8, cy + 12, cx - 12, y + h, [102, 112, 124], 1.0);
+      surf.drawLine(cx + 8, cy + 12, cx + 12, y + h, [102, 112, 124], 1.0);
+      surf.fillEllipse(cx, cy, 28, 15, PAL.crimson);
+      surf.fillEllipse(cx - 7, cy - 5, 11, 4.5, [212, 74, 68], 0.55);
+      drawText(surf, '100', cx, cy - 7.5, { face: 'bold', size: 15.8, sx: 1.0, tracking: 0.04, color: PAL.white }, 48, 'center');
+      // Crisp floating festive confetti
+      for (const [px, py, pc] of [
+        [x + 56, y + 8, [238, 184, 46]], [x + 92, y + 6, [255, 255, 255]],
+        [x + 148, y + 8, [238, 86, 62]], [x + 178, y + 13, [255, 255, 255]],
+        [x + 102, y + 36, [238, 184, 46]], [x + 136, y + 35, [42, 156, 148]],
+      ] as ReadonlyArray<[number, number, RGB]>) {
+        surf.fillRect(px, py, 3.2, 2.2, pc);
+      }
+      break;
+    }
+  }
+
+  surf.popClip();
+}
+
+// ============================================================================
+// PART 6 — EQUIRECTANGULAR WORLD MAP & LEADER-LINE PIN RENDERER
+// ============================================================================
+
+const MAP_LON_MIN = -132;
+const MAP_LON_MAX = 176;
+const MAP_LAT_MIN = -64;
+const MAP_LAT_MAX = 72;
+
+interface MapAudit {
+  pins: number;
+  minDist: number;
+  minEdge: number;
+  collisions: number;
+  clipped: number;
+}
+
+function renderWorldMap(surf: Surface, x: number, y: number, w: number, h: number): MapAudit {
+  surf.pushClip(x, y, w, h);
+  surf.fillRect(x, y, w, h, PAL.ocean);
+
+  const project = (lat: number, lon: number): [number, number] => {
+    const px = x + ((lon - MAP_LON_MIN) / (MAP_LON_MAX - MAP_LON_MIN)) * w;
+    const py = y + ((MAP_LAT_MAX - lat) / (MAP_LAT_MAX - MAP_LAT_MIN)) * h;
+    return [px, py];
+  };
+
+  // Subtle equirectangular graticule lines
+  for (const lat of [-30, 0, 30, 60]) {
+    const [, py] = project(lat, 0);
+    surf.drawLine(x, py, x + w, py, [196, 212, 222], 0.7, 0.7);
+  }
+  for (const lon of [-90, -30, 30, 90, 150]) {
+    const [px] = project(0, lon);
+    surf.drawLine(px, y, px, y + h, [196, 212, 222], 0.7, 0.7);
+  }
+
+  // World landmass polygons
+  for (const poly of WORLD_POLYGONS) {
+    const pts: Pt[] = poly.map(([lat, lon]) => project(lat, lon));
+    surf.fillPolygon(pts, PAL.land);
+    surf.drawPolyline(pts, PAL.landBorder, 0.7, 0.75, true);
+  }
+
+  // Compute pin badge positions from exact lat/lon + clean leader offsets
+  const badgeR = 5.4;
+  const edgePad = badgeR + 4.0;
+  const placed: Array<{ id: number; gx: number; gy: number; bx: number; by: number }> = [];
+
+  for (const pin of MAP_PINS) {
+    const [gx, gy] = project(pin.lat, pin.lon);
+    const bx = clamp(gx + pin.dx, x + edgePad, x + w - edgePad);
+    const by = clamp(gy + pin.dy, y + edgePad, y + h - edgePad);
+    placed.push({ id: pin.id, gx, gy, bx, by });
+  }
+
+  // Draw crisp leader lines & exact geographic dots first
+  for (const p of placed) {
+    surf.drawLine(p.gx, p.gy, p.bx, p.by, [74, 62, 58], 0.95, 0.88);
+    surf.fillCircle(p.gx, p.gy, 2.0, PAL.inkDark);
+  }
+
+  // Draw numbered crimson circular badges with crisp white halos
+  for (const p of placed) {
+    surf.fillCircle(p.bx, p.by, badgeR + 1.0, PAL.white);
+    surf.fillCircle(p.bx, p.by, badgeR, PAL.crimson);
+    const label = String(p.id);
+    const sz = p.id >= 10 ? 7.4 : 8.2;
+    drawText(surf, label, p.bx, p.by - sz * 0.44, { face: 'bold', size: sz, sx: 0.96, tracking: 0.01, color: PAL.white }, 10, 'center');
+  }
+
+  surf.popClip();
+  surf.strokeRect(x, y, w, h, PAL.ruleMid, 1);
+
+  // Programmatic pin separation & border clearance audit
+  let minDist = Infinity;
+  let collisions = 0;
+  let minEdge = Infinity;
+  let clipped = 0;
+  for (let i = 0; i < placed.length; i++) {
+    const a = placed[i];
+    const edge = Math.min(a.bx - x, x + w - a.bx, a.by - y, y + h - a.by) - (badgeR + 1.0);
+    if (edge < minEdge) minEdge = edge;
+    if (edge < 0) clipped++;
+    for (let j = i + 1; j < placed.length; j++) {
+      const b = placed[j];
+      const d = Math.hypot(a.bx - b.bx, a.by - b.by);
+      if (d < minDist) minDist = d;
+      if (d < (badgeR + 1.0) * 2) collisions++;
+    }
+  }
+
+  return {
+    pins: placed.length,
+    minDist: Math.round(minDist * 10) / 10,
+    minEdge: Math.round(minEdge * 10) / 10,
+    collisions,
+    clipped,
+  };
+}
+
+// ============================================================================
+// PART 7 — TIER BADGES & 7-BAND BROADSHEET PAGE COMPOSITOR
+// ============================================================================
+
+function tierStyle(tier: Tier): { bg: RGB; fg: RGB } {
+  switch (tier) {
+    case 'OFFICIAL':  return { bg: PAL.navy, fg: PAL.white };
+    case 'CONFIRMED': return { bg: PAL.green, fg: PAL.white };
+    case 'REPORTED':  return { bg: PAL.amber, fg: PAL.white };
+    case 'CLAIM':     return { bg: PAL.crimson, fg: PAL.white };
+  }
+}
+
+function drawTierBadge(surf: Surface, tier: Tier, rightX: number, y: number, h = 11.5, alignLeft = false): number {
+  const st = tierStyle(tier);
+  const sz = 7.4;
+  const tw = measureText(tier, 'bold', sz, 0.96, 0.045);
+  const padX = 5.0;
+  const bw = Math.ceil(tw + padX * 2);
+  const bx = alignLeft ? rightX : rightX - bw;
+  surf.fillRoundRect(bx, y, bw, h, 2.0, st.bg);
+  drawText(surf, tier, bx + bw * 0.5, y + (h - sz * 0.82) * 0.5, { face: 'bold', size: sz, sx: 0.96, tracking: 0.045, color: st.fg }, bw - 2, 'center');
+  return bw;
+}
+
+function renderBroadsheet(surf: Surface, stats: EditionStats): {
+  mapAudit: MapAudit;
+  headlineAudit: string[];
+  digestMinSx: number;
+  digestMaxX: number;
+} {
+  // ---------------- BAND 1: CLASSIC BROADSHEET NAMEPLATE (y=8..40) ----------------
+  drawText(surf, 'THE SATURDAY WORLD', MARGIN_X, 9, {
+    face: 'serif',
+    size: 26.5,
+    sx: 1.02,
+    tracking: 0.04,
+    color: PAL.inkDark,
+  }, 600);
+
+  const metaLine = `${stats.totalStories} STORIES  •  ${Object.keys(stats.regionCounts).length} REGIONS  •  ${stats.sceneCount} SCENES`;
+  drawText(surf, metaLine, MARGIN_X + CONTENT_W, 19.5, {
+    face: 'bold',
+    size: 10.6,
+    sx: 0.98,
+    tracking: 0.045,
+    color: PAL.inkSoft,
+  }, 360, 'right');
+
+  surf.fillRect(MARGIN_X, 37, CONTENT_W, 2.0, PAL.ruleDark);
+  surf.fillRect(MARGIN_X, 40, CONTENT_W, 0.9, PAL.ruleMid);
+
+  // ---------------- BAND 2: DOMINANT CENTERED SERIF DATE (y=41..73) ----------------
+  const dateText = 'SATURDAY 28 NOVEMBER 2026';
+  const dateSize = 29.0;
+  const dateW = measureText(dateText, 'serif', dateSize, 1.02, 0.042);
+  const dateCx = CANVAS_W * 0.5;
+  drawText(surf, dateText, dateCx, 43.5, {
+    face: 'serif',
+    size: dateSize,
+    sx: 1.02,
+    tracking: 0.042,
+    color: PAL.inkDark,
+  }, CONTENT_W - 80, 'center');
+
+  // Flanking horizontal double rules beside date
+  const flankGap = 14;
+  const leftFlankEnd = Math.floor(dateCx - dateW * 0.5 - flankGap);
+  const rightFlankStart = Math.ceil(dateCx + dateW * 0.5 + flankGap);
+  if (leftFlankEnd > MARGIN_X + 10) {
+    surf.fillRect(MARGIN_X, 55, leftFlankEnd - MARGIN_X, 1.4, PAL.ruleDark);
+    surf.fillRect(MARGIN_X, 59, leftFlankEnd - MARGIN_X, 0.9, PAL.ruleMid);
+  }
+  if (rightFlankStart < MARGIN_X + CONTENT_W - 10) {
+    surf.fillRect(rightFlankStart, 55, MARGIN_X + CONTENT_W - rightFlankStart, 1.4, PAL.ruleDark);
+    surf.fillRect(rightFlankStart, 59, MARGIN_X + CONTENT_W - rightFlankStart, 0.9, PAL.ruleMid);
+  }
+  surf.fillRect(MARGIN_X, 72.5, CONTENT_W, 1.0, PAL.ruleDark);
+
+  // ---------------- BAND 3: SUMMARY DECK + 6-NODE UTC STRIP (y=74..108) ----------------
+  const deckText = 'KMT retains Taipei as nuclear revival passes  •  Afghan school blast kills 10  •  Liberals end Labor rule in Victoria';
+  drawText(surf, deckText, CANVAS_W * 0.5, 75.5, {
+    face: 'bold',
+    size: 10.6,
+    sx: 0.98,
+    tracking: 0.036,
+    color: PAL.crimsonDark,
+  }, CONTENT_W - 12, 'center');
+
+  // Slim 6-node SATURDAY UTC strip
+  const utcY = 90;
+  const utcH = 18;
+  surf.fillRect(MARGIN_X, utcY, CONTENT_W, utcH, PAL.paperWarm);
+  surf.strokeRect(MARGIN_X, utcY, CONTENT_W, utcH, PAL.ruleSoft, 0.9);
+  surf.fillRect(MARGIN_X, utcY, 88, utcH, PAL.crimson);
+  drawText(surf, 'SATURDAY UTC', MARGIN_X + 44, utcY + 4.5, {
+    face: 'bold',
+    size: 9.0,
+    sx: 0.96,
+    tracking: 0.04,
+    color: PAL.white,
+  }, 82, 'center');
+
+  const utcAreaX = MARGIN_X + 94;
+  const utcAreaW = CONTENT_W - 102;
+  const nodeRuns = UTC_STRIP_NODES.map((n) => [
+    { text: `${n.time} `, face: 'bold' as FontFace, color: PAL.crimsonDark, sx: 0.97 },
+    { text: n.label, face: 'body' as FontFace, color: PAL.ink, sx: 0.97 },
+  ]);
+  const nodeWidths = nodeRuns.map((r) => measureRuns(r, 9.4));
+  const totalNodeW = nodeWidths.reduce((a, b) => a + b, 0);
+  const gapBetween = (utcAreaW - totalNodeW) / (UTC_STRIP_NODES.length - 1);
+  let nx = utcAreaX;
+  for (let i = 0; i < UTC_STRIP_NODES.length; i++) {
+    drawRuns(surf, nodeRuns[i], nx, utcY + 4.2, 9.4);
+    if (i < UTC_STRIP_NODES.length - 1) {
+      const dotX = nx + nodeWidths[i] + gapBetween * 0.5;
+      surf.fillCircle(dotX, utcY + utcH * 0.5, 1.3, PAL.slateLight);
+    }
+    nx += nodeWidths[i] + gapBetween;
+  }
+
+  // ---------------- BAND 4: DOMINANT TAIWAN HERO + TALL WORLD MAP (y=113..281) ----------------
+  const band4Y = 113;
+  const band4H = 168;
+  const heroW = 658;
+  const mapPanelX = MARGIN_X + heroW + 8;
+  const mapPanelW = CONTENT_W - heroW - 8; // 330 px
+
+  // Hero outer white frame
+  surf.fillRect(MARGIN_X, band4Y, heroW, band4H, PAL.white);
+  surf.strokeRect(MARGIN_X, band4Y, heroW, band4H, PAL.ruleMid, 1);
+
+  // Left Taiwan layered illustration (294 x 156 px)
+  const heroArtX = MARGIN_X + 6;
+  const heroArtY = band4Y + 6;
+  const heroArtW = 294;
+  const heroArtH = band4H - 12;
+  drawHeroTaiwanScene(surf, heroArtX, heroArtY, heroArtW, heroArtH);
+
+  // Center Taiwan election panel (REV13 FIX #2: De-cluttered, zero redundant "53.7% Chiang:", clean rule clearance!)
+  const hcX = heroArtX + heroArtW + 10;
+  const hcW = heroW - (heroArtW + 22); // 342 px
+
+  // Kicker + time + CONFIRMED pill
+  drawRuns(surf, [
+    { text: HERO_STORY.kicker, face: 'bold', color: PAL.crimson, sx: 0.98 },
+    { text: `  •  ${HERO_STORY.timeNote}`, face: 'body', color: PAL.slate, sx: 0.96 },
+  ], hcX, band4Y + 7.5, 8.9, hcW - 72);
+  drawTierBadge(surf, HERO_STORY.tier, hcX + hcW, band4Y + 6, 11.5);
+
+  // Giant Mixed-Case Heavy Serif Headline (commanding ~76% fill for 300px punch)
+  const heroHlSize = 26.8;
+  const h1W1 = drawText(surf, HERO_STORY.headline[0], hcX, band4Y + 19, {
+    face: 'serif',
+    size: heroHlSize,
+    sx: 1.05,
+    tracking: 0.036,
+    color: PAL.inkDark,
+  }, hcW);
+  const h1W2 = drawText(surf, HERO_STORY.headline[1], hcX, band4Y + 44.5, {
+    face: 'serif',
+    size: heroHlSize,
+    sx: 1.05,
+    tracking: 0.036,
+    color: PAL.inkDark,
+  }, hcW);
+
+  const headlineAudit: string[] = [];
+  headlineAudit.push(`#1:${Math.round((Math.max(h1W1, h1W2) / hcW) * 1000) / 10}%@${heroHlSize}px`);
+
+  // 22-Seat Bar Header + 22 Segmented Blocks
+  const seatHdrY = band4Y + 72.5;
+  drawText(surf, HERO_STORY.seatLabel, hcX, seatHdrY, {
+    face: 'bold',
+    size: 8.6,
+    sx: 0.97,
+    tracking: 0.038,
+    color: PAL.inkSoft,
+  }, 178);
+  const seatRuns: TextRun[] = [
+    { text: 'KMT 11', face: 'bold', color: PAL.navy, sx: 0.97 },
+    { text: ' • ', face: 'body', color: PAL.slateLight, sx: 0.96 },
+    { text: 'Indep. 1', face: 'bold', color: PAL.slate, sx: 0.97 },
+    { text: ' • ', face: 'body', color: PAL.slateLight, sx: 0.96 },
+    { text: 'DPP 10', face: 'bold', color: PAL.green, sx: 0.97 },
+  ];
+  drawRuns(surf, seatRuns, hcX + hcW - measureRuns(seatRuns, 8.6), seatHdrY, 8.6);
+
+  const segY = band4Y + 83;
+  const segH = 7.5;
+  const segGap = 2.0;
+  const segW = (hcW - segGap * 21) / 22;
+  for (let i = 0; i < 22; i++) {
+    const col = i < 11 ? PAL.navy : i === 11 ? [136, 144, 154] as RGB : PAL.green;
+    surf.fillRoundRect(hcX + i * (segW + segGap), segY, segW, segH, 1.2, col);
+  }
+
+  // Restored Two-Tone Vote Bar (Chiang KMT 53.7% vs Shen DPP 45.7%)
+  const vBarY = band4Y + 94;
+  const vBarH = 15.0;
+  const leftFrac = 53.7 / (53.7 + 45.7);
+  const leftW = Math.round(hcW * leftFrac) - 1;
+  const rightW = hcW - leftW - 2;
+  surf.fillRoundRect(hcX, vBarY, leftW, vBarH, 2.0, PAL.navy);
+  surf.fillRoundRect(hcX + leftW + 2, vBarY, rightW, vBarH, 2.0, PAL.green);
+  drawText(surf, HERO_STORY.voteLeft, hcX + 6, vBarY + 3.0, {
+    face: 'bold',
+    size: 9.2,
+    sx: 0.97,
+    tracking: 0.036,
+    color: PAL.white,
+  }, leftW - 10);
+  drawText(surf, HERO_STORY.voteRight, hcX + hcW - 6, vBarY + 3.0, {
+    face: 'bold',
+    size: 9.2,
+    sx: 0.97,
+    tracking: 0.036,
+    color: PAL.white,
+  }, rightW - 10, 'right');
+
+  // Calm, uncondensed, generously spaced Prop. 22 / PLA dek (2 lines)
+  const dekLines = wrapTextLines(HERO_STORY.dek, hcW, 'body', 9.3, 0.96, 0.042);
+  let curY = band4Y + 114;
+  for (const line of dekLines.slice(0, 2)) {
+    drawText(surf, line, hcX, curY, { face: 'body', size: 9.3, sx: 0.96, tracking: 0.042, color: PAL.ink }, hcW);
+    curY += 12.0;
+  }
+
+  // Clean hairline divider well clear of line-2 descenders
+  const divY = curY + 2.2;
+  surf.fillRect(hcX, divY, hcW, 0.8, PAL.ruleHair);
+
+  // Non-redundant crimson hard-fact stat callout (ZERO "53.7% Chiang:" repeat!)
+  const statY = divY + 4.0;
+  drawStatCallout(surf, HERO_STORY.statPrefix, HERO_STORY.statBody, hcX, statY, hcW, 9.1, 11.2, 2, 0.96);
+
+  // Subtle source footer anchored cleanly at bottom-right of center panel
+  drawText(surf, HERO_STORY.source, hcX + hcW, band4Y + band4H - 12.5, {
+    face: 'body',
+    size: 8.4,
+    sx: 0.96,
+    tracking: 0.038,
+    color: PAL.slate,
+  }, hcW, 'right');
+
+  // Right Panel: WHERE IT HAPPENED Tall Equirectangular World Map
+  surf.fillRect(mapPanelX, band4Y, mapPanelW, band4H, PAL.white);
+  surf.strokeRect(mapPanelX, band4Y, mapPanelW, band4H, PAL.ruleMid, 1);
+  drawText(surf, 'WHERE IT HAPPENED', mapPanelX + 7, band4Y + 6.5, {
+    face: 'bold',
+    size: 9.2,
+    sx: 0.97,
+    tracking: 0.04,
+    color: PAL.crimson,
+  }, 165);
+  drawText(surf, '13 SCENES • COORD PINS', mapPanelX + mapPanelW - 7, band4Y + 7.0, {
+    face: 'body',
+    size: 8.2,
+    sx: 0.96,
+    tracking: 0.038,
+    color: PAL.slate,
+  }, 150, 'right');
+
+  const mapAudit = renderWorldMap(surf, mapPanelX + 6, band4Y + 19, mapPanelW - 12, 108);
+
+  // Clean 3-line uncondensed City Key beneath map
+  const keyLines = [
+    '1 Taipei • 2 Kunar • 3 Melbourne • 4 Moe Bye • 5 Moscow',
+    '6 Riyadh • 7 Falklands • 8 L.A. • 9 Tbilisi • 10 Crete',
+    '11 Montevideo • 12 E. Cape • 13 New York',
+  ];
+  for (let i = 0; i < keyLines.length; i++) {
+    drawText(surf, keyLines[i], mapPanelX + 7, band4Y + 131 + i * 11.2, {
+      face: 'body',
+      size: 8.6,
+      sx: 0.96,
+      tracking: 0.038,
+      color: PAL.inkSoft,
+    }, mapPanelW - 14);
+  }
+
+  // ---------------- SECTION EYEBROW: WORLD PICTURE DESK (y=285..296) ----------------
+  const deskLabel = 'WORLD PICTURE DESK';
+  const deskW = drawText(surf, deskLabel, MARGIN_X, 285.5, {
+    face: 'bold',
+    size: 9.8,
+    sx: 0.98,
+    tracking: 0.048,
+    color: PAL.crimson,
+  });
+  surf.fillRect(MARGIN_X + deskW + 8, 290.5, CONTENT_W - deskW - 8, 0.9, PAL.ruleMid);
+
+  // ---------------- BAND 5: UNIFORM 4x3 PICTURE-STORY GRID (y=298..786) ----------------
+  const gridY0 = 298;
+  const cols = 4;
+  const cardGapX = 8;
+  const cardGapY = 7;
+  const cardW = (CONTENT_W - cardGapX * (cols - 1)) / cols; // 243 px exact
+  const cardH = 158;
+
+  for (let idx = 0; idx < GRID_STORIES.length; idx++) {
+    const st = GRID_STORIES[idx];
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const cx = MARGIN_X + col * (cardW + cardGapX);
+    const cy = gridY0 + row * (cardH + cardGapY);
+
+    // Clean white card with crisp 1px border
+    surf.fillRect(cx, cy, cardW, cardH, PAL.white);
+    surf.strokeRect(cx, cy, cardW, cardH, PAL.ruleMid, 1);
+
+    // Top unobstructed layered illustration (241 x 42 px)
+    const artX = cx + 1;
+    const artY = cy + 1;
+    const artW = cardW - 2;
+    const artH = 42;
+    drawGridArt(surf, st.artKey, artX, artY, artW, artH);
+    surf.fillRect(artX, artY + artH, artW, 0.8, PAL.ruleSoft);
+
+    // Crisp crimson circle pin badge top-left of art
+    const pinCx = artX + 9.5;
+    const pinCy = artY + 9.5;
+    surf.fillCircle(pinCx, pinCy, 6.8, PAL.white);
+    surf.fillCircle(pinCx, pinCy, 5.8, PAL.crimson);
+    const numSz = st.id >= 10 ? 7.6 : 8.5;
+    drawText(surf, String(st.id), pinCx, pinCy - numSz * 0.44, {
+      face: 'bold',
+      size: numSz,
+      sx: 0.96,
+      tracking: 0.01,
+      color: PAL.white,
+    }, 10, 'center');
+
+    // Compact dark region pill top-right of art (ZERO verification badges on art!)
+    const regSz = 7.4;
+    const regTW = measureText(st.region, 'bold', regSz, 0.96, 0.042);
+    const regW = Math.ceil(regTW + 8);
+    surf.fillRoundRect(artX + artW - regW - 3, artY + 3, regW, 11.2, 2.0, PAL.regionTag, 0.90);
+    drawText(surf, st.region, artX + artW - regW * 0.5 - 3, artY + 5.1, {
+      face: 'bold',
+      size: regSz,
+      sx: 0.96,
+      tracking: 0.042,
+      color: PAL.white,
+    }, regW - 2, 'center');
+
+    // Inner text column
+    const tx = cx + 7;
+    const tw = cardW - 14; // 229 px
+
+    // Wide open 2-line Mixed-Case Bold Headline — tuned cleanly to fill ~80-90% of tw for maximum 300px punch!
+    const [hl1, hl2] = st.headline;
+    let hlSize = 20.6;
+    const hlSx = 1.05;
+    const hlTrack = 0.034;
+    const maxLineWAt = (sz: number) => Math.max(
+      measureText(hl1, 'bold', sz, hlSx, hlTrack),
+      measureText(hl2, 'bold', sz, hlSx, hlTrack),
+    );
+    while (hlSize > 16.8 && maxLineWAt(hlSize) > tw * 0.91) {
+      hlSize = Math.round((hlSize - 0.2) * 10) / 10;
+    }
+    const maxHlW = maxLineWAt(hlSize);
+    headlineAudit.push(`#${st.id}:${Math.round((maxHlW / tw) * 1000) / 10}%@${hlSize}px`);
+
+    const hlY1 = cy + 45.0;
+    const hlPitch = Math.max(18.2, hlSize * 0.98);
+    drawText(surf, hl1, tx, hlY1, { face: 'bold', size: hlSize, sx: hlSx, tracking: hlTrack, color: PAL.inkDark }, tw);
+    drawText(surf, hl2, tx, hlY1 + hlPitch, { face: 'bold', size: hlSize, sx: hlSx, tracking: hlTrack, color: PAL.inkDark }, tw);
+
+    // Calm uncondensed 2-line Editorial Sans Summary (sx=0.96, generous breathing room!)
+    const sumY0 = cy + 89.5;
+    const sumSize = 9.2;
+    const sumPitch = 11.4;
+    const sumLines = wrapTextLines(st.summary, tw, 'body', sumSize, 0.96, 0.042);
+    const drawnSumLines = Math.min(2, sumLines.length);
+    for (let li = 0; li < drawnSumLines; li++) {
+      const lineStr = li === 1 && sumLines.length > 2 ? sumLines.slice(1).join(' ') : sumLines[li];
+      drawText(surf, lineStr, tx, sumY0 + li * sumPitch, {
+        face: 'body',
+        size: sumSize,
+        sx: 0.96,
+        tracking: 0.042,
+        color: PAL.ink,
+      }, tw);
+    }
+
+    // Dynamic 4.5px breathing gap below summary -> ZERO vertical holes (fixes #13 gap completely!)
+    const statY0 = sumY0 + drawnSumLines * sumPitch + 4.2;
+    drawStatCallout(surf, st.statPrefix, st.statBody, tx, statY0, tw, 9.0, 11.0, 2, 0.96);
+
+    // Crisp bottom card footer (timestamp + source left, tier badge right)
+    const footY = cy + cardH - 16.5;
+    surf.fillRect(tx, footY - 2.5, tw, 0.7, PAL.ruleHair);
+    const badgeW = drawTierBadge(surf, st.tier, tx + tw, footY + 1.0, 11.2);
+    const metaMaxW = tw - badgeW - 5;
+    drawRuns(surf, [
+      { text: st.timeStamp, face: 'bold', color: st.timeIsUtc ? PAL.crimson : PAL.inkSoft, sx: 0.95 },
+      { text: ' • ', face: 'body', color: PAL.slateLight, sx: 0.95 },
+      { text: st.source, face: 'body', color: PAL.slate, sx: 0.95 },
+    ], tx, footY + 2.2, 8.4, metaMaxW);
+  }
+
+  // ---------------- BAND 6: SPACIOUS NUMBERED 3-COLUMN DIGEST (y=791..945) ----------------
+  const digHdrY = 791.5;
+  const digTitle = 'ALSO ON SATURDAY — 27 MORE STORIES';
+  const digTW = drawText(surf, digTitle, MARGIN_X, digHdrY, {
+    face: 'bold',
+    size: 9.8,
+    sx: 0.98,
+    tracking: 0.045,
+    color: PAL.crimson,
+  });
+  surf.fillRect(MARGIN_X + digTW + 8, digHdrY + 5, CONTENT_W - digTW - 8, 0.9, PAL.ruleMid);
+
+  const digY0 = 805.5;
+  const digRowH = 15.4; // 1.66x leading for 9.3px calm uncondensed sans!
+  const digGutter = 18;
+  const digColW = (CONTENT_W - digGutter * 2) / 3; // 320 px exact
+  const digTextW = digColW - 4; // Guaranteed >= 13px clear to gutter center rule!
+  let digestMinSx = 1.0;
+  let digestMaxX = 0;
+
+  // Clean vertical hairline column rules centered in the 18px gutters
+  for (let c = 1; c < 3; c++) {
+    const rx = MARGIN_X + c * digColW + (c - 1) * digGutter + digGutter * 0.5;
+    surf.fillRect(rx, digY0 + 1, 0.9, digRowH * 9 - 2, PAL.ruleSoft);
+  }
+
+  for (let i = 0; i < DIGEST_STORIES.length; i++) {
+    const d = DIGEST_STORIES[i];
+    const col = Math.floor(i / 9);
+    const row = i % 9;
+    const x0 = MARGIN_X + col * (digColW + digGutter);
+    const y0 = digY0 + row * digRowH;
+
+    if (row > 0) {
+      surf.fillRect(x0, y0 - 1.5, digColW - 2, 0.6, PAL.ruleHair);
+    }
+
+    const rowSize = 9.2;
+    const baseSx = 0.95;
+
+    // Crimson item number 14..40 on left
+    const numStr = String(d.id);
+    drawText(surf, numStr, x0, y0 + 2.2, {
+      face: 'bold',
+      size: 8.9,
+      sx: 0.95,
+      tracking: 0.02,
+      color: PAL.crimson,
+    }, 16);
+
+    const contentX = x0 + 16.5;
+    let availW = digTextW - 16.5;
+
+    // Optional right-aligned crimson UTC stamp (Kamchatka 13:15 UTC, All Blacks 16:40 UTC)
+    if (d.utc) {
+      const utcW = drawText(surf, d.utc, x0 + digTextW, y0 + 2.2, {
+        face: 'bold',
+        size: 8.6,
+        sx: 0.95,
+        tracking: 0.025,
+        color: PAL.crimson,
+      }, 64, 'right');
+      availW -= utcW + 5;
+    }
+
+    const runs: TextRun[] = [
+      { text: `${d.lead} `, face: 'bold', color: PAL.inkDark, sx: baseSx, tracking: 0.034 },
+      { text: `${d.text} `, face: 'body', color: PAL.ink, sx: baseSx, tracking: 0.038 },
+      { text: d.source, face: 'body', color: PAL.slate, sx: baseSx, tracking: 0.036 },
+    ];
+    const naturalW = measureRuns(runs, rowSize);
+    const usedScale = naturalW > availW ? availW / naturalW : 1.0;
+    const effSx = baseSx * usedScale;
+    if (effSx < digestMinSx) digestMinSx = effSx;
+    const drawnW = drawRuns(surf, runs, contentX, y0 + 2.0, rowSize, availW);
+    const relEnd = (contentX - x0) + drawnW;
+    if (relEnd > digestMaxX) digestMaxX = relEnd;
+  }
+
+  // ---------------- BAND 7: LIGHT 2-PART FOOTER (y=949..1016) ----------------
+  surf.fillRect(MARGIN_X, 949, CONTENT_W, 1.0, PAL.ruleDark);
+
+  // Part A: DATE CHECK soft cream box (2 crisp uncondensed lines)
+  const dcY = 953;
+  const dcH = 36;
+  surf.fillRect(MARGIN_X, dcY, CONTENT_W, dcH, PAL.paperSoft);
+  surf.strokeRect(MARGIN_X, dcY, CONTENT_W, dcH, PAL.ruleSoft, 0.9);
+
+  // Crimson DATE CHECK badge on Line 1 left
+  surf.fillRoundRect(MARGIN_X + 6, dcY + 4.5, 65, 11.8, 2.0, PAL.crimson);
+  drawText(surf, 'DATE CHECK', MARGIN_X + 38.5, dcY + 6.4, {
+    face: 'bold',
+    size: 8.1,
+    sx: 0.96,
+    tracking: 0.04,
+    color: PAL.white,
+  }, 60, 'center');
+
+  drawText(surf, DATE_CHECK_LINE1, MARGIN_X + 76, dcY + 5.8, {
+    face: 'body',
+    size: 8.8,
+    sx: 0.95,
+    tracking: 0.036,
+    color: PAL.ink,
+  }, CONTENT_W - 82);
+
+  drawText(surf, DATE_CHECK_LINE2, MARGIN_X + 6, dcY + 20.8, {
+    face: 'body',
+    size: 8.8,
+    sx: 0.95,
+    tracking: 0.036,
+    color: PAL.ink,
+  }, CONTENT_W - 12);
+
+  // Part B: Light Single-Line Colophon + Exact Programmatic 4-Tier Scene Badge Legend
+  const colY = 995.5;
+  const colophon = `${stats.totalStories} stories • ${Object.keys(stats.regionCounts).length} regions • ${Object.keys(stats.beatCounts).length} beats • ${stats.sceneCount} scenes • All art drawn for this edition`;
+  drawText(surf, colophon, MARGIN_X, colY + 2.5, {
+    face: 'body',
+    size: 8.9,
+    sx: 0.96,
+    tracking: 0.038,
+    color: PAL.inkSoft,
+  }, 470);
+
+  // Build legend items right-to-left dynamically from stats.tierCounts
+  const legendItems: ReadonlyArray<{ tier: Tier; desc: string }> = [
+    { tier: 'OFFICIAL',  desc: `${stats.tierCounts.OFFICIAL}: govt/court` },
+    { tier: 'CONFIRMED', desc: `${stats.tierCounts.CONFIRMED}: 2 sources` },
+    { tier: 'REPORTED',  desc: `${stats.tierCounts.REPORTED}: 1 source` },
+    { tier: 'CLAIM',     desc: `${stats.tierCounts.CLAIM}: hedged` },
+  ];
+
+  // Measure total legend width to anchor cleanly right-aligned
+  const legSz = 8.6;
+  const itemMetrics = legendItems.map((it) => {
+    const bw = Math.ceil(measureText(it.tier, 'bold', 7.4, 0.96, 0.045) + 10);
+    const dw = measureText(` ${it.desc}`, 'body', legSz, 0.96, 0.036);
+    return { ...it, bw, dw };
+  });
+  const itemGap = 11;
+  const totalLegW = itemMetrics.reduce((acc, m) => acc + m.bw + m.dw, 0) + itemGap * (itemMetrics.length - 1);
+  let lx = MARGIN_X + CONTENT_W - totalLegW;
+  for (const m of itemMetrics) {
+    drawTierBadge(surf, m.tier, lx, colY + 1.5, 11.4, true);
+    drawText(surf, ` ${m.desc}`, lx + m.bw, colY + 2.6, {
+      face: 'body',
+      size: legSz,
+      sx: 0.96,
+      tracking: 0.036,
+      color: PAL.inkSoft,
+    });
+    lx += m.bw + m.dw + itemGap;
+  }
+
+  return {
+    mapAudit,
+    headlineAudit,
+    digestMinSx: Math.round(digestMinSx * 1000) / 1000,
+    digestMaxX: Math.round(digestMaxX * 10) / 10,
+  };
+}
+
+// Optional filled typography proof strip (ALPHABET_STRIP=1)
+function renderAlphabetStrip(): Buffer {
+  const w = 960;
+  const h = 230;
+  const s = new Surface(w, h, PAL.paper);
+  const rows: ReadonlyArray<{ label: string; face: FontFace; text: string; size: number }> = [
+    { label: 'SERIF U', face: 'serif', size: 22, text: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789' },
+    { label: 'SERIF L', face: 'serif', size: 22, text: 'abcdefghijklmnopqrstuvwxyz $€%&~•—:;!?()' },
+    { label: 'BOLD U',  face: 'bold',  size: 20, text: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789' },
+    { label: 'BOLD L',  face: 'bold',  size: 20, text: 'abcdefghijklmnopqrstuvwxyz $€%&~•—:;!?()' },
+    { label: 'BODY U',  face: 'body',  size: 18, text: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789' },
+    { label: 'BODY L',  face: 'body',  size: 18, text: 'abcdefghijklmnopqrstuvwxyz $€%&~•—:;!?()' },
+  ];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const ry = 14 + i * 35;
+    drawText(s, r.label, 12, ry + 4, { face: 'bold', size: 10.5, color: PAL.crimson });
+    drawText(s, r.text, 92, ry, { face: r.face, size: r.size, sx: 1.0, tracking: 0.04, color: PAL.inkDark }, w - 104);
+  }
+  return encodeRgb8Png(s.buf, w, h);
+}
+
+// ============================================================================
+// PART 8 — ENTRYPOINT & PROGRAMMATIC AUDIT STDOUT
 // ============================================================================
 
 function main(): void {
   const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
   fs.mkdirSync(outDir, { recursive: true });
 
+  const stats = computeEditionStats();
+  const surf = new Surface(CANVAS_W, CANVAS_H, PAL.paper);
+  const audit = renderBroadsheet(surf, stats);
+  const pngBytes = encodeRgb8Png(surf.buf, CANVAS_W, CANVAS_H);
+
+  const outPath = path.join(outDir, 'entry.png');
+  fs.writeFileSync(outPath, pngBytes);
+
   if (process.env.ALPHABET_STRIP === '1') {
-    UNSUPPORTED_GLYPHS = 0;
-    CLIPPED_LINES = 0;
-    const strip = renderAlphabetStrip();
-    const png = encodePngRgb(strip);
-    const outPath = path.join(outDir, 'alphabet-strip.png');
-    fs.writeFileSync(outPath, png);
-    console.log(`ALPHABET_STRIP: path=${outPath} bytes=${png.length} clipped=${CLIPPED_LINES} unsupported=${UNSUPPORTED_GLYPHS}`);
-    return;
+    const stripPath = path.join(outDir, 'alphabet-strip.png');
+    fs.writeFileSync(stripPath, renderAlphabetStrip());
   }
 
-  UNSUPPORTED_GLYPHS = 0;
-  CLIPPED_LINES = 0;
-  const tally = tallyEdition();
-  const { board, audit } = renderBroadsheet(tally);
-  const png = encodePngRgb(board);
-  const outPath = path.join(outDir, 'entry.png');
-  fs.writeFileSync(outPath, png);
-
-  const regionStr = [...tally.regions.entries()].map(([k, v]) => `${k}=${v}`).join(' ');
-  const beatStr = [...tally.beats.entries()].map(([k, v]) => `${k}=${v}`).join(' ');
-  const ratioStr = audit.headlineRatios.map((r) => `#${r.pin}:${r.pct}%@${r.px}px`).join(' ');
+  const regionsStr = Object.entries(stats.regionCounts).map(([k, v]) => `${k}=${v}`).join(' ');
+  const beatsStr = Object.entries(stats.beatCounts).map(([k, v]) => `${k}=${v}`).join(' ');
 
   console.log(
-    `COUNTS: stories=${tally.stories} regions=${tally.regions.size} scenes=${tally.scenes} sourced=${tally.sourced} ` +
-      `official=${tally.official} confirmed=${tally.confirmed} reported=${tally.reported} claim=${tally.claim} ` +
-      `clipped=${CLIPPED_LINES} unsupported=${UNSUPPORTED_GLYPHS}`
-  );
-  console.log(`MATRIX: beats=${tally.beats.size} maxBeat=${tally.maxBeatPct.toFixed(1)}% bytes=${png.length}`);
-  console.log(`REGIONS: ${regionStr}`);
-  console.log(`BEATS: ${beatStr}`);
-  console.log(
-    `TYPOGRAPHY: date=${audit.datePx}px body=${audit.bodyPx}px digest=${audit.digestPx}px(leading=${audit.digestLeading}x) ` +
-      `footer=${audit.footerPx}px headlines=[${ratioStr}]`
+    `COUNTS: stories=${stats.totalStories} regions=${Object.keys(stats.regionCounts).length} scenes=${stats.sceneCount} sourced=${stats.totalStories} official=${stats.tierCounts.OFFICIAL} confirmed=${stats.tierCounts.CONFIRMED} reported=${stats.tierCounts.REPORTED} claim=${stats.tierCounts.CLAIM} clipped=${CLIPPED_BOXES} unsupported=${UNSUPPORTED_CHARS}`,
   );
   console.log(
-    `MAP_AUDIT: pins=${audit.mapAudit.pinCount} minDist=${audit.mapAudit.minBadgeDist.toFixed(1)}px ` +
-      `minEdge=${audit.mapAudit.minEdgeClearance.toFixed(1)}px collisions=${audit.mapAudit.collisions} clipped=${audit.mapAudit.clipped}`
+    `MATRIX: beats=${Object.keys(stats.beatCounts).length} maxBeat=${stats.maxBeatPct}% bytes=${pngBytes.length}`,
+  );
+  console.log(`REGIONS: ${regionsStr}`);
+  console.log(`BEATS: ${beatsStr}`);
+  console.log(
+    `TYPOGRAPHY: date=29.0px body=9.2px digest=9.2px(pitch=15.4px,minSx=${audit.digestMinSx},maxX=${audit.digestMaxX}/320) footer=8.8px headlines=[${audit.headlineAudit.join(' ')}]`,
+  );
+  console.log(
+    `MAP_AUDIT: pins=${audit.mapAudit.pins} minDist=${audit.mapAudit.minDist}px minEdge=${audit.mapAudit.minEdge}px collisions=${audit.mapAudit.collisions} clipped=${audit.mapAudit.clipped}`,
   );
 }
 

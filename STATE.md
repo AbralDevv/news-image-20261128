@@ -599,3 +599,32 @@ Every story included in `BLUEPRINT.md` and `main.ts` was live-verified against T
   - `TYPOGRAPHY: date=25.5px body=9.4px digest=10.2px(leading=1.5x) footer=8.9px headlines=[#1:80.1%@23.6px #2:77%@18.6px #3:69.3%@18.6px #4:86%@17.2px #5:81.8%@18.6px #6:82%@18.6px #7:85.2%@18.4px #8:80.2%@18.4px #9:86%@18.2px #10:80.8%@18.4px #11:71%@18.6px #12:78.2%@18.6px #13:70%@18.6px]`
   - `MAP_AUDIT: pins=13 minDist=18.5px minEdge=2.8px collisions=0 clipped=0`
 - **All 13 Audits PASS:** (i) 0 glyph inversions (`alphabet-strip.png`); (ii) pill-by-pill badge recount `3 OFFICIAL / 7 CONFIRMED / 1 REPORTED / 2 CLAIM = 13` matches programmatic stdout & footer legend (`0` pills in 27 digest rows); (iii) native 300px cold legibility **`13/13 NYAMAN`** (`0 SAMAR`, `0 BURAM`) + date **`NYAMAN`**; (iv) 0 forbidden strings & 0 unfulfilled canvas claims; (v) `40/40` sourced; (vi) 0 non-Saturday leaks; (vii) 0 overlaps/clipped lines across all 7 bands; (viii) 13/13 accurate coordinate pins + leader lines, `0` collisions, `0` clipped at 3× zoom; (ix) 78/78 scene pairs pairwise distinct (Russia vs Saudi, Macy's vs Tbilisi + complete 5-cross Georgian flag, 0 stick figures, 0 clone pawns); (x) 13/13 unique hard-fact stat callouts, `0× Why:`; (xi) measured typography meets targets (`date=25.5px`, `body=9.4px`, `digest=10.2px @ 1.50×`, `footer=8.9px`); (xii) all 5 rev12 text/outlet fixes verified on canvas; (xiii) natural file size `236,799 B` inside `210–265 KB`.
+
+
+---
+
+## 14. Rev13 Clean-Room Micro-Typography & Art Polish Rewrite (29 Nov 2026, akun6 + akun5 resume)
+
+### 14.1 Gap Analysis vs Live #1 `@kevin`
+- **Rev12 duel result:** Won both directions (`0.60` / `0.65`, mean `0.625` — below clean-win `0.70` bar). Rev12 won C2 (`+0.3`), C4 (`+0.8`), and C5 (`+0.2`); C1 tied; only C3 lagged (`-0.2/-0.4`) due to ultra-condensed body/digest sans, tight digest column gutters, redundant Hero `53.7% Chiang:` lead-in, flat orange oval in Kunar #2 art, and three narrow ~70% headlines (`#3`, `#11`, `#13`).
+
+### 14.2 Rev13 Changes Implemented (Architecture Preserved: 13 Scenes + Map Beside Hero + Vote Bar + 40 Stories)
+1. **De-condensed body & digest typography + open gutters:** Calmer editorial sans (`9.2px`, `minSx=0.884`, `15.4px` pitch, `maxX=316/320`), crimson story numbers `14–40`, crisp vertical column rules, zero column collisions.
+2. **Hero center panel de-cluttered:** Removed redundant `53.7% Chiang:` lead-in under the vote bar; replaced with `DPP doubles 2022 tally:` below a cleanly spaced divider rule; loosened spacing around Prop. 22 / PLA summary.
+3. **Kunar #2 & Victoria #3 art upgrades:** Replaced flat orange oval on Kunar #2 with a jagged multi-tongue flame/blast silhouette inside the smoke plume; gave Victoria #3 a recognizable neoclassical Victorian Parliament colonnade + Southern Cross ballot box.
+4. **Headline fills & #13 gap fix:** Expanded `#3` (`Victoria Liberals end / 12-yr Labor rule`, `90.2%`), `#11` (`Palmeiras win 4th / Libertadores title`, `84.2%`), and `#13` (`Macy's 100th / parade marches Sat`, `90.9%`); tightened `#13` summary to 2 lines eliminating the blank vertical gap before `28 floats, 100 balloons:`.
+5. **Text & outlet polish:** Spelled out `The Nation` (#18) and `Chosun Ilbo` (#22); hedged `#5` (`Russia claims 1,246 / drones downed`); tightened Thailand (`PM plans Mon mining chemical ban`) and Bitcoin (`Hovers near $59.5K (<$60K) Sat`).
+6. **Glyph contour fixes & AA tuning (resume pass):** Fixed inner-cut join gaps on digits `6` and `9` (so bowls close seamlessly without `G`-like breaks) alongside the clean `S`/`s`/`$` contours in `alphabet-strip.png`; tuned `AA_LEVELS = 10` for smooth edges landing naturally at **`246,545 B`** (`240.8 KiB`) inside `210–265 KB`.
+
+### 14.3 Rev13 Determinism, Programmatic Counts & Audits
+- **Dual render (`r1` vs `r2`):** Both exit 0, **`246,545 bytes` (`240.8 KiB`)**, `cmp` → **`BYTE_IDENTICAL=YES`**, `diff` → **`STDOUT_IDENTICAL=YES`**.
+- **PNG Header Verification:** `1024 × 1024`, 8-bit/color RGB (Truecolor Color Type 2 — NOT indexed), non-interlaced.
+- **Render SHA-256 (`entry.png`):** `340ecbaa7d561ffc10ff8c674821af9d2a8273726e8ad86ab8ed748946598d43` (`246,545 B`).
+- **Native 300px Lanczos SHA-256 (`entry-300px.png`):** `768e4fbf599c8735f58926bed94958949d163c74bfb6597c44025cbea28869b7` (`133,783 B`).
+- **Exact Programmatic Stdout:**
+  - `COUNTS: stories=40 regions=12 scenes=13 sourced=40 official=3 confirmed=7 reported=1 claim=2 clipped=0 unsupported=0`
+  - `MATRIX: beats=10 maxBeat=20% bytes=246545`
+  - `TYPOGRAPHY: date=29.0px body=9.2px digest=9.2px(pitch=15.4px,minSx=0.884,maxX=316/320) footer=8.8px headlines=[#1:74.1%@26.8px #2:91%@20px #3:90.2%@19px #4:85.3%@20.6px #5:90.3%@20px #6:84.8%@20.6px #7:80.4%@20.6px #8:89%@20.6px #9:84.4%@20.6px #10:75.5%@20.6px #11:84.2%@20.6px #12:87.6%@20.6px #13:90.9%@20px]`
+  - `MAP_AUDIT: pins=13 minDist=20.4px minEdge=4.6px collisions=0 clipped=0`
+- **Cold 300px Legibility (`entry-300px.png`):** **`13/13`** scene headlines comfortably readable + date `SATURDAY 28 NOVEMBER 2026` clearly legible.
+- **Badge Verification:** Rendered scene pills `3 OFFICIAL / 7 CONFIRMED / 1 REPORTED / 2 CLAIM = 13` match footer legend `3/7/1/2 = 13`; Georgia 5-cross flag unclipped; `0` date leaks; `0` clock errors; `0× JUDGE`.

@@ -333,3 +333,44 @@ Every story included in `BLUEPRINT.md` and `main.ts` was live-verified against T
 - **Audit (iv) Absolute Claims:** All banner, legend, and `DATE CHECK` statements verified true; zero unverified analytical claims in `WHY:` boxes; zero `"0 UNVERIFIED"` / `"0 UNV"`.
 - **Audit (v) Tier-Source Correspondence:** **40/40 PASS** (`7/7 OFFICIAL` govt/court/UN agency; `23/23 CONFIRMED` 2 independent sources on card; `7/7 REPORTED` 1 source; `3/3 CLAIM` 1 source + hedged headline).
 - **Audit (vi) Timestamp Audit:** **0 non-Saturday leaks** in card bodies (multi-day `50h` removed from `W19`; Fri-night `S5` removed; Fri-27 Virginia measles rejected in favor of Sat-28 `who.int` release).
+
+
+---
+
+## 8. Rev7 Full Rewrite — Taiwan Lead Hero, Hand-Drawn Editorial Art, Dual-Face Serif Typography, W. EUR Scene, Non-Repetitive WHY Rewrite & Footer BEATS Fix (29 Nov 2026, akun5)
+
+### 8.1 Summary of All 7 Mandatory Rev7 Improvements (Closing C3/C5 Gap vs Live Top 1–3)
+1. **Hand-Drawn Editorial Illustrations (`(a)`):** Replaced rev6's flat geometric panoramic slivers (`323×35px`) with 15 bespoke, deterministically seeded hand-inked editorial illustrations (`H1` tall `276×154px` panel, `H2/H3` 16:9 `182×102px` frames, `S1–S12` 2.25:1 `126×55px` editorial vignettes). Each scene uses wobbly jittered gouache polygons, print-register charcoal ink outlines, controlled diagonal pen-hatching shadows, distinct per-scene color palettes, foreground/midground/background depth, and expressive human silhouettes — while compressing to **`206,907 bytes`** (`202.1 KiB`, RGB8 Color Type 2, `-2.3%` smaller than rev6).
+2. **High-Contrast Editorial Serif Display Typography (`(b)`):** Replaced uniform condensed ALL-CAPS sans headlines with a dual-face vector typography engine featuring high-contrast calligraphic **Editorial Serif** (thick vertical stems, thin crossbars, bracketed serifs) for the giant masthead date (`Saturday, 28 November 2026`, `30px`), Hero H1 (`23px` 2-line), Heroes H2–H3 (`19.2px` 2-line), and uncondensed Title Case single-line Featured headlines (`15.6–16.8px`, `sx=1.01`, generous tracking), paired with crisp lean Sans-Serif body/wire text.
+3. **Complete Non-Repetitive `WHY` Context Rewrite (`(c)`):** Rewrote all 8 target `WHY` lines (`H1, H2, H3, S1, S6, S8, S9, S11`) plus retained attributed `S3` (`why: Moscow calls 1,246 a record; Kyiv has not confirmed count.`) with zero deck repetition and live-verified facts:
+   - `H1` (Taiwan): `WHY: DPP doubles its 2022 tally & flips Taichung; Prop. 22 ends nuclear-free policy amid AI power demand.` (Focus Taiwan/CNA, AP, SCMP — Sat 28 Nov 2026)
+   - `H2` (Kunar): `WHY: Officials blame depot negligence after classrooms collapsed; authorities opened a probe.` (AP, The Guardian — Sat 28 Nov 2026)
+   - `H3` (Macy's): `WHY: Clear skies let 100 inflatables & 28 floats fly; Gloria Gaynor & LL Cool J joined centennial.` (AP, CBS News — Sat 28 Nov 2026)
+   - `S1` (Victoria): `why: Wilson is 1st elected woman premier; Carroll loses Niddrie.` (The Guardian, ABC — Sat 28 Nov 2026)
+   - `S6` (ITLOS): `why: Cites sovereignty limit; UK Sea Lion drilling proceeds.` (ITLOS Case No. 37, The Guardian, BA Times — Sat 28 Nov 2026)
+   - `S8` (Kyiv): `why: Awaits Moscow reply; rejects linking Russian oil shipping.` (Al Jazeera, RFE/RL, Ukrinform — Sat 28 Nov 2026)
+   - `S9` (Thailand): `why: Halts rare-earth reagents; Kok & Sai arsenic ~30x limit.` (Bangkok Post, Japan Times — Sat 28 Nov 2026)
+   - `S11` (Algeria): `why: ANIE cites 34.52% local turnout renewing municipal councils.` (APS, Africanews, Daily News Egypt — Sat 28 Nov 2026)
+4. **Dominant Lead Hero Promoted to CONFIRMED Taiwan Vote (`(d)`):** Promoted Taiwan 9-in-1 elections to Hero #1 (`E. ASIA / Politics / CONFIRMED / Focus Taiwan/CNA • AP • PBS • DW`) with tall Taipei 101 + mountains + ballot box + voters illustration and a color-keyed 22-seat bar (`KMT 11 · Indep. 1 · DPP 10`, Taipei `53.7%`, Prop. 22 `~62%`, `33 PLA aircraft & 8 ships` — live-verified against Focus Taiwan/CNA & Taiwan MND, fixing rev6's outdated "DPP wins 9"). Demoted Russia's unilateral drone claim to Featured `S3` (`E. EUR / Conflict / CLAIM / CBS News`).
+5. **W. Europe Illustrated Scene Restored (`(e)`):** Promoted live-verified Sat 28 Nov Crete & Gavdos migrant arrivals (`AP • AFP`, `CONFIRMED`, `1,200+ reach Crete & Gavdos from Libya; 2 dead, 41 rescued off Gavdos`) from wire `W6` to Featured **`S12`** (`pin 15`, Aegean waves + Crete cliffs + migrant & Greek Coast Guard rescue craft illustration). Demoted Bitcoin (`Eurasia Biz • Opening Bell`, `CONFIRMED`) to wire `W6`, preserving exact 40 stories, 12 regions, 10 beats, 15 geographic pins (`1–15`), and badge tally.
+6. **Footer `BEATS` Bar Overlap Bug Eliminated (`(f)`):** Gave `BEATS (10, MAX 17.5%):` its own full-width (`992×13.5px`) dedicated footer bar with dynamically measured label width + `10px` gap — verified **0 overlap** in `qa/bot.png`. Added explicit pre-13 Nov assurance (`Nothing before 13 Nov 2026 is shown as this day's news.`) and edition cutoff (`Cutoff: end of Sat 28 Nov 2026, UTC`) in `DATE CHECK`.
+7. **Compact File Size Maintained (`(g)`):** Kept `1024×1024` lossless RGB8 PNG (Color Type 2) at **`206,907 bytes`** (`202.1 KiB`, well under `≤250 KB` target) via 3-step quantized AA + adaptive PNG filtering.
+
+### 8.2 Rev7 Determinism, Programmatic Counts & Seven Independent Image Audits
+- **Dual render (`r1` vs `r2`):** Both exit 0, both **`206,907 bytes` (`202.1 KiB`)**, `cmp -s` → **`BYTE_IDENTICAL=YES`**, **`STDOUT_IDENTICAL=YES`**.
+- **PNG Header Verification:** `1024 × 1024`, bit depth `8`, **Color Type `2` (Truecolor RGB8 — NOT indexed)**, PIL verify OK.
+- **Render SHA-256 (`entry.png`):** `8d163b51c1925d8cae58884ed6ccd8c69cf579ea5fb7493d41c1ecd65df6ee4c`
+- **Native 300px SHA-256 (`entry-300px.png`, `133,758 B`):** `69dad877a75e66fc3a905a2bd8a2c114270bf25eb8385f9994b017c74b94c4cf`
+- **Alphabet Strip SHA-256 (`alphabet-strip.png`, `25,973 B`):** `a4b52f6bf7114b4b08a2b29815da22972ed9bb28d2055980681c8760e01cd0f2` (`unsupported=0`)
+- **Exact Programmatic Stdout:**
+  - `COUNTS: stories=40 regions=12 scenes=15 sourced=40 official=7 confirmed=23 reported=7 claim=3 clipped=0 unsupported=0`
+  - `MATRIX: beats=10 maxBeat=17.5% bytes=206907`
+  - `REGIONS: N. AMER=3 W. EUR=5 E. EUR=3 M. EAST=4 E. ASIA=3 SE ASIA=5 S. ASIA=4 S.S. AFR=2 N. AFR=2 LATAM=3 OCEANIA=3 GLOBAL=3`
+  - `BEATS: Politics=7 Culture=7 Disaster=4 Tech=4 Conflict=3 Diplomacy=3 Economy=3 Trade=3 Climate=3 Health=3`
+- **Audit (i) Glyphs:** **0 Cyrillic inversions** across both `SERIF` and `SANS` faces in `alphabet-strip.png` (`h/m/n/r/&` upward-arching; `u/g/j/p/q/y` downward), `clipped=0`, `unsupported=0`.
+- **Audit (ii) Badge Recount (pill-by-pill from 1024px QA crops):** Heroes `0/3/0/0` + Featured `3/6/1/2` + Wires `4/14/6/1` = **`7 OFFICIAL / 23 CONFIRMED / 7 REPORTED / 3 CLAIM = 40`** — exact 40/40 match with Colophon and stdout; zero `"0 UNVERIFIED"` / `"0 UNV"`.
+- **Audit (iii) Native 300px Legibility (from native `300×300` `entry-300px.png`, no upscale/crop):** **`15 / 15 NYAMAN`**, `0 SAMAR`, `0 BURAM`.
+- **Audit (iv) Absolute Claims:** All banner, legend, `DATE CHECK`, pre-13 Nov assurance, and rewritten `WHY` clauses verified accurate and non-repetitive; zero `"0 UNVERIFIED"` / `"0 UNV"`.
+- **Audit (v) Tier-Source Correspondence:** **40/40 PASS** (`7/7 OFFICIAL`, `23/23 CONFIRMED`, `7/7 REPORTED`, `3/3 CLAIM`).
+- **Audit (vi) Timestamp Audit:** **0 non-Saturday leaks** in card bodies (all Thu/Fri/Sun exclusions confined strictly to `DATE CHECK`).
+- **Audit (vii) Footer `BEATS` Overlap Audit:** **0 overlap** verified in `qa/bot.png` (dedicated full-width bar with dynamic label-width spacing).

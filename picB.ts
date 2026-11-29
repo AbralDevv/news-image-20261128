@@ -1,0 +1,5 @@
+export const PICB = [
+{n:4,city:'MYANMAR',region:'SE ASIA',beat:'CONFLICT',badge:'REPORTED',head:'Myanmar wedding strike kills ~20',body:'Group says airstrike hits displaced families wedding at Moe Bye; 40+ hurt. 40+ wounded: witnesses say displaced civilians & kids hit in southern Shan.',stat:'40+ wounded',src:'SAT 28 NOV · The Guardian',scene:'myanmar',label:'STRIKE'},
+{n:5,city:'RUSSIA',region:'E. EUR',beat:'CONFLICT',badge:'CLAIM',head:'Russia claims 1,246 drones downed',body:'123 near Moscow; Moscow calls it a record. Strikes also hit Ukraine. 1,246 drones: Kyiv has not confirmed count; reports hits on Russian oil sites.',stat:'1,246 drones',src:'SAT 28 NOV · CBS News',scene:'russia',label:'CLAIM'},
+{n:6,city:'FALKLANDS',region:'LATAM',beat:'DIPLOMACY',badge:'OFFICIAL',head:'ITLOS rejects Falklands oil halt',body:'Sea tribunal rejects Argentina bid to halt UK Sea Lion offshore oil project. 18-3 ruling: cites UNCLOS sovereignty limit; Sea Lion drilling proceeds.',stat:'18-3 ruling',src:'SAT 28 NOV · ITLOS',scene:'falklands',label:'RULING'}
+];

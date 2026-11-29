@@ -13,7 +13,7 @@ and verified/published at evaluation time by `main.ts` (Node 22+ stdlib only: `n
 `node:crypto`, `node:zlib`):
 **39 pure-Saturday live-verified stories, 12 regions (`2–5` each, 10 of 12 `≥3`), 10 beats (`3–7` each, max `17.9%`), 7-band weekend broadsheet architecture (classic serif nameplate + giant `32px` centered date + dominant Taiwan mixed-case Hero with `43.2px` full-measure two-line headline at `97.4%` Line 1 / `96.2%` Line 2 column fill, `12.8px` hinted hero body, 22-seat & two-tone vote bars beside a coordinate-projected 10-pin leader-line World Map + uniform 3×3 grid of 9 picture stories at native `1.000` art aspect + 2-column 29-story digest in hinted `13.8px` Noto Sans with `13.0px` bold outlets, crimson numbers `11–39`, anchored inline UTC badges, and column rules + 1-line `12.0px` `DATE CHECK` footer with `52.2px` wrap margin naming 8 non-Saturday exclusions + `+6 pre-28` + explicit UTC cutoff), 10 unobstructed editorial SVG scenes (including 3 large proportional Macy's parade balloons), `10/10` scene headlines + `9/9` grid bodies + `29/29` digest lines comfortably word-readable at `300×300`, 9 unique crimson hard-fact stat callouts, honest UTC/Saturday timestamps, `39/39` full source attribution, and 10 scene tier badges (`2 OFFICIAL / 6 CONFIRMED / 1 REPORTED / 1 CLAIM`) matching the footer legend.**
 
-## What the image shows (rev19)
+## What the image shows (rev20)
 
 - **Classic Broadsheet Masthead (Bands 1–3):** Hinted Noto Serif Bold nameplate **`THE SATURDAY WORLD`** (`21.5px`, left) + `39 STORIES · 12 REGIONS · 10 SCENES` (right); giant centered **`SATURDAY 28 NOVEMBER 2026`** (`32.0px` Noto Serif Bold) with flanking double rules; crimson `12.6px` summary deck + `12.0px` 6-node `SATURDAY UTC` timeline (`~05:30` Kunar blast · `08:00` Taiwan polls close · `09:30` Victoria concession · `13:30` Macy's parade · `17:30` LA quake · `20:00` Libertadores kick-off)
 - **Dominant Taiwan Hero + Coordinate-Projected Leader-Line World Map (Band 4):** Left Hero pairs layered Taipei 101 + foreground hand-casting-ballot editorial art (`256×152`, `ART_ASPECT: maxErr=0`) with full-measure two-line serif headline (`KMT keeps Taipei / as Taiwan votes`, `43.2px`, `382.7px/393px = 97.4%` Line 1 / `96.2%` Line 2), 22-seat bar (`22 RACES · UNOFFICIAL COUNT` · `KMT 11 · Indep. 1 · DPP 10`), bold two-tone vote bar (`Chiang (KMT) 53.7%` vs `Shen (DPP) 45.7%`, `12px` white), `12.8px` hinted hero body (`Nuclear revival passes (~62%); 33 PLA aircraft, 8 ships tracked.`), crimson callout `DPP doubles 2022 tally:`, `Focus Taiwan/CNA · AP`, `08:00 UTC (polls close)`, and `[CONFIRMED]`. Right panel houses an equirectangular world map (`310×108`) projecting 10 exact coordinate dots connected via crisp leader lines to collision-free numbered badges (`1–10`, `minDist=22.9px`, `minEdge=10.3px`, `0` collisions, `0` overhangs) above a 2-line city key
@@ -21,7 +21,7 @@ and verified/published at evaluation time by `main.ts` (Node 22+ stdlib only: `n
 - **2-Column 29-Story Digest (`ALSO ON SATURDAY — 29 MORE STORIES`, Band 6):** Two-column rows (`11–25` left, `26–39` right) in hinted `13.8px` Noto Sans (`#000000` ink on `#FFFDF8` paper, `17.07px` 300px-aligned row pitch = `5.00px/row`, `4.04px` native body height at `300px`) with crimson `13.0px` numbers, bold dark place leads, `13.0px` single spelled-out outlets, zero clipping (`clipped=0`), zero overflows (`digestOverflows=[]`), unambiguous `#15` (`Thailand: Plans mining chemical export ban`), 5 newly live-verified Sat 28 Nov stories (`#35` Saab €450M Ukraine radar, `#36` Israel Netanyahu-Eisenkot offer, `#37` India delimitation bill, `#38` South Sudan 7-day voter registration extension, `#39` Canada 4–0 Panama World Cup/Olympics qualification), anchored inline UTC badges (`17:30 UTC`, `13:15 UTC`, `20:00 UTC`, `16:40 UTC`; `13px` DOM gap, same row), and `29/29` comfortable 300px readability
 - **Light 2-Part Footer (Band 7):** One crisp line of `12.0px` `DATE CHECK` (`859.0px / 911.2px`, `1L`, **`52.2px` wrap margin**, zero negative tracking) naming 8 non-Saturday exclusions (`Fri 27` Germany, Peru, Kenya; `Thu 26` Pacific Archer, Gaza; `Sun 29` Spain, Davis Cup; `Mon 30` SpaceX; `+6 pre-28`) + explicit `Cutoff: end Sat 28 Nov UTC.` above a single-line colophon (`39 stories · 12 regions · 10 beats · 10 scenes`) paired with the exact programmatic 4-tier scene badge legend (`OFFICIAL 2: govt/court · CONFIRMED 6: 2 sources · REPORTED 1: 1 source · CLAIM 1: hedged`)
 
-## 39-story table (rev19)
+## 39-story table (rev20)
 
 | Slot | Region | Beat | Scene Badge | Source | Headline / Digest Summary |
 |---|---|---|---|---|---|
@@ -65,7 +65,7 @@ and verified/published at evaluation time by `main.ts` (Node 22+ stdlib only: `n
 | D38 | S.S. AFR | Politics | — (digest) | Radio Tamazuj | S. Sudan: Extends voter registration 7 days (1.3M) |
 | D39 | N. AMER | Culture | — (digest) | Concacaf | Canada: Beats Panama 4-0 for World Cup & Olympics |
 
-Full verification (sources, date-gate exclusions, rev19 audit): see `STATE.md`.
+Full verification (sources, date-gate exclusions, rev20 audit): see `STATE.md`.
 Original v1 freeze spec: see `BLUEPRINT.md`.
 
 ## Run it

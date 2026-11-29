@@ -1,0 +1,5 @@
+export const PICA = [
+{n:1,city:'TAIPEI',region:'E. ASIA',beat:'POLITICS',badge:'CONFIRMED',head:'KMT keeps Taipei as Taiwan votes',body:'Nuclear revival passes (~62%); 33 PLA aircraft, 8 ships tracked. DPP doubles 2022 tally; flips Taichung; nuclear ban ends',stat:'22 races · unofficial count',src:'Focus Taiwan/CNA · AP',scene:'taipei',label:'VOTE'},
+{n:2,city:'KUNAR',region:'S. ASIA',beat:'DISASTER',badge:'CONFIRMED',head:'Afghan school blast kills 10',body:'Officials say depot blew beside Asadabad school; mostly kids hit. 10 dead, 110 hurt; classrooms fell.',stat:'10 dead, 110 hurt',src:'~05:30 UTC · AP · SCMP',scene:'kunar',label:'BLAST'},
+{n:3,city:'VICTORIA',region:'OCEANIA',beat:'POLITICS',badge:'CONFIRMED',head:'Victoria Liberals end Labor rule',body:'Coalition wins landslide; Jess Wilson to be first elected woman premier. 12-year Labor end; Deputy Premier Ben Carroll loses Niddrie.',stat:'12-year Labor end',src:'09:30 UTC · The Guardian · ABC',scene:'victoria',label:'SWING'}
+];

@@ -8,64 +8,64 @@
 
 A single standalone Node 22+ (stdlib-only) program, `main.ts`, renders a deterministic
 1024×1024 print-broadsheet front page summing up Saturday, 28 November 2026's world news:
-**40 pure-Saturday live-verified stories, 12 regions (2–5 each), 10 beats (max 20.0%), 15 layered editorial illustrations, closed-contour Filled Serif & Filled Sans typography (zero stroke-based glyphs), an equirectangular world map projecting both coastlines and 15 lat/lon pins, a clean 2-column 25-story wire, compact 3-line broadsheet footer, and 4-tier epistemic badges matched 40/40 to on-card sources.**
+**40 pure-Saturday live-verified stories, 12 regions (2–5 each), 10 beats (max 20.0%), 16 pairwise-distinct layered editorial illustrations, uncondensed closed-contour Filled Serif & Filled Sans typography (zero stroke-based glyphs), explicit UTC/Saturday timestamps and `WHY` context on all 16 scenes, an equirectangular world map projecting coastlines and 15 lat/lon land pins (plus orbital Tiangong note), a calm 2-column 24-story wire with subtle monochrome outline badges, compact 2-part footer, and 4-tier epistemic badges matched 40/40 to on-card sources.**
 
-## What the image shows (rev8)
+## What the image shows (rev9)
 
-- **Broadsheet nameplate & edition strip:** **`THE SATURDAY WORLD`** (left, Filled Broadsheet Serif) paired with brick-red **`Saturday, 28 November 2026`** (right), single edition metadata bar (`40 STORIES • 12 REGIONS • 10 BEATS • 15 SCENES • 40/40 SOURCED`), original 1-line summary deck, and slim 6-node `SATURDAY IN UTC` strip (`≈05:30` Kunar blast · `08:00` Taiwan polls close · `09:30` Victoria concession · `13:30` Macy's parade · `17:30` LA quake · `20:00` Libertadores kick-off)
-- **Full-width dominant CONFIRMED Hero (`H1` Taiwan):** Wide `530×132px` layered editorial scene (Taipei 101, misty Yangmingshan ridges, ballot box & filled-silhouette voters, 33 PLA aircraft & 8 ships tracked) beside right election column (`KMT Keeps Taipei as Taiwan Votes`, 22-seat bar `KMT 11 · Indep. 1 · DPP 10`, Chiang `53.7%`, Prop. 22 `~62%`, `WHY:` context)
-- **Key figures strip:** Clean 5-figure horizontal bar (`53.7%` Chiang holds Taipei · `110` hurt in Kunar blast · `1,246` drones claimed by Moscow · `18-3` ITLOS rejects oil halt · `100th` Macy's parade rolls Sat)
-- **Two side-by-side panoramic Leads (`H2` & `H3`):** `Afghan School Blast Kills 10` (`AP • SCMP`, `CONFIRMED`) and `Macy's 100th Parade` (`AP • CBS`, `CONFIRMED`), each with top panoramic layered art, 18.5px Filled Serif headline, dek, and `WHY:` bar
-- **12 Picture Stories in 2×6 magazine layout (`S1–S12`):** Each horizontal row pairs a `128×48px` layered editorial illustration on the left with open 15.5px Filled Serif headline (**15/15 NYAMAN at native 300×300**), dek, `why:` context, source, and tier pill on the right — including Tbilisi's Sat 28 Nov pro-EU rally (`S8`, pin 11) and Crete migrant arrivals (`S12`, pin 15)
-- **2-column Wire (`ALSO ON SATURDAY — 25 MORE STORIES`) + Equirectangular World Map:** Airy 2-column wire with bold topic leads, verified Saturday updates (EU hybrid CO2 rule delay to 2030, Flinders fire Sat `16,134 ha`, Small Business Saturday `88%`, World Chess Championship `2-2` draw, UK DWP Sat cyberattack confirmation), sources, and compact tier pills beside a shared-projection lat/lon world map (`1–15` pins + flowing location index)
-- **Compact 3-line broadsheet footer:** `DATE CHECK` (14 non-Saturday exclusions: 11 pre-28 + 3 later including SpaceX USSF-380 at `02:26 UTC Mon 30`, plus pre-13 Nov assurance), 1-line 4-tier badge legend, and closing colophon (`7 OFF · 24 CONF · 6 RPT · 3 CLM`, UTC cutoff)
+- **Clean 3-row Broadsheet Masthead:** Single-row nameplate **`THE SATURDAY WORLD`** (left) + edition line (`40 STORIES • 12 REGIONS • 16 SCENES • 40/40 SOURCED` right), dominant centered **`SATURDAY 28 NOVEMBER 2026`** banner (`29px` bold Filled Serif), original 1-line summary deck, and slim 6-node `SATURDAY UTC` strip (`≈05:30` Kunar blast · `08:00` Taiwan polls close · `09:30` Victoria concession · `13:30` Macy's parade · `17:30` LA quake · `20:00` Libertadores kick-off)
+- **Full-width Dominant CONFIRMED Hero (`H1` Taiwan):** Wide `540×122px` layered editorial scene (Taipei 101, misty Yangmingshan ridges, foreground hand casting ballot into VOTE box, PLA aircraft & ships) beside election column (`KMT Keeps Taipei as Taiwan Votes`, 22-seat bar labeled `UNOFFICIAL COUNT`, `KMT 11 • Indep. 1 • DPP 10`, Chiang `53.7%`, Prop. 22 `~62%`, `Taipei says 33 PLA aircraft & 8 ships`, `08:00 UTC`, `WHY:` bar) — no redundant numbers strip
+- **Two Side-by-Side Panoramic Leads (`H2` Kunar & `L2` Victoria):** `Afghan School Blast Kills 10` (`AP • SCMP`, `CONFIRMED`, `≈05:30 UTC`) and `Liberals Win Victoria` (`The Guardian • ABC`, `CONFIRMED`, `09:30 UTC`), each with `492×44px` panoramic art, `15.8px` Filled Serif headline, dek, and `WHY:` bar
+- **12 Large Uniform Picture Stories in 4×3 Grid (`P1–P11`, `P13`):** Each `244.5×116px` card pairs a `242.5×60px` story-specific illustration on top with uncondensed Filled Serif headline (**16/16 NYAMAN at native 300×300**), dek, tinted `why:` context bar (`≥4.5px` gap below dek), UTC/`SAT 28 NOV` timestamp, source, and tier pill — showcasing Myanmar wedding strike, Russia 1,246 drones claim, Saudi missile intercept, ITLOS Sea Court Falklands ruling, L.A. M5.0 quake, Tbilisi pro-EU rally (5-cross Georgian flag), Algeria 24M local vote, Crete migrant rescues, Palmeiras Copa Libertadores title, Netanyahu unity deal offer, South Africa state funeral (6-color SA flag at half-mast), and Macy's 100th parade
+- **Full-Width Orbital Feature Strip (`P12` Tiangong):** `FROM ORBIT — LIVE LINK FROM TIANGONG` pairing a `296×56px` orbital illustration (curved blue Earth, T-shaped Tiangong station with gold solar arrays, astronaut, radio beam) with `Live Link From Orbit`, dek, `WHY:`, `SAT 28 NOV`, `AP`, `[REPORTED]`
+- **Calm 2-Column Wire (`ALSO ON SATURDAY — 24 MORE STORIES`) + Equirectangular World Map:** Uncondensed 2-column wire with bold topic leads, verified Saturday copy (including Gukesh & Sindarov chess draw, Albanese Costa Rica 50h bar to Mexico, Flinders 16,134 ha Sat fire, UK DWP Sat cyberattack confirmation), sources, `Sat`/`UTC` stamps, and subtle 1px monochrome outline badges beside a shared-projection lat/lon world map (`1–15` land pins + flowing index + `16 Tiangong: in orbit (not mapped)`)
+- **Compact 2-Part Footer:** 2-line `DATE CHECK` (14 non-Saturday exclusions + `Nothing before 13 Nov 2026 shown` + `Edition cutoff: end of Sat 28 Nov 2026, UTC`) and 1-line colophon (`40 stories • 12 regions • 10 beats • 16 scenes • 40/40 sourced • All art drawn for this edition`)
 
-## 40-story table (rev8)
+## 40-story table (rev9)
 
 | Slot | Region | Beat | Badge | Source | Headline |
 |---|---|---|---|---|---|
-| H1 | E. ASIA | Politics | CONFIRMED | Focus Taiwan/CNA • AP • PBS • DW | KMT Keeps Taipei as Taiwan Votes |
+| H1 | E. ASIA | Politics | CONFIRMED | Focus Taiwan/CNA • AP | KMT Keeps Taipei as Taiwan Votes |
 | H2 | S. ASIA | Disaster | CONFIRMED | AP • SCMP | Afghan School Blast Kills 10 |
-| H3 | N. AMER | Culture | CONFIRMED | AP • CBS | Macy's 100th Parade |
-| S1 | OCEANIA | Politics | CONFIRMED | The Guardian • ABC | Liberals Win Victoria |
-| S2 | SE ASIA | Conflict | REPORTED | The Guardian | Myanmar Wedding Strike |
-| S3 | E. EUR | Conflict | CLAIM | CBS News | Russia Claims 1,246 Drones Downed |
-| S4 | M. EAST | Conflict | CLAIM | Xinhua | Saudi Says Missile Downed |
-| S5 | SE ASIA | Health | CONFIRMED | Kompas • Antara | Robot Heart Centre Opens |
-| S6 | LATAM | Diplomacy | OFFICIAL | ITLOS | UN Court Denies Oil Halt |
-| S7 | N. AMER | Disaster | OFFICIAL | USGS | M5.0 Quake Hits L.A. |
-| S8 | E. EUR | Politics | CONFIRMED | AFP • Arab News | Tens of Thousands Rally in Tbilisi |
-| S9 | SE ASIA | Climate | CONFIRMED | Bangkok Post • Nation Thailand | Thai Mining Chemical Ban |
-| S10 | S.S. AFR | Health | OFFICIAL | Somalia MoH | Somalia 1.4M Polio Drive |
-| S11 | N. AFR | Politics | CONFIRMED | Africanews • APS | 24M Vote in Algeria |
-| S12 | W. EUR | Disaster | CONFIRMED | AP • AFP | 1,200+ Migrants Reach Crete |
-| W1 | N. AMER | Culture | CONFIRMED | Concacaf • AP | Canada beats Panama 4-0; books World Cup & LA28 |
-| W2 | W. EUR | Trade | REPORTED | Reuters | EU delays hybrid CO2 rule to 2030 for 80km+ PHEVs |
-| W3 | E. ASIA | Tech | CONFIRMED | Korea Herald • Chosun Ilbo | S. Korea breaks ground on 2.4GW AI hub |
-| W4 | W. EUR | Culture | CONFIRMED | NBC Sports • Al Jazeera | Brentford routs Man Utd 4-0 at Old Trafford |
-| W5 | W. EUR | Politics | REPORTED | AFP | Paris: thousands march against femicide |
-| W6 | GLOBAL | Economy | CONFIRMED | Eurasia Biz • Opening Bell | Bitcoin slips under $60K (~$59.5K amid selloff) |
-| W7 | E. EUR | Politics | CONFIRMED | Wash. Post • LA Times | Tirana protests turn violent; 30+ hurt |
-| W8 | E. ASIA | Disaster | OFFICIAL | USGS | Kamchatka: deep M6.7 quake hits Russia; no tsunami |
-| W9 | M. EAST | Politics | REPORTED | The Guardian | Israel: Netanyahu offers rival 1st term in unity bid |
-| W10 | M. EAST | Economy | CONFIRMED | Reuters • Arab News | Iran rial plunges to record ~2.99M/$1 |
-| W11 | M. EAST | Culture | CONFIRMED | F1.com • Motorsport | Qatar GP: George Russell takes pole for Mercedes |
-| W12 | S. ASIA | Health | OFFICIAL | WHO | WHO urges measles action in S. & SE Asia |
-| W13 | SE ASIA | Climate | CONFIRMED | Malay Mail • The Star | Kuala Lumpur floods; Thai 14-province alert |
-| W14 | SE ASIA | Trade | CONFIRMED | VNA • VietnamNet | Vietnam hosts Mekong economic summits |
-| W15 | S. ASIA | Politics | CONFIRMED | The Hindu • Indian Exp. | India: Rahul Gandhi slams BJP delimitation bill |
-| W16 | S.S. AFR | Culture | OFFICIAL | Presidency SA | S. Africa holds Mlambo-Ngcuka state funeral |
-| W17 | N. AFR | Diplomacy | CLAIM | Sudan Tribune | Sudan army chief accuses 4 states of aiding RSF |
-| W18 | LATAM | Culture | CONFIRMED | CONMEBOL • FIFA | Copa: Palmeiras beats Estudiantes 1-0 for title |
-| W19 | LATAM | Diplomacy | CONFIRMED | AP • Al-Monitor | Costa Rica: UN rapporteur leaves as bar ends |
-| W20 | OCEANIA | Climate | CONFIRMED | AAP • The Guardian | Flinders fire burns Sat: 16,134 ha; rain hampers crews |
-| W21 | OCEANIA | Culture | CONFIRMED | Guardian • CNA | Rugby: All Blacks beat England 26-8 at Twickenham |
-| W22 | N. AMER | Economy | CONFIRMED | Amex • SBA | US retail: Small Business Sat: 88% likely to shop small |
-| W23 | GLOBAL | Culture | REPORTED | The Guardian | Chess world title match level 2-2 after Sat draw |
-| W24 | W. EUR | Tech | OFFICIAL | UK DWP • The Times | UK DWP confirms deliberate cyberattack Sat; pay ok |
-| W25 | S. ASIA | Tech | REPORTED | AP | Space: live link to Zeeshan Ali on China station |
+| L2 | OCEANIA | Politics | CONFIRMED | The Guardian • ABC | Liberals Win Victoria |
+| P1 | SE ASIA | Conflict | REPORTED | The Guardian | Myanmar Wedding Strike |
+| P2 | E. EUR | Conflict | CLAIM | CBS News | Russia Claims 1,246 Drones Downed |
+| P3 | M. EAST | Conflict | CLAIM | Xinhua | Saudi Says Missile Downed |
+| P4 | LATAM | Diplomacy | OFFICIAL | ITLOS | Sea Court Denies Oil Halt |
+| P5 | N. AMER | Disaster | OFFICIAL | USGS | M5.0 Quake Hits L.A. |
+| P6 | E. EUR | Politics | CONFIRMED | AFP • Arab News | Tens of Thousands Rally in Tbilisi |
+| P7 | N. AFR | Politics | CONFIRMED | Africanews • APS | 24M Vote in Algeria |
+| P8 | W. EUR | Disaster | CONFIRMED | AP • AFP | 1,200+ Migrants Reach Crete |
+| P9 | LATAM | Culture | CONFIRMED | CONMEBOL • FIFA | Palmeiras Lift Copa Libertadores |
+| P10 | M. EAST | Politics | REPORTED | The Guardian | Netanyahu Offers Unity Deal |
+| P11 | S.S. AFR | Culture | OFFICIAL | The Presidency SA | S. Africa Holds State Funeral |
+| P13 | N. AMER | Culture | CONFIRMED | AP • CBS | Macy's 100th Parade |
+| P12 | S. ASIA | Tech | REPORTED | AP | Live Link From Orbit |
+| W1 | SE ASIA | Health | CONFIRMED | Kompas • Antara | Jakarta: Prabowo opens 23-storey heart hub |
+| W2 | SE ASIA | Climate | CONFIRMED | Bkk Post • Nation | Thailand: Bans Myanmar mining chemicals |
+| W3 | S.S. AFR | Health | OFFICIAL | Somalia MoH | Somalia: 1.4M kids polio drive (30 districts) |
+| W4 | N. AMER | Culture | CONFIRMED | Concacaf • AP | Football: Canada beats Panama 4-0; WC & LA28 |
+| W5 | W. EUR | Trade | REPORTED | Reuters | EU: Delays hybrid CO2 utility rule to 2030 |
+| W6 | E. ASIA | Tech | CONFIRMED | Korea Herald • Chosun | S. Korea: Breaks ground on 2.4GW AI hub |
+| W7 | W. EUR | Culture | CONFIRMED | NBC • Al Jazeera | England: Brentford routs Man Utd 4-0 |
+| W8 | W. EUR | Politics | REPORTED | AFP | Paris: Thousands march against femicide |
+| W9 | GLOBAL | Economy | CONFIRMED | Eurasia • Opening Bell | Bitcoin: Slips below $60K (~$59.5K) |
+| W10 | E. EUR | Politics | CONFIRMED | Wash. Post • LA Times | Tirana: Protests turn violent; 30+ hurt |
+| W11 | E. ASIA | Disaster | OFFICIAL | USGS | Kamchatka: Deep M6.7 quake hits Russia (13:15 UTC) |
+| W12 | M. EAST | Economy | CONFIRMED | Reuters • Arab News | Iran: Rial plunges to record ~2.99M/$1 |
+| W13 | M. EAST | Culture | CONFIRMED | F1.com • Motorsport | Qatar GP: Russell takes F1 pole at Lusail |
+| W14 | S. ASIA | Health | OFFICIAL | WHO | WHO: Urges measles action in S. & SE Asia |
+| W15 | SE ASIA | Climate | CONFIRMED | Malay Mail • The Star | SE Asia: KL floods; Thai 14-prov. alert |
+| W16 | SE ASIA | Trade | CONFIRMED | VNA • VietnamNet | Vietnam: Hosts Mekong summits; Dry Port |
+| W17 | S. ASIA | Politics | CONFIRMED | The Hindu • Indian Exp. | India: Gandhi slams BJP delimitation |
+| W18 | N. AFR | Diplomacy | CLAIM | Sudan Tribune | Sudan: Army chief accuses 4 states on RSF |
+| W19 | LATAM | Diplomacy | CONFIRMED | AP • Al-Monitor | Costa Rica: Albanese leaves after 50h bar, to Mexico |
+| W20 | OCEANIA | Climate | CONFIRMED | AAP • Guardian | Flinders: Fire burns Sat (16,134 ha); rain |
+| W21 | OCEANIA | Culture | CONFIRMED | Guardian • CNA | Rugby: All Blacks beat England 26-8 (16:40 UTC) |
+| W22 | N. AMER | Economy | CONFIRMED | Amex • SBA | US Retail: Small Business Sat: 88% shop small |
+| W23 | GLOBAL | Culture | REPORTED | The Guardian | Chess: Gukesh & Sindarov level 2-2 (Geneva) |
+| W24 | W. EUR | Tech | OFFICIAL | UK DWP • The Times | UK DWP: Confirms cyberattack Sat; pay ok |
 
-Full verification (sources, date-gate exclusions, rev8 audit): see `STATE.md`.
+Full verification (sources, date-gate exclusions, rev9 audit): see `STATE.md`.
 Original v1 freeze spec: see `BLUEPRINT.md`.
 
 ## Run it
@@ -79,9 +79,9 @@ ALPHABET_STRIP=1 MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
 Node 22+, standard library only (`node:fs`, `node:path`, `node:zlib`). No network,
-no external files, no unseeded randomness. Rendered output verified: **215,232 bytes** (`210.2 KiB`),
+no external files, no unseeded randomness. Rendered output verified: **211,926 bytes** (`207.0 KiB`),
 `1024×1024` Truecolor RGB8 (Color Type 2), `clipped=0`, `unsupported=0`, dual-run byte-identical,
-**15/15 scene headlines NYAMAN at native 300px** (0 SAMAR, 0 BURAM).
+**16/16 scene headlines NYAMAN at native 300px** (0 SAMAR, 0 BURAM).
 
 ## License
 

@@ -506,32 +506,58 @@ function svgSceneSouthAfrica(): string {
 }
 
 function svgSceneMacys(): string {
-  // 326 x 38 — Crisp NYC sky, Midtown skyscrapers, TRUE CIRCULAR 28x28 red "100" balloon (r=14, ratio 1.000), confetti
+  // 326 x 38 — NYC Midtown skyline, 3 large proportional parade balloons: yellow (r=10.5, 21px), red centennial "100" (r=13.2, 26.4px) with gold ribbon collar & strings, blue (r=10, 20px), confetti
   return `<svg class="scene-svg" viewBox="0 0 326 38" width="326" height="38" xmlns="http://www.w3.org/2000/svg">
     <rect width="326" height="33" fill="#B9D9F2"/>
-    <!-- Midtown Manhattan skyline -->
-    <rect x="30" y="13" width="16" height="20" fill="#64748B"/>
-    <rect x="50" y="7" width="18" height="26" fill="#475569"/>
-    <rect x="72" y="15" width="14" height="18" fill="#64748B"/>
-    <rect x="92" y="10" width="16" height="23" fill="#52657A"/>
-    <rect x="206" y="12" width="16" height="21" fill="#64748B"/>
-    <rect x="226" y="6" width="18" height="27" fill="#475569"/>
-    <rect x="248" y="14" width="15" height="19" fill="#64748B"/>
-    <!-- Confetti dots -->
-    <circle cx="118" cy="10" r="1.6" fill="#F59E0B"/>
-    <circle cx="127" cy="24" r="1.5" fill="#10B981"/>
-    <circle cx="194" cy="11" r="1.6" fill="#2563EB"/>
-    <circle cx="186" cy="23" r="1.5" fill="#F59E0B"/>
-    <!-- Secondary yellow star balloon on left -->
-    <circle cx="116" cy="18" r="6.5" fill="#FACC15" stroke="#B45309" stroke-width="0.9"/>
-    <line x1="116" y1="24.5" x2="112" y2="33" stroke="#475569" stroke-width="0.9"/>
-    <!-- TRUE CIRCULAR 28x28 RED "100" BALLOON (cx=160, cy=17, r=14 -> 28x28 px, ratio 1.000) -->
-    <line x1="154" y1="30" x2="147" y2="35" stroke="#334155" stroke-width="1"/>
-    <line x1="166" y1="30" x2="173" y2="35" stroke="#334155" stroke-width="1"/>
-    <circle cx="160" cy="17" r="14" fill="#DC2626"/>
-    <text x="160" y="21.2" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">100</text>
-    <!-- Parade avenue -->
+    <!-- Distant avenue skyline -->
+    <rect x="96" y="24" width="134" height="9" fill="#94A3B8" opacity="0.45"/>
+    <!-- Midtown Manhattan skyline (left & right of balloon corridor, clear of badges) -->
+    <rect x="28" y="14" width="15" height="19" fill="#64748B"/>
+    <rect x="46" y="7" width="17" height="26" fill="#475569"/>
+    <rect x="53" y="3" width="3" height="4" fill="#475569"/>
+    <rect x="66" y="15" width="13" height="18" fill="#64748B"/>
+    <rect x="82" y="11" width="13" height="22" fill="#52657A"/>
+    <rect x="232" y="12" width="14" height="21" fill="#64748B"/>
+    <rect x="249" y="7" width="15" height="26" fill="#475569"/>
+    <rect x="267" y="21" width="16" height="12" fill="#64748B"/>
+    <rect x="286" y="22" width="18" height="11" fill="#52657A"/>
+    <rect x="307" y="23" width="15" height="10" fill="#64748B"/>
+    <!-- Confetti in sky gaps -->
+    <circle cx="136" cy="8" r="1.5" fill="#F59E0B"/>
+    <circle cx="143" cy="21" r="1.4" fill="#10B981"/>
+    <circle cx="138" cy="27" r="1.3" fill="#EC4899"/>
+    <circle cx="184" cy="9" r="1.5" fill="#2563EB"/>
+    <circle cx="192" cy="20" r="1.4" fill="#F59E0B"/>
+    <circle cx="187" cy="27" r="1.3" fill="#10B981"/>
+    <!-- Large Yellow Parade Balloon (left, r=10.5 -> 21x21 px) with knot & handler tether strings -->
+    <line x1="113" y1="26.5" x2="106" y2="34.5" stroke="#1E293B" stroke-width="1.05"/>
+    <line x1="117" y1="26.5" x2="122" y2="34.5" stroke="#1E293B" stroke-width="1.05"/>
+    <polygon points="113,24.8 117,24.8 115,27.6" fill="#B45309"/>
+    <circle cx="115" cy="14.5" r="10.5" fill="#FACC15" stroke="#B45309" stroke-width="1.1"/>
+    <ellipse cx="111.2" cy="10.6" rx="3.4" ry="2.0" transform="rotate(-32 111.2 10.6)" fill="#FEF9C3" opacity="0.85"/>
+    <!-- Large Red Centennial "100" Balloon (center, r=12.8 -> 25.6x25.6 px) with gold ribbon collar, tails & handler strings -->
+    <line x1="158.5" y1="30.4" x2="148" y2="35.5" stroke="#1E293B" stroke-width="1.15"/>
+    <line x1="167.5" y1="30.4" x2="178" y2="35.5" stroke="#1E293B" stroke-width="1.15"/>
+    <line x1="161" y1="30.5" x2="157.5" y2="33.5" stroke="#F59E0B" stroke-width="1.1"/>
+    <line x1="165" y1="30.5" x2="168.5" y2="33.5" stroke="#F59E0B" stroke-width="1.1"/>
+    <rect x="158.2" y="27.7" width="9.6" height="2.9" rx="0.8" fill="#F59E0B" stroke="#92400E" stroke-width="0.75"/>
+    <circle cx="163" cy="15.1" r="12.8" fill="#DC2626" stroke="#991B1B" stroke-width="1.0"/>
+    <path d="M154.0 9.6 A 10.2 10.2 0 0 1 162.4 5.2" fill="none" stroke="#FCA5A5" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+    <text x="163" y="19.3" text-anchor="middle" font-family="'Noto Sans Local', sans-serif" font-size="11.2" font-weight="700" fill="#FFFFFF">100</text>
+    <!-- Large Blue Parade Balloon (right, r=10.0 -> 20x20 px) with knot & handler tether strings -->
+    <line x1="209" y1="26.5" x2="203" y2="34.5" stroke="#1E293B" stroke-width="1.05"/>
+    <line x1="213" y1="26.5" x2="219" y2="34.5" stroke="#1E293B" stroke-width="1.05"/>
+    <polygon points="209,24.8 213,24.8 211,27.5" fill="#1E3A8A"/>
+    <circle cx="211" cy="15.0" r="10.0" fill="#2563EB" stroke="#1E3A8A" stroke-width="1.1"/>
+    <ellipse cx="207.4" cy="11.2" rx="3.2" ry="1.9" transform="rotate(-32 207.4 11.2)" fill="#BFDBFE" opacity="0.85"/>
+    <!-- Parade avenue & handler markers -->
     <rect x="0" y="33" width="326" height="5" fill="#1E293B"/>
+    <circle cx="106" cy="34.2" r="1.3" fill="#F8FAFC"/>
+    <circle cx="122" cy="34.2" r="1.3" fill="#F8FAFC"/>
+    <circle cx="148" cy="34.2" r="1.4" fill="#FDE68A"/>
+    <circle cx="178" cy="34.2" r="1.4" fill="#FDE68A"/>
+    <circle cx="203" cy="34.2" r="1.3" fill="#F8FAFC"/>
+    <circle cx="219" cy="34.2" r="1.3" fill="#F8FAFC"/>
     ${cardHeaderOverlays(10, "N. AMER")}
   </svg>`;
 }
@@ -737,7 +763,7 @@ const DIGEST_ROWS: DigestRowItem[] = [
   { num: 12, region: "M. EAST", beat: "Conflict", place: "Saudi", summary: "Says Houthi Riyadh missile downed; strikes Sanaa", outlet: "Xinhua" },
   { num: 13, region: "S. ASIA", beat: "Tech", place: "Tiangong", summary: "Pakistan PM calls Zeeshan Ali in orbit", outlet: "AP" },
   { num: 14, region: "SE ASIA", beat: "Health", place: "Jakarta", summary: "Prabowo opens robotic cardiac tower", outlet: "Kompas" },
-  { num: 15, region: "SE ASIA", beat: "Trade", place: "Thailand", summary: "Plans Mon mining chemical export ban", outlet: "Bangkok Post" },
+  { num: 15, region: "SE ASIA", beat: "Trade", place: "Thailand", summary: "Plans mining chemical export ban", outlet: "Bangkok Post" },
   { num: 16, region: "S.S. AFR", beat: "Health", place: "Somalia", summary: "1.4M kids polio drive in 30 districts", outlet: "Somalia MoH" },
   { num: 17, region: "W. EUR", beat: "Trade", place: "EU Trade", summary: "Proposes hybrid CO2 delay to 2030", outlet: "Reuters" },
   { num: 18, region: "E. ASIA", beat: "Tech", place: "S. Korea", summary: "Starts 2.4GW AI data hub", outlet: "Korea Herald" },
@@ -1256,9 +1282,9 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     padding-right: 7px;
   }
   .hero-body {
-    font-size: 10.6px;
-    line-height: 1.15;
-    color: #0F172A;
+    font-size: 12.8px;
+    line-height: 1.12;
+    color: #000000;
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -1412,15 +1438,15 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     flex-shrink: 0;
   }
 
-  /* Band 6: Digest (24 More Stories, 12+12, 13.0px Hinted Body + 11.8px Single Outlets) */
+  /* Band 6: Digest (24 More Stories, 12+12, 13.0px Hinted Body + 12.8px Single Outlets) */
   .digest-wrap {
     background: #FFFDF8;
     border: 1px solid #C8C0B2;
-    padding: 3px 8px 4px 8px;
+    padding: 3px 6px 4px 6px;
     height: 215px;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
+    gap: 8px;
     overflow: hidden;
     flex-shrink: 0;
   }
@@ -1428,25 +1454,25 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     list-style: none;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     min-width: 0;
     height: 100%;
   }
   .d-col.right {
     border-left: 1px solid #D6CFC1;
-    padding-left: 11px;
+    padding-left: 8px;
   }
   .d-row {
     display: flex;
     align-items: baseline;
     gap: 4px;
-    height: 16.8px;
-    line-height: 16.8px;
+    height: 17.07px;
+    line-height: 17.07px;
     white-space: nowrap;
     overflow: hidden;
   }
   .d-num {
-    font-size: 12.2px;
+    font-size: 12.6px;
     font-weight: 700;
     color: #991B1B;
     min-width: 17px;
@@ -1454,25 +1480,25 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     flex-shrink: 0;
   }
   .d-text {
-    font-size: 13px;
+    font-size: 13.3px;
     font-weight: 400;
-    color: #070B14;
-    letter-spacing: 0;
+    color: #000000;
+    letter-spacing: 0.004em;
   }
   .d-place {
-    font-size: 13px;
+    font-size: 13.3px;
     font-weight: 700;
-    color: #070B14;
+    color: #000000;
   }
   .d-out {
-    font-size: 11.8px;
+    font-size: 12.8px;
     font-weight: 700;
-    color: #1E293B;
-    margin-left: 2.5px;
+    color: #0F172A;
+    margin-left: 3px;
   }
   .d-utc {
     display: inline-block;
-    font-size: 10.8px;
+    font-size: 11px;
     font-weight: 700;
     color: #8B1111;
     background: #FFF5F5;
@@ -1509,9 +1535,10 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
     flex-shrink: 0;
   }
   .dc-text {
-    font-size: 12.4px;
+    font-size: 11.5px;
     line-height: 1.15;
-    color: #070B14;
+    color: #000000;
+    letter-spacing: -0.018em;
     white-space: nowrap;
   }
   .dc-text b { font-weight: 700; color: #070B14; }
@@ -1592,7 +1619,7 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
           <div class="vb-kmt">Chiang (KMT) 53.7%</div>
           <div class="vb-dpp">Shen (DPP) 45.7%</div>
         </div>
-        <div class="hero-body">Prop. 22 nuclear revival passes (~62%); 33 PLA aircraft &amp; 8 ships tracked.</div>
+        <div class="hero-body">Nuclear revival passes (~62%); 33 PLA aircraft, 8 ships tracked.</div>
         <div class="hero-stat-row">
           <span class="stat-lead">DPP doubles 2022 tally:</span> Flips Taichung; nuclear ban ends · <span class="hero-src">${escHtml(HERO_STORY.source)}</span>
         </div>
@@ -1631,7 +1658,7 @@ function buildHtml(stats: MatrixStats, mapSvg: string): string {
 
   <div class="datecheck-bar">
     <span class="dc-pill">DATE CHECK</span>
-    <div class="dc-text" id="dc-text"><b>14 non-Sat excluded:</b> Germany <b>(Fri 27)</b> · Pacific Archer <b>(Thu 26)</b> · Spain &amp; Davis Cup <b>(Sun 29)</b> · SpaceX <b>(Mon 30)</b> +9 pre-28. <span class="dc-cutoff">Cutoff: end Sat 28 Nov UTC.</span></div>
+    <div class="dc-text" id="dc-text"><b>14 excluded:</b> <b>Fri 27</b> Germany, Peru crash, Kenya verdict; <b>Thu 26</b> Pacific Archer, Kuwait, Gaza; <b>Sun 29</b> Spain, Davis Cup; <b>Mon 30</b> SpaceX; +5 pre-28. <span class="dc-cutoff">Cutoff: end Sat 28 Nov UTC.</span></div>
   </div>
 
   <footer class="footer">
@@ -2196,7 +2223,7 @@ async function run(): Promise<void> {
   const { svg: mapSvg, audit: mapAudit } = buildWorldMapSvg();
   const html = buildHtml(stats, mapSvg);
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ni28-rev17-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ni28-rev18-"));
   const htmlPath = path.join(tmpDir, "edition.html");
   fs.writeFileSync(htmlPath, html, "utf8");
 

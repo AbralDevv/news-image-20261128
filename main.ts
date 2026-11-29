@@ -1,5 +1,5 @@
 /**
- * THE SATURDAY WORLD — Saturday, 28 November 2026 (rev17)
+ * THE SATURDAY WORLD — Saturday, 28 November 2026 (rev18)
  * Deterministic stdlib-only PNG verifier & publisher for news-image-20261128.
  *
  * Pure Node 22+ standard library (node:fs, node:path, node:crypto, node:zlib, node:url).
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import * as zlib from "node:zlib";
 
 // ============================================================================
-// EXPECTED ARTIFACT FINGERPRINT (REV17)
+// EXPECTED ARTIFACT FINGERPRINT (REV18)
 // ============================================================================
 
 const EXPECTED_WIDTH = 1024;
@@ -24,9 +24,9 @@ const EXPECTED_HEIGHT = 1024;
 const EXPECTED_BIT_DEPTH = 8;
 const EXPECTED_COLOR_TYPE = 2; // Truecolor RGB8 (non-indexed)
 const EXPECTED_INFLATE_BYTES = (1 + EXPECTED_WIDTH * 3) * EXPECTED_HEIGHT; // 3,146,752
-const EXPECTED_BYTES = 252578;
+const EXPECTED_BYTES = 257081;
 const EXPECTED_SHA256 =
-  "a0594161626a3340bcac35bfe2ccf6f3338e90112ce025e1165c90f847418820";
+  "55c784e1dbe9ed07bcd65e0a23be0f44b27bd097f25a2fe9b8849fc8997dd053";
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -91,7 +91,7 @@ const EDITION_ROSTER: readonly StoryEntry[] = [
   { num: 12, slot: "digest", region: "M. EAST", beat: "Conflict", label: "Saudi Houthi missile intercept" },
   { num: 13, slot: "digest", region: "S. ASIA", beat: "Tech", label: "Pakistan PM Tiangong orbit call" },
   { num: 14, slot: "digest", region: "SE ASIA", beat: "Health", label: "Jakarta robotic cardiac tower" },
-  { num: 15, slot: "digest", region: "SE ASIA", beat: "Trade", label: "Thailand Mon mining chemical ban" },
+  { num: 15, slot: "digest", region: "SE ASIA", beat: "Trade", label: "Thailand mining chemical export ban" },
   { num: 16, slot: "digest", region: "S.S. AFR", beat: "Health", label: "Somalia 1.4M kids polio drive" },
   { num: 17, slot: "digest", region: "W. EUR", beat: "Trade", label: "EU hybrid CO2 delay proposal" },
   { num: 18, slot: "digest", region: "E. ASIA", beat: "Tech", label: "South Korea 2.4GW AI data hub" },
@@ -346,7 +346,7 @@ function run(): void {
 
   process.stdout.write(
     [
-      `EDITION: THE SATURDAY WORLD — Saturday, 28 November 2026 (rev17)`,
+      `EDITION: THE SATURDAY WORLD — Saturday, 28 November 2026 (rev18)`,
       `COUNTS: stories=${matrix.stories} regions=${matrix.regions} scenes=${matrix.scenes} digest=${matrix.digest} official=${matrix.tiers.OFFICIAL} confirmed=${matrix.tiers.CONFIRMED} reported=${matrix.tiers.REPORTED} claim=${matrix.tiers.CLAIM}`,
       `MATRIX: beats=${matrix.beats} maxBeat=${matrix.maxBeatPct}%`,
       `PNG_AUDIT: ${pngAudit.width}x${pngAudit.height} depth=${pngAudit.bitDepth} colorType=${pngAudit.colorType}(RGB8) chunks=${pngAudit.chunkTypes.join(",")} inflate=${pngAudit.inflatedBytes} bytes=${pngAudit.fileBytes} sha256=${pngAudit.sha256}`,

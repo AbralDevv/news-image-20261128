@@ -462,3 +462,57 @@ Every story included in `BLUEPRINT.md` and `main.ts` was live-verified against T
 - **Audit (vii) Footer & `why:` Overlap Audit:** **0 overlap** across all 9 bands, all 16 `why:` bars (`≥4.5px` gap below dek), all 24 wire rows, map key, and 2-part footer.
 - **Audit (viii) Map Pin Accuracy (`qa/map.png`):** **15/15 land pins** accurately projected via `projectLatLon()`, min pin spacing `10.95px` (0 collisions), `16 Tiangong: in orbit (not mapped)`.
 - **Audit (ix) Pairwise Illustration Audit:** All 120 pairs among 16 scenes distinct in palette, architecture, and composition (Russia vs Saudi, Tbilisi 5-cross flag vs Macy's balloons, Taiwan vs Victoria vs Algeria, ITLOS gavel vs Crete lifebuoy, Myanmar wedding pavilion vs Kunar school, SA 6-color half-mast flag, Netanyahu Knesset handshake, Copa trophy, Tiangong orbital strip); 0 clone pawns.
+
+
+---
+
+## 11. Rev10 Full Rewrite — Single-Hierarchy Broadsheet, Open 2-Line Sans 300px Headlines, Zero-Badge 3-Column Digest, Honest Canvas Claims & Footer Badge Legend (29 Nov 2026, akun6)
+
+### 11.1 Summary of All Rev10 Structural, Typographic & Editorial Improvements (Addressing Rev9 Two-Way Duel C3/C4/C5 Findings)
+1. **Single Unified 7-Band Broadsheet Hierarchy (`THE SATURDAY WORLD` Retained):**
+   - Eliminated rev9's fragmented 4–5 stacked formats (sub-hero ribbons + 4×3 grid + Tiangong orbital strip) in favor of **one calm, cohesive print hierarchy**:
+     - **Band 1 (Nameplate, 1 row):** `THE SATURDAY WORLD` serif left + `40 STORIES • 12 REGIONS • 16 SCENES` right (removed `40/40 SOURCED` meta-chrome).
+     - **Band 2 (Giant Centered Date, 1 row):** **`SATURDAY 28 NOVEMBER 2026`** (`30.0px` bold Filled Serif, centered — second most dominant visual anchor).
+     - **Band 3 (Original Deck + UTC Strip):** Original 1-line top-3 summary deck + centered slim 6-node `SATURDAY UTC` strip (`≈05:30` Kunar · `08:00` Taiwan polls close · `09:30` Victoria concession · `13:30` Macy's parade · `17:30` LA quake · `20:00` Libertadores kick-off).
+     - **Band 4 (Dominant Full-Width Taiwan Hero `H1`):** `544×135px` layered Taipei 101 + foreground hand casting ballot illustration beside 45% election column (`KMT KEEPS TAIPEI / AS TAIWAN VOTES`, 22-seat bar labeled `UNOFFICIAL COUNT`, `Chiang 53.7%`, Prop. 22 `~62%`, `Taipei says 33 PLA aircraft & 8 ships`, `Focus Taiwan/CNA • AP`, `[CONFIRMED]`, `WHY:` bar). Zero 5-number strip.
+     - **Band 5 (Uniform 5×3 Grid = 15 Picture-Story Cards):** Kunar, Victoria, Myanmar, Russia, Saudi, ITLOS, L.A., Tbilisi, Algeria, Crete, Copa, Netanyahu, S. Africa funeral, Macy's, and Tiangong (**ordinary grid card #16 — no separate orbital strip**). Every card shares an identical clean `194×154px` structure: `192×57px` story-specific art on top, **2-line open bold sans headline (`13.7px`, `sx=1.02`)**, crisp dek, editorial `Why:` line (`≥5.2px` clearance, `1.36×` leading, without noisy vertical callout bars), honest timestamp (`HH:MM UTC` only when verified, else `SAT 28 NOV`), source(s), and compact tier pill.
+     - **Band 6 (Plain 3-Column Digest + Equirectangular World Map):** 24 digest briefs (`8+8+8`) across `670px` at **`9.0px` open sans** with **ZERO badge pills and ZERO tier labels** (outlet sources and `Sat`/verified `UTC` stamps retained on every row), paired with the `312×130px` equirectangular World Map (`1–15` land pins + flowing key + `16 Tiangong: in orbit (not mapped)`).
+     - **Band 7 (Clean 2-Part Footer):** 3-line uncondensed `DATE CHECK` (`8.6px`, 14 non-Saturday exclusions with corrected **`Davis Cup final (Sun 29)`** wording + `Edition cutoff: end of Sat 28 Nov 2026, UTC.`) + 1-line colophon (`40 stories • 12 regions • 10 beats • 16 scenes • All art drawn for this edition`) paired with a compact 4-tier **badge legend** (`OFFICIAL govt/court • CONFIRMED 2 sources • REPORTED 1 source • CLAIM hedged`).
+2. **Eliminated All False/Meta-Audit Canvas Claims (C4):**
+   - Deleted `"EVERY SCENE HAS WHY & UTC"` (which had contradicted 6/16 UTC stamps in rev9), `"40/40 SOURCED"`, `"NUMBERS MATCH WORLD MAP"`, `"Nothing before 13 Nov"`, and `"max 20.0%"` from the canvas.
+   - Corrected `DATE CHECK` wording from `"Spain & Davis Cup (Sun 29)"` to **`Spain general election (Sun 29) • Davis Cup final (Sun 29)`** (since Spain's 2–0 semifinal win over GB took place Saturday 28 Nov, while the Davis Cup final is Sunday 29 Nov).
+3. **Typography Engineered First for 300px (C3/C5):**
+   - Replaced rev9's cramped 1-line condensed serif grid headlines with **shortened 2-line ALL CAPS open bold sans headlines (`13.7px`, `sx=1.02`, tracking `0.032`)**, lifting cold native 300×300 legibility to **16 / 16 NYAMAN** (`0 SAMAR`, `0 BURAM`).
+   - Built a clean-room 3-layer analytical scanline filled-contour font engine (`solids \ holes ∪ afterSolids`) with semicircular right-facing bowls (`B, D, P, R`), verified zero Cyrillic inversions in `alphabet-strip.png`, and strict programmatic overflow guards (`clipped=0`, `unsupported=0`).
+4. **Live Fact Verification (Sat 28 Nov 2026 — Re-Verified for Rev10):**
+   - **Netanyahu (`G12`):** *The Guardian, Washington Post, Times of Israel, Xinhua, AA* (**Sat 28 Nov 2026**) — caretaker PM proposes rotating unity government letting rival Gadi Eisenkot serve first; Eisenkot sets 24h seriousness test ahead of Dec 6 mandate deadline.
+   - **Tbilisi (`G8`):** *AFP, Arab News, Kavkaz-Uzel, ACLED, UkrMedia* (**Sat 28 Nov 2026**) — tens of thousands rally on 2nd anniversary of shelved EU accession talks; ruling Georgian Dream pursues Constitutional Court ban on opposition; Salome Zourabichvili backed the rally.
+   - **Kunar (`G1`):** *The Guardian, AP/KYUK, Xinhua, UNICEF* (**Sat 28 Nov 2026**) — mining explosives depot erupted beside primary/middle school in Asadabad (10 dead, ~110 hurt, mostly kids); classrooms collapsed; officials blame depot neglect and opened a probe.
+   - **ITLOS (`G6`):** *ITLOS (`itlos.org`), CNN, The Guardian, BA Times* (**Sat 28 Nov 2026**) — 18–3 order rejects Argentina's request to suspend Sea Lion Falklands oil drilling, citing lack of prima facie UNCLOS jurisdiction over territorial sovereignty.
+   - **Russia (`G4`):** *Washington Post, CBS News, Kyiv Post* (**Sat 28 Nov 2026**) — Russia claims 1,246 Ukrainian drones downed (123 near Moscow); Kyiv has not confirmed count while reporting Ukrainian strikes on Russian oil sites (Novoshakhtinsk refinery, Samara/Bashkortostan hubs) and Russian strikes hitting Ukraine.
+   - **Saudi (`G5`):** *Asharq Al-Awsat, Saudi Gazette, Times of Israel, Washington Post, Xinhua* (**Sat 28 Nov 2026**) — coalition intercepts Houthi missile targeting Riyadh; retaliatory strikes hit Sanaa (15 wounded per Houthi media) and spark fire at Mokha power plant.
+   - **Myanmar (`G3`):** *The Guardian, DVB, SANA, A News* (**Sat 28 Nov 2026**) — local groups/witnesses report ~20–21 killed and 40+ hurt in Moe Bye wedding strike hitting displaced families, with a second bomb striking rescuers.
+   - **L.A. (`G7`):** *USGS, Caltech, The Guardian, SFGate* (**Sat 28 Nov 2026**, `17:30 UTC`) — M5.0 offshore Manhattan Beach triggered ShakeAlert, brief LAX checks, M4.5 and dozens of aftershocks, no tsunami threat.
+   - **Algeria (`G9`):** *APS (`aps.dz`), Africanews* (**Sat 28 Nov 2026**) — ANIE preliminary turnout 34.52% municipal (APCs) and 32.96% provincial (APWs) at 8pm close across 1,541 communes.
+   - **Crete (`G10`):** *Washington Post, AP, AFP* (**Sat 28 Nov 2026**) — 1,200+ migrants arrive from Libya on Crete & Gavdos, 2 dead; Frontex and Greek Coast Guard rescue boats; local Crete shelters strained.
+
+### 11.2 Rev10 Determinism, Programmatic Counts & Nine Image-Based Audits
+- **Dual render (`r1` vs `r2`):** Both exit 0, both **`229,370 bytes` (`224.0 KiB`, `≤ 300 KB`, `≤ 1 MiB`)**, `cmp -s` → **`BYTE_IDENTICAL=YES`**, **`STDOUT_IDENTICAL=YES`**.
+- **PNG Header Verification:** `1024 × 1024`, bit depth `8`, **Color Type `2` (Truecolor RGB8 — NOT indexed)**, PIL verify OK.
+- **Render SHA-256 (`entry.png`):** `36e6a1e7a7f131543a8faba988c0b9a5a64408b1a96c4e29c7d8177e207ec26a` (`229,370 B`)
+- **Native 300px SHA-256 (`entry-300px.png`):** `59bb08cef496ec856970ec39ad94ce41de656a87957603bf60d5523e13eaf689` (`154,394 B`)
+- **Alphabet Strip SHA-256 (`alphabet-strip.png`):** `61b8a86d1855bbdd2cbcd408dacb61d42dfbaea846af2383303c9116633fc155` (`27,954 B`, `unsupported=0`, `clipped=0`)
+- **Exact Programmatic Stdout:**
+  - `COUNTS: stories=40 regions=12 scenes=16 sourced=40 official=3 confirmed=8 reported=3 claim=2 clipped=0 unsupported=0`
+  - `MATRIX: beats=10 maxBeat=20.0% bytes=229370`
+  - `REGIONS: E. ASIA=3 S. ASIA=4 OCEANIA=3 SE ASIA=5 E. EUR=3 M. EAST=4 LATAM=3 N. AMER=4 N. AFR=2 W. EUR=5 S.S. AFR=2 GLOBAL=2` (sum `40`, every region `2–5`)
+  - `BEATS: Politics=8 Disaster=4 Conflict=3 Diplomacy=3 Culture=8 Tech=3 Health=3 Climate=3 Trade=2 Economy=3` (sum `40`, max `20.0%`)
+- **Audit (i) Glyphs (`alphabet-strip.png` + QA crops):** **0 Cyrillic inversions**, **0 broken bowls/crossbars**, `clipped=0`, `unsupported=0`.
+- **Audit (ii) Scene Badge Recount (pill-by-pill from QA crops):** Hero `0/1/0/0` + Row1 `0/2/1/2` + Row2 `2/3/0/0` + Row3 `1/2/2/0` = **`3 OFFICIAL / 8 CONFIRMED / 3 REPORTED / 2 CLAIM = 16`** (exact match with stdout; 0 pills in 24-story digest).
+- **Audit (iii) Native 300px Legibility (`entry-300px.png`, cold native 300×300):** **`16 / 16 NYAMAN`**, `0 SAMAR`, `0 BURAM`, plus giant `THE SATURDAY WORLD` and centered `SATURDAY 28 NOVEMBER 2026`.
+- **Audit (iv) Absolute Claims & Forbidden Words:** 0 unfulfilled canvas claims (removed `EVERY SCENE HAS WHY & UTC`, `40/40 SOURCED`, `NUMBERS MATCH WORLD MAP`, `Nothing before 13 Nov`, `max 20.0%`); 0 `0 UNVERIFIED`/`0 UNV`, 0 `33.7%`, 0 `UN Court`, 0 `floats flew`, 0 `leaves as bar ends`; exact `Davis Cup final (Sun 29)`.
+- **Audit (v) Tier-Source Correspondence:** **40/40 sourced** (`16/16` scene tiers matched 100% to displayed sources + `24/24` digest rows cite verified outlets).
+- **Audit (vi) Timestamp Audit:** **0 non-Saturday leaks** in story bodies; verified UTC hours on 6 scenes + 2 digest rows, honest `SAT 28 NOV`/`Sat` elsewhere; all 14 exclusions strictly in `DATE CHECK`.
+- **Audit (vii) Footer & `why:` Overlap Audit:** **0 overlap, 0 truncated wrapped words** across all 7 bands, all 16 `why:` lines (`≥5.2px` gap below dek, `1.36×` leading), 3-line `DATE CHECK`, and colophon + badge legend.
+- **Audit (viii) Map Pin Accuracy (`qa/map.png`):** **15/15 land pins** projected via shared `projectLatLon()`, min spacing `10.92px` (0 collisions), plus `16 Tiangong: in orbit (not mapped)`.
+- **Audit (ix) Pairwise Illustration Audit (120 pairs among 16 scenes):** **PASS — 0 duplicate patterns, 0 stick figures, 0 clone pawns** (Russia St. Basil night/radar vs Saudi apricot desert/Kingdom Centre intercept; Tbilisi 5-cross Georgian flag + EU flag + varied crowd vs Macy's Art Deco + `100` balloon + confetti with zero crowd; Taiwan vs Victoria vs Algeria; Kunar vs Myanmar wedding pavilion; ITLOS courthouse/gavel vs Crete cliffs/Coast Guard/lifebuoy; L.A. palms/pier/seismograph; Copa trophy; Netanyahu Knesset handshake; S. Africa 6-color half-mast flag; Tiangong orbit).
